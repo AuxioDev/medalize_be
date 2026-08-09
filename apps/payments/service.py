@@ -25,7 +25,7 @@ def payments_enabled():
 
     The mock provider (see get_provider) needs no credentials at all, so it
     is always enabled regardless of PAYRIFF_* — only the real 'payriff'
-    provider gates on them being configured."""
+    provider (the default) gates on them being configured."""
     if getattr(settings, 'PAYMENT_PROVIDER', 'payriff') == 'mock':
         return True
     return bool(
@@ -37,15 +37,12 @@ def payments_enabled():
 def get_provider():
     # The one seam a future second provider (or a Payriff API version swap)
     # would plug into — views/service code never constructs a provider class
-    # directly anywhere else. settings.PAYMENT_PROVIDER='mock' (the current
-    # default — real Payriff credentials/verification aren't wired up yet,
-    # see PayriffProvider's docstring) routes every payment surface
-    # (appointments here, doctor/hospital subscriptions in
+    # directly anywhere else. Defaults to the real PayriffProvider for every
+    # payment surface (appointments here, doctor/hospital subscriptions in
     # apps.subscriptions, which import this function rather than
-    # constructing a provider themselves) through MockCardProvider instead.
-    # Flip PAYMENT_PROVIDER back to 'payriff' (or unset it) once that
-    # integration is verified against real credentials — nothing else here
-    # needs to change.
+    # constructing a provider themselves). Set settings.PAYMENT_PROVIDER
+    # explicitly to 'mock' only for local/manual testing without real
+    # merchant credentials — never in production.
     if getattr(settings, 'PAYMENT_PROVIDER', 'payriff') == 'mock':
         return MockCardProvider()
     return PayriffProvider()
