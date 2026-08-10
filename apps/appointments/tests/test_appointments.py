@@ -36,6 +36,14 @@ def patient_payload(**kwargs):
 def _register_and_login(client, payload):
     cache.clear()
     client.post(REGISTER_URL, payload, format='json')
+    # Registration no longer leaves an account immediately loggable-in — see
+    # RegisterSerializer.create()/CustomTokenObtainPairSerializer.validate()
+    # (B-H3, email verification gate). Every other app's tests go through
+    # this one shared helper, so short-circuiting the verification step here
+    # (rather than actually exercising the OTP flow, which
+    # apps.users.tests.test_auth covers directly) keeps the rest of the
+    # suite testing its own domain instead of email verification.
+    User.objects.filter(email=payload['email']).update(is_email_verified=True)
     cache.clear()
     res = client.post(LOGIN_URL, {'email': payload['email'], 'password': payload['password']}, format='json')
     cache.clear()

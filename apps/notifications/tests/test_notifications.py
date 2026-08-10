@@ -27,6 +27,7 @@ class NotificationAuthTestCase(APITestCase):
     def setUp(self):
         cache.clear()
         self.client.post(REGISTER_URL, patient_payload(), format='json')
+        User.objects.filter(email='patient@test.com').update(is_email_verified=True)
         cache.clear()
         res = self.client.post(
             LOGIN_URL, {'email': 'patient@test.com', 'password': 'Pass1234'}, format='json'

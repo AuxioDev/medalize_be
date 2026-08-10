@@ -525,6 +525,32 @@
       "body": "您的邮箱更改确认码是：{code}\n\n该验证码将在 10 分钟后失效。如果这不是您本人发起的请求，可以忽略此邮件。"
     }
   },
+  "email_verification_code": {
+    "en": {
+      "subject": "Verify Your Medalize Email",
+      "body": "Welcome to Medalize! Your email verification code is: {code}\n\nEnter it in the app to activate your account. This code expires in 10 minutes."
+    },
+    "ru": {
+      "subject": "Подтвердите ваш email — Medalize",
+      "body": "Добро пожаловать в Medalize! Ваш код подтверждения email: {code}\n\nВведите его в приложении, чтобы активировать аккаунт. Код действителен 10 минут."
+    },
+    "az": {
+      "subject": "Email ünvanınızı təsdiqləyin — Medalize",
+      "body": "Medalize-ə xoş gəlmisiniz! Email təsdiq kodunuz: {code}\n\nHesabınızı aktivləşdirmək üçün bunu tətbiqdə daxil edin. Kod 10 dəqiqə ərzində etibarlıdır."
+    },
+    "tr": {
+      "subject": "E-postanızı Doğrulayın — Medalize",
+      "body": "Medalize'a hoş geldiniz! E-posta doğrulama kodunuz: {code}\n\nHesabınızı etkinleştirmek için bunu uygulamaya girin. Bu kod 10 dakika içinde geçerliliğini yitirir."
+    },
+    "fr": {
+      "subject": "Vérifiez votre e-mail — Medalize",
+      "body": "Bienvenue sur Medalize ! Votre code de vérification d'e-mail est : {code}\n\nSaisissez-le dans l'application pour activer votre compte. Ce code expire dans 10 minutes."
+    },
+    "zh": {
+      "subject": "验证您的 Medalize 邮箱",
+      "body": "欢迎使用 Medalize！您的邮箱验证码是：{code}\n\n请在应用中输入此验证码以激活您的账户。该验证码将在 10 分钟后失效。"
+    }
+  },
   "password_reset_code": {
     "en": {
       "subject": "Your Medalize Password Reset Code",

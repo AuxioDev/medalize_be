@@ -36,10 +36,20 @@ class AuthTestCase(APITestCase):
     def setUp(self):
         cache.clear()
 
+    def _verify(self, email):
+        """Registration no longer leaves an account loggable-in — see
+        RegisterSerializer.create()/CustomTokenObtainPairSerializer.validate
+        (B-H3, email verification gate). Tests below that only care about
+        exercising login/me/token/etc. call this right after registering so
+        they aren't blocked by a gate they aren't testing; the gate itself
+        is covered by EmailVerificationTests further down."""
+        User.objects.filter(email=email).update(is_email_verified=True)
+
 
 class RegisterTests(AuthTestCase):
     def test_register_patient_returns_201_no_tokens(self):
         res = self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.assertIn('user_id', res.data)
         self.assertEqual(res.data['role'], 'patient')
@@ -48,6 +58,7 @@ class RegisterTests(AuthTestCase):
 
     def test_register_doctor_returns_201_no_tokens(self):
         res = self.client.post(REGISTER_URL, doctor_payload(), format='json')
+        self._verify('doctor@test.com')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.assertEqual(res.data['role'], 'doctor')
         self.assertNotIn('access', res.data)
@@ -58,8 +69,10 @@ class RegisterTests(AuthTestCase):
 
     def test_register_duplicate_email_returns_400(self):
         self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         cache.clear()
         res = self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_register_without_privacy_consent_returns_400(self):
@@ -78,6 +91,7 @@ class RegisterTests(AuthTestCase):
     def test_register_stamps_privacy_consent_timestamp(self):
         before = timezone.now()
         res = self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         user = User.objects.get(pk=res.data['user_id'])
         self.assertIsNotNone(user.privacy_consent_accepted_at)
@@ -88,8 +102,10 @@ class LoginTests(AuthTestCase):
     def setUp(self):
         super().setUp()
         self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         cache.clear()
         self.client.post(REGISTER_URL, doctor_payload(), format='json')
+        self._verify('doctor@test.com')
         cache.clear()
 
     def _login(self, email='patient@test.com', password='Pass1234', remember_me=False):
@@ -135,6 +151,7 @@ class MeViewTests(AuthTestCase):
     def setUp(self):
         super().setUp()
         self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         cache.clear()
         res = self.client.post(LOGIN_URL, {'email': 'patient@test.com', 'password': 'Pass1234'}, format='json')
         cache.clear()
@@ -167,6 +184,7 @@ class TokenRefreshTests(AuthTestCase):
     def setUp(self):
         super().setUp()
         self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         cache.clear()
         res = self.client.post(LOGIN_URL, {'email': 'patient@test.com', 'password': 'Pass1234'}, format='json')
         cache.clear()
@@ -193,6 +211,7 @@ class LogoutTests(AuthTestCase):
     def setUp(self):
         super().setUp()
         self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         cache.clear()
         res = self.client.post(LOGIN_URL, {'email': 'patient@test.com', 'password': 'Pass1234'}, format='json')
         cache.clear()
@@ -228,8 +247,10 @@ class RegisterValidationTests(AuthTestCase):
 
     def test_register_duplicate_email_returns_400_validation_error(self):
         self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         cache.clear()
         res = self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(res.data['code'], 'validation_error')
         self.assertIn('email', res.data['errors'])
@@ -244,6 +265,7 @@ class LoginErrorTests(AuthTestCase):
     def setUp(self):
         super().setUp()
         self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         cache.clear()
 
     def test_login_nonexistent_email_returns_401_invalid_credentials(self):
@@ -275,6 +297,7 @@ class LogoutErrorTests(AuthTestCase):
     def setUp(self):
         super().setUp()
         self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         cache.clear()
         res = self.client.post(LOGIN_URL, {'email': 'patient@test.com', 'password': 'Pass1234'}, format='json')
         cache.clear()
@@ -303,6 +326,7 @@ class RolePermissionTests(AuthTestCase):
     def setUp(self):
         super().setUp()
         self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         cache.clear()
 
     def test_is_doctor_permission_false_for_patient(self):
@@ -331,12 +355,14 @@ class PhoneFieldTests(AuthTestCase):
 
     def test_register_without_phone_defaults_to_empty(self):
         res = self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         user = User.objects.get(email='patient@test.com')
         self.assertEqual(user.phone, '')
 
     def test_me_returns_phone_field(self):
         self.client.post(REGISTER_URL, patient_payload(phone='+994501234567'), format='json')
+        self._verify('patient@test.com')
         cache.clear()
         res = self.client.post(LOGIN_URL, {'email': 'patient@test.com', 'password': 'Pass1234'}, format='json')
         cache.clear()
@@ -347,6 +373,7 @@ class PhoneFieldTests(AuthTestCase):
 
     def test_patch_me_updates_phone(self):
         self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         cache.clear()
         res = self.client.post(LOGIN_URL, {'email': 'patient@test.com', 'password': 'Pass1234'}, format='json')
         cache.clear()
@@ -359,6 +386,7 @@ class PhoneFieldTests(AuthTestCase):
 
     def test_patch_me_cannot_change_email_or_role(self):
         self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         cache.clear()
         res = self.client.post(LOGIN_URL, {'email': 'patient@test.com', 'password': 'Pass1234'}, format='json')
         cache.clear()
@@ -386,6 +414,7 @@ class PhoneFieldTests(AuthTestCase):
 
     def test_patch_me_with_invalid_phone_returns_400(self):
         self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         cache.clear()
         res = self.client.post(LOGIN_URL, {'email': 'patient@test.com', 'password': 'Pass1234'}, format='json')
         cache.clear()
@@ -431,6 +460,7 @@ class PasswordChangeSessionTests(AuthTestCase):
     def setUp(self):
         super().setUp()
         self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
         cache.clear()
 
     def test_password_change_revokes_other_sessions(self):
@@ -494,3 +524,97 @@ class PasswordResetOTPLockoutTests(AuthTestCase):
             format='json',
         )
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class EmailVerificationTests(AuthTestCase):
+    """The B-H3 gate itself — see CustomTokenObtainPairSerializer.validate,
+    RegisterView, EmailVerifyRequestView/EmailVerifyConfirmView. Every other
+    test class in this file uses AuthTestCase._verify to bypass this gate
+    since it isn't what they're testing."""
+
+    VERIFY_URL = '/api/auth/email/verify/'
+    CONFIRM_URL = '/api/auth/email/verify/confirm/'
+
+    def test_register_does_not_return_tokens_and_leaves_account_unverified(self):
+        res = self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertFalse(User.objects.get(email='patient@test.com').is_email_verified)
+
+    def test_login_before_verifying_returns_401_email_not_verified(self):
+        self.client.post(REGISTER_URL, patient_payload(), format='json')
+        cache.clear()
+        res = self.client.post(
+            LOGIN_URL, {'email': 'patient@test.com', 'password': 'Pass1234'}, format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(res.data['code'], 'email_not_verified')
+        self.assertEqual(res.data['email'], 'patient@test.com')
+
+    def test_confirm_with_correct_code_verifies_and_returns_tokens(self):
+        from unittest.mock import patch
+
+        with patch('apps.notifications.tasks.send_transactional_email.delay') as mock_send:
+            self.client.post(REGISTER_URL, patient_payload(), format='json')
+        code = mock_send.call_args[0][1].split(': ')[1].split('\n')[0]
+
+        cache.clear()
+        res = self.client.post(
+            self.CONFIRM_URL, {'email': 'patient@test.com', 'code': code}, format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIn('access', res.data)
+        self.assertTrue(User.objects.get(email='patient@test.com').is_email_verified)
+
+        # And login now works normally.
+        cache.clear()
+        login_res = self.client.post(
+            LOGIN_URL, {'email': 'patient@test.com', 'password': 'Pass1234'}, format='json',
+        )
+        self.assertEqual(login_res.status_code, status.HTTP_200_OK)
+
+    def test_confirm_with_wrong_code_returns_400_and_does_not_verify(self):
+        self.client.post(REGISTER_URL, patient_payload(), format='json')
+        cache.clear()
+        res = self.client.post(
+            self.CONFIRM_URL, {'email': 'patient@test.com', 'code': '000000'}, format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(User.objects.get(email='patient@test.com').is_email_verified)
+
+    def test_resend_issues_a_new_code_for_an_unverified_account(self):
+        from unittest.mock import patch
+
+        with patch('apps.notifications.tasks.send_transactional_email.delay') as mock_send:
+            self.client.post(REGISTER_URL, patient_payload(), format='json')
+        first_code = mock_send.call_args[0][1].split(': ')[1].split('\n')[0]
+
+        cache.clear()
+        # Cooldown blocks an immediate resend — same shape as password reset.
+        with patch('apps.notifications.tasks.send_transactional_email.delay') as mock_send2:
+            res = self.client.post(self.VERIFY_URL, {'email': 'patient@test.com'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        mock_send2.assert_not_called()
+
+        # The original code still works — resend was skipped, not rotated.
+        cache.clear()
+        confirm_res = self.client.post(
+            self.CONFIRM_URL, {'email': 'patient@test.com', 'code': first_code}, format='json',
+        )
+        self.assertEqual(confirm_res.status_code, status.HTTP_200_OK)
+
+    def test_resend_for_already_verified_account_sends_nothing(self):
+        self.client.post(REGISTER_URL, patient_payload(), format='json')
+        self._verify('patient@test.com')
+        cache.clear()
+        from unittest.mock import patch
+        with patch('apps.notifications.tasks.send_transactional_email.delay') as mock_send:
+            res = self.client.post(self.VERIFY_URL, {'email': 'patient@test.com'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        mock_send.assert_not_called()
+
+    def test_social_login_created_account_is_pre_verified(self):
+        user = User.objects.create_user(
+            email='social@test.com', password=None, role='patient',
+            first_name='S', last_name='O',
+        )
+        self.assertTrue(user.is_email_verified)

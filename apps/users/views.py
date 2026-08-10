@@ -25,13 +25,18 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.notifications.i18n import recipient_language, render_template
 
-from .models import EmailChangeRequest, PasswordResetOTP, PatientProfile, SocialAccount, UserDevice
+from .models import (
+    EmailChangeRequest, EmailVerificationOTP, PasswordResetOTP, PatientProfile, SocialAccount,
+    UserDevice,
+)
 from .serializers import (
     AccountDeactivateSerializer,
     AccountDeleteSerializer,
     CustomTokenObtainPairSerializer,
     EmailChangeConfirmSerializer,
     EmailChangeRequestSerializer,
+    EmailVerifyConfirmSerializer,
+    EmailVerifyRequestSerializer,
     MeSerializer,
     PasswordChangeSerializer,
     PasswordResetConfirmSerializer,
@@ -45,6 +50,7 @@ from .serializers import (
 from .social import SocialTokenError, verify_id_token
 from .throttles import (
     EmailChangeRateThrottle,
+    EmailVerifyRateThrottle,
     LoginRateThrottle,
     PasswordResetRateThrottle,
     RegisterRateThrottle,
@@ -177,6 +183,22 @@ class RegisterView(APIView):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+
+        otp_code = f'{secrets.randbelow(1_000_000):06d}'
+        EmailVerificationOTP.objects.create(
+            user=user,
+            code_hash=make_password(otp_code),
+            expires_at=timezone.now() + _OTP_LIFETIME,
+        )
+        try:
+            tpl = render_template(
+                'email_verification_code', recipient_language(user), code=otp_code
+            )
+            from apps.notifications.tasks import send_transactional_email
+            send_transactional_email.delay(tpl['subject'], tpl['body'], user.email)
+        except Exception:
+            logger.exception('Failed to enqueue email verification email')
+
         return Response(
             {
                 'user_id': str(user.id),
@@ -312,6 +334,14 @@ class SocialLoginView(APIView):
                         first_name=claims['first_name'],
                         last_name=claims['last_name'],
                     )
+                elif not user.is_email_verified:
+                    # Linking an existing (unverified) email/password account
+                    # to a social provider that itself vouches for the email
+                    # (the email_verified check above already gated this
+                    # branch) — no reason to keep it locked out of password
+                    # login too now that ownership is independently proven.
+                    user.is_email_verified = True
+                    user.save(update_fields=['is_email_verified'])
                 SocialAccount.objects.create(
                     user=user,
                     provider=provider,
@@ -499,6 +529,88 @@ class PasswordResetConfirmView(APIView):
             _revoke_all_sessions(user)
 
         return Response({'message': 'Password reset successful.'})
+
+
+class EmailVerifyRequestView(APIView):
+    """Resends the registration verification code — RegisterView already
+    sends one on signup, this covers "I didn't get it" / an expired code.
+    AllowAny + a generic response either way (mirrors
+    PasswordResetRequestView) since the caller isn't authenticated yet."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [EmailVerifyRateThrottle]
+
+    def post(self, request):
+        serializer = EmailVerifyRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data['email']
+
+        try:
+            user = User.objects.get(email=email)
+            if not user.is_email_verified:
+                # Cooldown: skip creation if a code already exists that was
+                # issued less than 60 s ago (same shape as PasswordResetRequestView).
+                if not user.email_verification_otps.filter(
+                    used=False,
+                    expires_at__gt=timezone.now() + timedelta(minutes=9),
+                ).exists():
+                    user.email_verification_otps.filter(used=False).update(used=True)
+
+                    otp_code = f'{secrets.randbelow(1_000_000):06d}'
+                    EmailVerificationOTP.objects.create(
+                        user=user,
+                        code_hash=make_password(otp_code),
+                        expires_at=timezone.now() + _OTP_LIFETIME,
+                    )
+                    try:
+                        tpl = render_template(
+                            'email_verification_code', recipient_language(user), code=otp_code
+                        )
+                        from apps.notifications.tasks import send_transactional_email
+                        send_transactional_email.delay(tpl['subject'], tpl['body'], user.email)
+                    except Exception:
+                        logger.exception('Failed to enqueue email verification email')
+        except User.DoesNotExist:
+            pass
+
+        return Response({'message': 'If that email exists and is unverified, a code has been sent.'})
+
+
+class EmailVerifyConfirmView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [EmailVerifyRateThrottle]
+
+    def post(self, request):
+        serializer = EmailVerifyConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = serializer.validated_data['user']
+        otp = serializer.validated_data['otp']
+
+        with transaction.atomic():
+            # Re-fetch with a row lock — same TOCTOU guard as PasswordResetConfirmView.
+            try:
+                locked_otp = (
+                    EmailVerificationOTP.objects
+                    .select_for_update()
+                    .get(pk=otp.pk, used=False, expires_at__gt=timezone.now())
+                )
+            except EmailVerificationOTP.DoesNotExist:
+                return Response(
+                    {'code': 'validation_error', 'errors': {'code': ['Invalid or expired code.']}},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            locked_otp.used = True
+            locked_otp.save(update_fields=['used'])
+            user.is_email_verified = True
+            user.save(update_fields=['is_email_verified'])
+
+        # Verifying is also proof of login intent — sign the user straight
+        # in rather than sending them back to the login form, same as social
+        # login's implicit "prove identity → get a session" shape.
+        data, refresh = build_login_payload(user)
+        _upsert_device(user, refresh, request.data)
+        return Response(data)
 
 
 class AccountDeactivateView(APIView):

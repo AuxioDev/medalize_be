@@ -88,6 +88,16 @@ class User(AbstractBaseUser, PermissionsMixin):
     language = models.CharField(max_length=5, choices=LANGUAGE_CHOICES, default='en')
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
+    # Gates login (see CustomTokenObtainPairSerializer.validate) for accounts
+    # created via email/password — an anti-fraud measure against bots
+    # farming throwaway patient accounts to self-review doctors (see B-H3 in
+    # the phase-3 audit). Social login (Apple/Google) proves the email via
+    # the provider's own token, so those accounts are created already
+    # verified — see AppleLoginView/GoogleLoginView. Defaults True here only
+    # so this migration doesn't retroactively lock out accounts that
+    # registered before this field existed; RegisterSerializer.create()
+    # explicitly sets it False for every new email/password signup.
+    is_email_verified = models.BooleanField(default=True)
     # Set (alongside is_active=False) by apps.users.services.delete_account —
     # distinguishes a permanent, irreversible deletion from an ordinary
     # deactivation (which also sets is_active=False but is meant to be
@@ -255,6 +265,28 @@ class PasswordResetOTP(models.Model):
     MAX_ATTEMPTS = 5
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='password_reset_otps')
+    code_hash = models.CharField(max_length=128)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used = models.BooleanField(default=False)
+    attempts = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', 'used', 'expires_at']),
+        ]
+
+
+class EmailVerificationOTP(models.Model):
+    """Same shape as PasswordResetOTP/EmailChangeRequest — see those for the
+    reasoning. Issued at registration (RegisterSerializer.create) for
+    email/password accounts and consumed by EmailVerifyConfirmView to flip
+    User.is_email_verified."""
+
+    MAX_ATTEMPTS = 5
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='email_verification_otps')
     code_hash = models.CharField(max_length=128)
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()

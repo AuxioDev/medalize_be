@@ -5,6 +5,7 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 from rest_framework import serializers
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenObtainSerializer
 from rest_framework_simplejwt.settings import api_settings
 from django.contrib.auth.models import update_last_login
@@ -14,7 +15,10 @@ from apps.subscriptions.entitlements import subscription_summary
 from apps.subscriptions.models import Subscription
 
 from .i18n import specialization_label, viewer_language
-from .models import DoctorProfile, EmailChangeRequest, PatientProfile, PasswordResetOTP, UserDevice
+from .models import (
+    DoctorProfile, EmailChangeRequest, EmailVerificationOTP, PatientProfile, PasswordResetOTP,
+    UserDevice,
+)
 from .tokens import MedalizeRefreshToken
 
 User = get_user_model()
@@ -97,6 +101,17 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         # Authenticate via grandparent only — skips TokenObtainPairSerializer.get_token,
         # so exactly one outstanding token is created below instead of two.
         super(TokenObtainPairSerializer, self).validate(attrs)
+        if not self.user.is_email_verified:
+            # Raised (not a plain ValidationError) so custom_exception_handler's
+            # dict-detail branch surfaces the distinct 'email_not_verified' code
+            # instead of the generic 'validation_error' shape — see B-H3 in the
+            # phase-3 audit and RegisterView, which sends the code being asked
+            # for here.
+            raise AuthenticationFailed({
+                'code': 'email_not_verified',
+                'message': 'Please verify your email before logging in.',
+                'email': self.user.email,
+            })
         data, refresh = build_login_payload(self.user, remember_me=remember_me)
         self.refresh_token = refresh
         return data
@@ -176,6 +191,7 @@ class RegisterSerializer(serializers.Serializer):
             user = User.objects.create_user(
                 password=password,
                 privacy_consent_accepted_at=timezone.now(),
+                is_email_verified=False,
                 **validated_data,
             )
             if user.role == User.ROLE_HOSPITAL:
@@ -346,6 +362,45 @@ class UserDeviceSerializer(serializers.ModelSerializer):
 
 class PasswordResetRequestSerializer(serializers.Serializer):
     email = serializers.EmailField(max_length=255)
+
+
+class EmailVerifyRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField(max_length=255)
+
+
+class EmailVerifyConfirmSerializer(serializers.Serializer):
+    """Same shape and timing-attack precautions as
+    PasswordResetConfirmSerializer below, minus the password field — this
+    only flips User.is_email_verified, see EmailVerifyConfirmView."""
+
+    email = serializers.EmailField(max_length=255)
+    code = serializers.CharField(max_length=6, min_length=6)
+
+    def validate(self, attrs):
+        try:
+            user = User.objects.get(email=attrs['email'])
+        except User.DoesNotExist:
+            check_password(attrs['code'], _DUMMY_OTP_HASH)
+            raise serializers.ValidationError({'code': 'Invalid or expired code.'})
+
+        otp = (
+            EmailVerificationOTP.objects
+            .filter(user=user, used=False, expires_at__gt=timezone.now())
+            .first()
+        )
+        code_hash = otp.code_hash if otp is not None else _DUMMY_OTP_HASH
+        valid = check_password(attrs['code'], code_hash)
+
+        if otp is None or not valid:
+            if otp is not None:
+                EmailVerificationOTP.objects.filter(pk=otp.pk).update(attempts=F('attempts') + 1)
+                if otp.attempts + 1 >= EmailVerificationOTP.MAX_ATTEMPTS:
+                    EmailVerificationOTP.objects.filter(pk=otp.pk).update(used=True)
+            raise serializers.ValidationError({'code': 'Invalid or expired code.'})
+
+        attrs['user'] = user
+        attrs['otp'] = otp
+        return attrs
 
 
 class AccountDeactivateSerializer(serializers.Serializer):

@@ -52,6 +52,8 @@ def custom_exception_handler(exc, context):
         )
 
     if isinstance(exc, AuthenticationFailed):
+        if isinstance(exc.detail, dict) and 'code' in exc.detail:
+            return Response(exc.detail, status=status.HTTP_401_UNAUTHORIZED)
         detail = str(exc.detail).lower()
         if 'no active account' in detail or 'invalid' in detail or 'incorrect' in detail:
             return Response(

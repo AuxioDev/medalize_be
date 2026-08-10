@@ -142,6 +142,9 @@ class UserDeviceTests(SocialAuthTestCase):
             'email': 'patient@test.com', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
             'role': 'patient', 'first_name': 'Jane', 'last_name': 'Doe', 'privacy_consent': True,
         }, format='json')
+        # Not what this test class is exercising — see EmailVerificationTests
+        # in test_auth.py for the gate itself.
+        User.objects.filter(email='patient@test.com').update(is_email_verified=True)
         cache.clear()
         mail.outbox = []
 
@@ -215,6 +218,7 @@ class UserDeviceTests(SocialAuthTestCase):
             'email': 'other@test.com', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
             'role': 'patient', 'first_name': 'Other', 'last_name': 'User', 'privacy_consent': True,
         }, format='json')
+        User.objects.filter(email='other@test.com').update(is_email_verified=True)
         cache.clear()
         other = self.client.post(LOGIN_URL, {'email': 'other@test.com', 'password': 'Pass1234'}, format='json')
         cache.clear()
