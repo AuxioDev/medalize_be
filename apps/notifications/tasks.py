@@ -28,6 +28,28 @@ def _prefs_for(user):
     return prefs
 
 
+def _category_for_push_type(push_type):
+    from .models import NotificationPreference
+    return {
+        'appointment': NotificationPreference.CATEGORY_CARE,
+        'prescription': NotificationPreference.CATEGORY_CARE,
+        'message': NotificationPreference.CATEGORY_MESSAGES,
+        'doctor': NotificationPreference.CATEGORY_ACCOUNT,
+        'payment': NotificationPreference.CATEGORY_ACCOUNT,
+        'subscription': NotificationPreference.CATEGORY_ACCOUNT,
+        'hospital': NotificationPreference.CATEGORY_ACCOUNT,
+    }.get(push_type, NotificationPreference.CATEGORY_CARE)
+
+
+def _within_quiet_hours(prefs):
+    now = timezone.localtime(timezone.now()).time()
+    start, end = prefs.quiet_hours_start, prefs.quiet_hours_end
+    if start <= end:
+        return start <= now < end
+    # Overnight window (e.g. 22:00-08:00) wraps past midnight.
+    return now >= start or now < end
+
+
 def _send_email(subject, message, user):
     if not _prefs_for(user).email_enabled:
         return
@@ -44,9 +66,17 @@ def _send_email(subject, message, user):
 
 
 def _send_push(user, title, body, data=None):
-    """Send FCM push to all registered tokens for user. No-op if Firebase not configured
-    or the user has disabled push notifications."""
-    if not _prefs_for(user).push_enabled:
+    """Send FCM push to all registered tokens for user. No-op if Firebase not
+    configured, the user has disabled push notifications globally or for
+    this push's category (derived from data['type'] — see
+    _category_for_push_type), or it falls inside their quiet hours."""
+    prefs = _prefs_for(user)
+    if not prefs.push_enabled:
+        return
+    category = _category_for_push_type((data or {}).get('type'))
+    if not getattr(prefs, f'{category}_push_enabled'):
+        return
+    if prefs.quiet_hours_enabled and _within_quiet_hours(prefs):
         return
     if not getattr(settings, 'FIREBASE_CREDENTIALS_JSON', ''):
         return

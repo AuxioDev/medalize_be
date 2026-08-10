@@ -10,7 +10,11 @@ class FCMTokenSerializer(serializers.Serializer):
 class NotificationPreferenceSerializer(serializers.ModelSerializer):
     class Meta:
         model = NotificationPreference
-        fields = ['push_enabled', 'email_enabled']
+        fields = [
+            'push_enabled', 'email_enabled',
+            'care_push_enabled', 'messages_push_enabled', 'account_push_enabled',
+            'quiet_hours_enabled', 'quiet_hours_start', 'quiet_hours_end',
+        ]
 
 
 class NotificationSerializer(serializers.ModelSerializer):

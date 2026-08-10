@@ -1,3 +1,4 @@
+import datetime
 import uuid
 
 from django.conf import settings
@@ -62,6 +63,15 @@ class Notification(models.Model):
 
 
 class NotificationPreference(models.Model):
+    # Mirrors the `type` values already set on every push's `data` payload
+    # (see apps.notifications.tasks — 'appointment'/'prescription' → CARE,
+    # 'message' → MESSAGES, 'doctor'/'payment'/'subscription'/'hospital' →
+    # ACCOUNT), so category gating in _send_push needs no new call-site
+    # plumbing — see tasks.py::_CATEGORY_BY_PUSH_TYPE.
+    CATEGORY_CARE = 'care'
+    CATEGORY_MESSAGES = 'messages'
+    CATEGORY_ACCOUNT = 'account'
+
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -69,6 +79,19 @@ class NotificationPreference(models.Model):
     )
     push_enabled = models.BooleanField(default=True)
     email_enabled = models.BooleanField(default=True)
+    # Category-level push toggles — email stays governed by the single
+    # email_enabled switch above (less interruptive than push by nature, and
+    # every category already shares one inbox-style delivery there).
+    care_push_enabled = models.BooleanField(default=True)
+    messages_push_enabled = models.BooleanField(default=True)
+    account_push_enabled = models.BooleanField(default=True)
+    # Quiet hours suppress push only (in-app + email still deliver normally
+    # — this is about not buzzing someone's phone at night, not about
+    # withholding information). start > end means an overnight window (e.g.
+    # 22:00-08:00); see tasks.py::_within_quiet_hours for that wraparound.
+    quiet_hours_enabled = models.BooleanField(default=False)
+    quiet_hours_start = models.TimeField(default=datetime.time(22, 0))
+    quiet_hours_end = models.TimeField(default=datetime.time(8, 0))
 
     def __str__(self):
         return f'{self.user.email} preferences'
