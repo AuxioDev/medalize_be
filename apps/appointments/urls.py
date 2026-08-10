@@ -12,6 +12,7 @@ urlpatterns = [
     path('appointments/<uuid:pk>/', views.PatientAppointmentDetailView.as_view(), name='appointment-detail'),
     path('appointments/<uuid:pk>/reschedule/', views.PatientAppointmentRescheduleView.as_view(), name='appointment-reschedule'),
     path('doctors/<uuid:pk>/next-slot/', views.DoctorNextSlotView.as_view(), name='doctor-next-slot'),
+    path('appointments/<uuid:pk>/dispute/', views.AppointmentDisputeView.as_view(), name='appointment-dispute'),
     # Review endpoints
     path('appointments/<uuid:pk>/review/', views.AppointmentReviewView.as_view(), name='appointment-review'),
     path('doctors/<uuid:pk>/reviews/', views.DoctorReviewListView.as_view(), name='doctor-reviews'),

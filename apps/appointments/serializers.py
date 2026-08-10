@@ -13,7 +13,9 @@ from apps.family.serializers import DependentBriefSerializer
 from apps.family.services import resolve_dependent
 from apps.subscriptions.entitlements import entitled_doctor_filter, is_promoted, limits_for
 from apps.users.i18n import specialization_label, viewer_language
-from .models import Appointment, CANCELLATION_WINDOW_HOURS, REVIEW_EDIT_WINDOW_DAYS, Review
+from .models import (
+    Appointment, AppointmentDispute, CANCELLATION_WINDOW_HOURS, REVIEW_EDIT_WINDOW_DAYS, Review,
+)
 
 User = get_user_model()
 
@@ -83,6 +85,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
     has_review = serializers.SerializerMethodField()
     review = serializers.SerializerMethodField()
     can_edit_review = serializers.SerializerMethodField()
+    has_open_dispute = serializers.SerializerMethodField()
 
     class Meta:
         model = Appointment
@@ -90,7 +93,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
             'id', 'doctor', 'patient', 'dependent', 'workplace',
             'starts_at', 'ends_at', 'status', 'reason', 'notes', 'created_at',
             'can_cancel', 'can_reschedule', 'cancellation_refund_eligible',
-            'has_review', 'review', 'can_edit_review',
+            'has_review', 'review', 'can_edit_review', 'has_open_dispute',
         ]
 
     def _beyond_window(self, obj):
@@ -146,6 +149,9 @@ class AppointmentSerializer(serializers.ModelSerializer):
         except Review.DoesNotExist:
             return False
         return timezone.now() - review.created_at <= timedelta(days=REVIEW_EDIT_WINDOW_DAYS)
+
+    def get_has_open_dispute(self, obj):
+        return obj.disputes.filter(status=AppointmentDispute.STATUS_OPEN).exists()
 
 
 class BookingSerializer(serializers.Serializer):
@@ -291,6 +297,13 @@ class RescheduleSerializer(serializers.Serializer):
         if value <= timezone.now():
             raise serializers.ValidationError('New appointment time must be in the future.')
         return value
+
+
+class AppointmentDisputeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AppointmentDispute
+        fields = ['id', 'appointment', 'reason', 'status', 'created_at', 'resolved_at']
+        read_only_fields = ['id', 'appointment', 'status', 'created_at', 'resolved_at']
 
 
 class ReviewSerializer(serializers.ModelSerializer):

@@ -22,9 +22,12 @@ from apps.core.i18n import resolve_city_key
 from apps.doctors.models import BlockedPeriod, Workplace, WorkingHours
 from apps.subscriptions.entitlements import entitled_doctor_filter, limits_for, promoted_rank_case
 from apps.users.permissions import IsDoctor, IsPatient
-from .models import Appointment, CANCELLATION_WINDOW_HOURS, Favorite, Review, Waitlist
+from .models import (
+    Appointment, AppointmentDispute, CANCELLATION_WINDOW_HOURS, Favorite, Review, Waitlist,
+)
 from .throttles import ReviewCreateRateThrottle
 from .serializers import (
+    AppointmentDisputeSerializer,
     AppointmentSerializer,
     AppointmentStatusSerializer,
     BookingSerializer,
@@ -953,6 +956,49 @@ class AppointmentReviewView(APIView):
         review = self._get_own_review(request, pk)
         review.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AppointmentDisputeView(APIView):
+    """Patient-facing endpoint to contest a status mark on their own
+    appointment — in practice, filed against STATUS_NO_SHOW (the case the
+    phase-1 audit flagged as a dead end: the patient had no way to push back
+    on a mistaken mark). Filing is idempotent while a dispute is still open,
+    so retapping the button in the app doesn't spam duplicate rows; an admin
+    resolves it by hand in Django admin (see AppointmentDisputeAdmin)."""
+
+    permission_classes = [IsPatient]
+
+    def post(self, request, pk):
+        try:
+            appointment = Appointment.objects.get(pk=pk, patient=request.user)
+        except Appointment.DoesNotExist:
+            raise NotFound()
+        if appointment.status != Appointment.STATUS_NO_SHOW:
+            return Response(
+                {'code': 'conflict', 'message': 'Only a no-show appointment can be disputed.'},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        existing = appointment.disputes.filter(status=AppointmentDispute.STATUS_OPEN).first()
+        if existing:
+            return Response(AppointmentDisputeSerializer(existing).data, status=status.HTTP_200_OK)
+
+        serializer = AppointmentDisputeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        dispute = AppointmentDispute.objects.create(
+            appointment=appointment, filed_by=request.user, **serializer.validated_data,
+        )
+        return Response(AppointmentDisputeSerializer(dispute).data, status=status.HTTP_201_CREATED)
+
+    def get(self, request, pk):
+        try:
+            appointment = Appointment.objects.get(pk=pk, patient=request.user)
+        except Appointment.DoesNotExist:
+            raise NotFound()
+        dispute = appointment.disputes.first()
+        if not dispute:
+            raise NotFound()
+        return Response(AppointmentDisputeSerializer(dispute).data)
 
 
 class DoctorReviewListView(APIView):

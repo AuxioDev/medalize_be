@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Appointment, Favorite, Review
+from .models import Appointment, AppointmentDispute, Favorite, Review
 
 
 @admin.register(Appointment)
@@ -17,6 +17,14 @@ class AppointmentAdmin(admin.ModelAdmin):
 class FavoriteAdmin(admin.ModelAdmin):
     list_display = ['patient', 'doctor', 'created_at']
     search_fields = ['doctor__email', 'patient__email']
+    ordering = ['-created_at']
+
+
+@admin.register(AppointmentDispute)
+class AppointmentDisputeAdmin(admin.ModelAdmin):
+    list_display = ['id', 'appointment', 'filed_by', 'status', 'created_at', 'resolved_at']
+    list_filter = ['status']
+    search_fields = ['appointment__id', 'filed_by__email']
     ordering = ['-created_at']
 
 

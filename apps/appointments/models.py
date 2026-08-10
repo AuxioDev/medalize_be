@@ -239,3 +239,36 @@ class Review(models.Model):
 
     def __str__(self):
         return f'{self.patient} → Dr.{self.doctor}: {self.rating}★'
+
+
+class AppointmentDispute(models.Model):
+    """A patient contesting a status mark on their appointment (in practice,
+    almost always a no-show) for admin follow-up. Mirrors the shape of
+    apps.messaging.models.Report — free-text reason, filed by POST, reviewed
+    manually via Django admin. No automated action is taken: an admin who
+    agrees reverts the appointment status and/or triggers a refund by hand
+    (see apps.payments.service.refund_appointment_payment)."""
+
+    STATUS_OPEN = 'open'
+    STATUS_RESOLVED = 'resolved'
+    STATUS_CHOICES = [
+        (STATUS_OPEN, 'Open'),
+        (STATUS_RESOLVED, 'Resolved'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    appointment = models.ForeignKey(Appointment, on_delete=models.CASCADE, related_name='disputes')
+    filed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='appointment_disputes_filed',
+    )
+    reason = models.TextField()
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_OPEN)
+    admin_notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.filed_by.email} disputed appointment {self.appointment_id} ({self.status})'
