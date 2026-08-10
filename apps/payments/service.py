@@ -106,7 +106,7 @@ def get_or_create_payment(appointment):
         order = provider.create_order(
             amount=fee,
             currency='AZN',
-            description=f'Medalize — {_doctor_display_name(doctor)}',
+            description=f'Medoro — {_doctor_display_name(doctor)}',
             approve_url=_return_url('approve', lang),
             cancel_url=_return_url('cancel', lang),
             decline_url=_return_url('decline', lang),

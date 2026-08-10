@@ -51,7 +51,7 @@ def create_subscription_checkout(user, plan):
         order = provider.create_order(
             amount=amount,
             currency='AZN',
-            description=f'Medalize — {PLAN_NAMES[plan]} subscription',
+            description=f'Medoro — {PLAN_NAMES[plan]} subscription',
             approve_url=_payriff_return_url('approve', lang),
             cancel_url=_payriff_return_url('cancel', lang),
             decline_url=_payriff_return_url('decline', lang),
