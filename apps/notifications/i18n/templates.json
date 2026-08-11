@@ -1,1122 +1,1122 @@
 {
   "booking_confirmed": {
     "en": {
-      "subject": "Appointment Confirmed — Medoro",
+      "subject": "Appointment Confirmed — DocLine",
       "title": "Appointment Confirmed",
       "body": "Your appointment with Dr. {doctor_name} on {date_str} has been confirmed."
     },
     "ru": {
-      "subject": "Приём подтверждён — Medoro",
+      "subject": "Приём подтверждён — DocLine",
       "title": "Приём подтверждён",
       "body": "Ваш приём у врача {doctor_name} {date_str} подтверждён."
     },
     "az": {
-      "subject": "Qəbul təsdiqləndi — Medoro",
+      "subject": "Qəbul təsdiqləndi — DocLine",
       "title": "Qəbul təsdiqləndi",
       "body": "Dr. {doctor_name} ilə {date_str} tarixli qəbulunuz təsdiqləndi."
     },
     "tr": {
-      "subject": "Randevu Onaylandı — Medoro",
+      "subject": "Randevu Onaylandı — DocLine",
       "title": "Randevu Onaylandı",
       "body": "Dr. {doctor_name} ile {date_str} tarihli randevunuz onaylandı."
     },
     "fr": {
-      "subject": "Rendez-vous confirmé — Medoro",
+      "subject": "Rendez-vous confirmé — DocLine",
       "title": "Rendez-vous confirmé",
       "body": "Votre rendez-vous avec le Dr {doctor_name} le {date_str} a été confirmé."
     },
     "zh": {
-      "subject": "预约已确认 — Medoro",
+      "subject": "预约已确认 — DocLine",
       "title": "预约已确认",
       "body": "您与 {doctor_name} 医生在 {date_str} 的预约已确认。"
     }
   },
   "booking_declined": {
     "en": {
-      "subject": "Appointment Declined — Medoro",
+      "subject": "Appointment Declined — DocLine",
       "title": "Appointment Declined",
       "body": "Your appointment request with Dr. {doctor_name} on {date_str} has been declined."
     },
     "ru": {
-      "subject": "Приём отклонён — Medoro",
+      "subject": "Приём отклонён — DocLine",
       "title": "Приём отклонён",
       "body": "Ваш запрос на приём у врача {doctor_name} {date_str} был отклонён."
     },
     "az": {
-      "subject": "Qəbul rədd edildi — Medoro",
+      "subject": "Qəbul rədd edildi — DocLine",
       "title": "Qəbul rədd edildi",
       "body": "Dr. {doctor_name} üçün {date_str} tarixli qəbul tələbiniz rədd edildi."
     },
     "tr": {
-      "subject": "Randevu Reddedildi — Medoro",
+      "subject": "Randevu Reddedildi — DocLine",
       "title": "Randevu Reddedildi",
       "body": "Dr. {doctor_name} için {date_str} tarihli randevu talebiniz reddedildi."
     },
     "fr": {
-      "subject": "Rendez-vous refusé — Medoro",
+      "subject": "Rendez-vous refusé — DocLine",
       "title": "Rendez-vous refusé",
       "body": "Votre demande de rendez-vous avec le Dr {doctor_name} le {date_str} a été refusée."
     },
     "zh": {
-      "subject": "预约已被拒绝 — Medoro",
+      "subject": "预约已被拒绝 — DocLine",
       "title": "预约已被拒绝",
       "body": "您与 {doctor_name} 医生在 {date_str} 的预约请求已被拒绝。"
     }
   },
   "booking_cancelled_patient": {
     "en": {
-      "subject": "Appointment Cancelled — Medoro",
+      "subject": "Appointment Cancelled — DocLine",
       "title": "Appointment Cancelled",
       "body": "Your appointment with Dr. {doctor_name} on {date_str} has been cancelled."
     },
     "ru": {
-      "subject": "Приём отменён — Medoro",
+      "subject": "Приём отменён — DocLine",
       "title": "Приём отменён",
       "body": "Ваш приём у врача {doctor_name} {date_str} был отменён."
     },
     "az": {
-      "subject": "Qəbul ləğv edildi — Medoro",
+      "subject": "Qəbul ləğv edildi — DocLine",
       "title": "Qəbul ləğv edildi",
       "body": "Dr. {doctor_name} ilə {date_str} tarixli qəbulunuz ləğv edildi."
     },
     "tr": {
-      "subject": "Randevu İptal Edildi — Medoro",
+      "subject": "Randevu İptal Edildi — DocLine",
       "title": "Randevu İptal Edildi",
       "body": "Dr. {doctor_name} ile {date_str} tarihli randevunuz iptal edildi."
     },
     "fr": {
-      "subject": "Rendez-vous annulé — Medoro",
+      "subject": "Rendez-vous annulé — DocLine",
       "title": "Rendez-vous annulé",
       "body": "Votre rendez-vous avec le Dr {doctor_name} le {date_str} a été annulé."
     },
     "zh": {
-      "subject": "预约已取消 — Medoro",
+      "subject": "预约已取消 — DocLine",
       "title": "预约已取消",
       "body": "您与 {doctor_name} 医生在 {date_str} 的预约已取消。"
     }
   },
   "booking_cancelled_doctor": {
     "en": {
-      "subject": "Appointment Cancelled — Medoro",
+      "subject": "Appointment Cancelled — DocLine",
       "title": "Appointment Cancelled",
       "body": "The appointment with {patient_name} on {date_str} has been cancelled."
     },
     "ru": {
-      "subject": "Приём отменён — Medoro",
+      "subject": "Приём отменён — DocLine",
       "title": "Приём отменён",
       "body": "Приём с пациентом {patient_name} {date_str} был отменён."
     },
     "az": {
-      "subject": "Qəbul ləğv edildi — Medoro",
+      "subject": "Qəbul ləğv edildi — DocLine",
       "title": "Qəbul ləğv edildi",
       "body": "{patient_name} ilə {date_str} tarixli qəbul ləğv edildi."
     },
     "tr": {
-      "subject": "Randevu İptal Edildi — Medoro",
+      "subject": "Randevu İptal Edildi — DocLine",
       "title": "Randevu İptal Edildi",
       "body": "{patient_name} ile {date_str} tarihli randevu iptal edildi."
     },
     "fr": {
-      "subject": "Rendez-vous annulé — Medoro",
+      "subject": "Rendez-vous annulé — DocLine",
       "title": "Rendez-vous annulé",
       "body": "Le rendez-vous avec {patient_name} le {date_str} a été annulé."
     },
     "zh": {
-      "subject": "预约已取消 — Medoro",
+      "subject": "预约已取消 — DocLine",
       "title": "预约已取消",
       "body": "与患者 {patient_name} 在 {date_str} 的预约已取消。"
     }
   },
   "rescheduling_required": {
     "en": {
-      "subject": "Rescheduling Required — Medoro",
+      "subject": "Rescheduling Required — DocLine",
       "title": "Appointment Rescheduling Required",
       "body": "Your appointment with Dr. {doctor_name} on {date_str} needs to be rescheduled. Please book a new time slot."
     },
     "ru": {
-      "subject": "Требуется перенос приёма — Medoro",
+      "subject": "Требуется перенос приёма — DocLine",
       "title": "Требуется перенос приёма",
       "body": "Ваш приём у врача {doctor_name} {date_str} требует переноса. Пожалуйста, выберите новое время."
     },
     "az": {
-      "subject": "Qəbulun vaxtı dəyişdirilməlidir — Medoro",
+      "subject": "Qəbulun vaxtı dəyişdirilməlidir — DocLine",
       "title": "Qəbulun vaxtı dəyişdirilməlidir",
       "body": "Dr. {doctor_name} ilə {date_str} tarixli qəbulunuzun vaxtı dəyişdirilməlidir. Zəhmət olmasa yeni vaxt seçin."
     },
     "tr": {
-      "subject": "Randevu Yeniden Planlanmalı — Medoro",
+      "subject": "Randevu Yeniden Planlanmalı — DocLine",
       "title": "Randevu Yeniden Planlanmalı",
       "body": "Dr. {doctor_name} ile {date_str} tarihli randevunuzun yeniden planlanması gerekiyor. Lütfen yeni bir zaman seçin."
     },
     "fr": {
-      "subject": "Reprogrammation nécessaire — Medoro",
+      "subject": "Reprogrammation nécessaire — DocLine",
       "title": "Reprogrammation nécessaire",
       "body": "Votre rendez-vous avec le Dr {doctor_name} le {date_str} doit être reprogrammé. Veuillez choisir un nouveau créneau."
     },
     "zh": {
-      "subject": "需要重新安排预约 — Medoro",
+      "subject": "需要重新安排预约 — DocLine",
       "title": "需要重新安排预约",
       "body": "您与 {doctor_name} 医生在 {date_str} 的预约需要重新安排。请选择新的时间。"
     }
   },
   "appointment_rescheduled_doctor": {
     "en": {
-      "subject": "Appointment Rescheduled — Medoro",
+      "subject": "Appointment Rescheduled — DocLine",
       "title": "Appointment Rescheduled",
       "body": "{patient_name} rescheduled their appointment to {date_str}. Please confirm."
     },
     "ru": {
-      "subject": "Приём перенесён — Medoro",
+      "subject": "Приём перенесён — DocLine",
       "title": "Приём перенесён",
       "body": "Пациент {patient_name} перенёс приём на {date_str}. Пожалуйста, подтвердите."
     },
     "az": {
-      "subject": "Qəbulun vaxtı dəyişdirildi — Medoro",
+      "subject": "Qəbulun vaxtı dəyişdirildi — DocLine",
       "title": "Qəbulun vaxtı dəyişdirildi",
       "body": "{patient_name} qəbulunun vaxtını {date_str} tarixinə dəyişdi. Zəhmət olmasa təsdiqləyin."
     },
     "tr": {
-      "subject": "Randevu Yeniden Planlandı — Medoro",
+      "subject": "Randevu Yeniden Planlandı — DocLine",
       "title": "Randevu Yeniden Planlandı",
       "body": "{patient_name} randevusunu {date_str} tarihine erteledi. Lütfen onaylayın."
     },
     "fr": {
-      "subject": "Rendez-vous reprogrammé — Medoro",
+      "subject": "Rendez-vous reprogrammé — DocLine",
       "title": "Rendez-vous reprogrammé",
       "body": "{patient_name} a reprogrammé son rendez-vous au {date_str}. Veuillez confirmer."
     },
     "zh": {
-      "subject": "预约已重新安排 — Medoro",
+      "subject": "预约已重新安排 — DocLine",
       "title": "预约已重新安排",
       "body": "{patient_name} 已将预约改期至 {date_str}，请确认。"
     }
   },
   "appointment_rescheduled_patient": {
     "en": {
-      "subject": "Appointment Rescheduled — Medoro",
+      "subject": "Appointment Rescheduled — DocLine",
       "title": "Appointment Rescheduled",
       "body": "Your appointment with Dr. {doctor_name} has been rescheduled to {date_str}. Awaiting confirmation."
     },
     "ru": {
-      "subject": "Приём перенесён — Medoro",
+      "subject": "Приём перенесён — DocLine",
       "title": "Приём перенесён",
       "body": "Ваш приём у врача {doctor_name} перенесён на {date_str}. Ожидает подтверждения."
     },
     "az": {
-      "subject": "Qəbulun vaxtı dəyişdirildi — Medoro",
+      "subject": "Qəbulun vaxtı dəyişdirildi — DocLine",
       "title": "Qəbulun vaxtı dəyişdirildi",
       "body": "Dr. {doctor_name} ilə qəbulunuz {date_str} tarixinə dəyişdirildi. Təsdiq gözlənilir."
     },
     "tr": {
-      "subject": "Randevu Yeniden Planlandı — Medoro",
+      "subject": "Randevu Yeniden Planlandı — DocLine",
       "title": "Randevu Yeniden Planlandı",
       "body": "Dr. {doctor_name} ile randevunuz {date_str} tarihine ertelendi. Onay bekleniyor."
     },
     "fr": {
-      "subject": "Rendez-vous reprogrammé — Medoro",
+      "subject": "Rendez-vous reprogrammé — DocLine",
       "title": "Rendez-vous reprogrammé",
       "body": "Votre rendez-vous avec le Dr {doctor_name} a été reprogrammé au {date_str}. En attente de confirmation."
     },
     "zh": {
-      "subject": "预约已重新安排 — Medoro",
+      "subject": "预约已重新安排 — DocLine",
       "title": "预约已重新安排",
       "body": "您与 {doctor_name} 医生的预约已改期至 {date_str}，等待确认。"
     }
   },
   "booking_no_show": {
     "en": {
-      "subject": "Missed Appointment — Medoro",
+      "subject": "Missed Appointment — DocLine",
       "title": "Missed Appointment",
       "body": "You were marked as a no-show for your appointment with Dr. {doctor_name} on {date_str}."
     },
     "ru": {
-      "subject": "Пропущенный приём — Medoro",
+      "subject": "Пропущенный приём — DocLine",
       "title": "Пропущенный приём",
       "body": "Вы были отмечены как не явившийся на приём к врачу {doctor_name} {date_str}."
     },
     "az": {
-      "subject": "Qəbula gəlinmədi — Medoro",
+      "subject": "Qəbula gəlinmədi — DocLine",
       "title": "Qəbula gəlinmədi",
       "body": "Dr. {doctor_name} ilə {date_str} tarixli qəbulunuza gəlmədiyiniz qeyd edildi."
     },
     "tr": {
-      "subject": "Kaçırılan Randevu — Medoro",
+      "subject": "Kaçırılan Randevu — DocLine",
       "title": "Kaçırılan Randevu",
       "body": "Dr. {doctor_name} ile {date_str} tarihli randevunuza gelmediğiniz kaydedildi."
     },
     "fr": {
-      "subject": "Rendez-vous manqué — Medoro",
+      "subject": "Rendez-vous manqué — DocLine",
       "title": "Rendez-vous manqué",
       "body": "Vous avez été marqué comme absent à votre rendez-vous avec le Dr {doctor_name} le {date_str}."
     },
     "zh": {
-      "subject": "错过预约 — Medoro",
+      "subject": "错过预约 — DocLine",
       "title": "错过预约",
       "body": "您在 {date_str} 与 {doctor_name} 医生的预约被标记为未出席。"
     }
   },
   "doctor_verified": {
     "en": {
-      "subject": "Your Medoro Account is Verified",
+      "subject": "Your DocLine Account is Verified",
       "title": "Account Verified",
       "body": "Your account has been verified. You can now receive appointments from patients."
     },
     "ru": {
-      "subject": "Ваш аккаунт Medoro подтверждён",
+      "subject": "Ваш аккаунт DocLine подтверждён",
       "title": "Аккаунт подтверждён",
       "body": "Ваш аккаунт подтверждён. Теперь вы можете принимать пациентов."
     },
     "az": {
-      "subject": "Medoro hesabınız təsdiqləndi",
+      "subject": "DocLine hesabınız təsdiqləndi",
       "title": "Hesab təsdiqləndi",
       "body": "Hesabınız təsdiqləndi. Artıq pasiyentlərdən qəbul ala bilərsiniz."
     },
     "tr": {
-      "subject": "Medoro Hesabınız Onaylandı",
+      "subject": "DocLine Hesabınız Onaylandı",
       "title": "Hesap Onaylandı",
       "body": "Hesabınız onaylandı. Artık hastalardan randevu alabilirsiniz."
     },
     "fr": {
-      "subject": "Votre compte Medoro est vérifié",
+      "subject": "Votre compte DocLine est vérifié",
       "title": "Compte vérifié",
       "body": "Votre compte a été vérifié. Vous pouvez désormais recevoir des rendez-vous de patients."
     },
     "zh": {
-      "subject": "您的 Medoro 账户已通过验证",
+      "subject": "您的 DocLine 账户已通过验证",
       "title": "账户已验证",
       "body": "您的账户已通过验证。现在您可以接受患者的预约了。"
     }
   },
   "waitlist_slot_available": {
     "en": {
-      "subject": "Slot Available — Medoro",
+      "subject": "Slot Available — DocLine",
       "title": "New Slot Available",
       "body": "A slot has opened up with Dr. {doctor_name}. Book your appointment now."
     },
     "ru": {
-      "subject": "Появилось свободное время — Medoro",
+      "subject": "Появилось свободное время — DocLine",
       "title": "Новый свободный слот",
       "body": "У врача {doctor_name} появилось свободное время. Запишитесь на приём прямо сейчас."
     },
     "az": {
-      "subject": "Boş vaxt yarandı — Medoro",
+      "subject": "Boş vaxt yarandı — DocLine",
       "title": "Yeni boş vaxt",
       "body": "Dr. {doctor_name} üçün boş vaxt yarandı. İndi qəbula yazılın."
     },
     "tr": {
-      "subject": "Boş Randevu Saati — Medoro",
+      "subject": "Boş Randevu Saati — DocLine",
       "title": "Yeni Boş Saat",
       "body": "Dr. {doctor_name} için boş bir randevu saati açıldı. Hemen randevu alın."
     },
     "fr": {
-      "subject": "Créneau disponible — Medoro",
+      "subject": "Créneau disponible — DocLine",
       "title": "Nouveau créneau disponible",
       "body": "Un créneau s'est libéré chez le Dr {doctor_name}. Réservez votre rendez-vous dès maintenant."
     },
     "zh": {
-      "subject": "有新的空闲时段 — Medoro",
+      "subject": "有新的空闲时段 — DocLine",
       "title": "新的空闲时段",
       "body": "{doctor_name} 医生有新的空闲时段。请立即预约。"
     }
   },
   "appointment_reminder_patient": {
     "en": {
-      "subject": "Appointment Reminder — Medoro",
+      "subject": "Appointment Reminder — DocLine",
       "title": "Appointment Reminder",
       "body": "Reminder: appointment with Dr. {doctor_name} at {date_str}."
     },
     "ru": {
-      "subject": "Напоминание о приёме — Medoro",
+      "subject": "Напоминание о приёме — DocLine",
       "title": "Напоминание о приёме",
       "body": "Напоминание: приём у врача {doctor_name} {date_str}."
     },
     "az": {
-      "subject": "Qəbul xatırlatması — Medoro",
+      "subject": "Qəbul xatırlatması — DocLine",
       "title": "Qəbul xatırlatması",
       "body": "Xatırlatma: Dr. {doctor_name} ilə qəbul {date_str} tarixindədir."
     },
     "tr": {
-      "subject": "Randevu Hatırlatması — Medoro",
+      "subject": "Randevu Hatırlatması — DocLine",
       "title": "Randevu Hatırlatması",
       "body": "Hatırlatma: Dr. {doctor_name} ile randevunuz {date_str} tarihinde."
     },
     "fr": {
-      "subject": "Rappel de rendez-vous — Medoro",
+      "subject": "Rappel de rendez-vous — DocLine",
       "title": "Rappel de rendez-vous",
       "body": "Rappel : rendez-vous avec le Dr {doctor_name} à {date_str}."
     },
     "zh": {
-      "subject": "预约提醒 — Medoro",
+      "subject": "预约提醒 — DocLine",
       "title": "预约提醒",
       "body": "提醒：您与 {doctor_name} 医生的预约时间为 {date_str}。"
     }
   },
   "appointment_reminder_doctor": {
     "en": {
-      "subject": "Appointment Reminder — Medoro",
+      "subject": "Appointment Reminder — DocLine",
       "title": "Appointment Reminder",
       "body": "Reminder: appointment with {patient_name} at {date_str}."
     },
     "ru": {
-      "subject": "Напоминание о приёме — Medoro",
+      "subject": "Напоминание о приёме — DocLine",
       "title": "Напоминание о приёме",
       "body": "Напоминание: приём с пациентом {patient_name} {date_str}."
     },
     "az": {
-      "subject": "Qəbul xatırlatması — Medoro",
+      "subject": "Qəbul xatırlatması — DocLine",
       "title": "Qəbul xatırlatması",
       "body": "Xatırlatma: {patient_name} ilə qəbul {date_str} tarixindədir."
     },
     "tr": {
-      "subject": "Randevu Hatırlatması — Medoro",
+      "subject": "Randevu Hatırlatması — DocLine",
       "title": "Randevu Hatırlatması",
       "body": "Hatırlatma: {patient_name} ile randevunuz {date_str} tarihinde."
     },
     "fr": {
-      "subject": "Rappel de rendez-vous — Medoro",
+      "subject": "Rappel de rendez-vous — DocLine",
       "title": "Rappel de rendez-vous",
       "body": "Rappel : rendez-vous avec {patient_name} à {date_str}."
     },
     "zh": {
-      "subject": "预约提醒 — Medoro",
+      "subject": "预约提醒 — DocLine",
       "title": "预约提醒",
       "body": "提醒：与患者 {patient_name} 的预约时间为 {date_str}。"
     }
   },
   "appointment_completed": {
     "en": {
-      "subject": "Appointment Complete — Medoro",
+      "subject": "Appointment Complete — DocLine",
       "title": "Appointment Complete",
       "body": "Your appointment with Dr. {doctor_name} is complete. Leave a review to help others!"
     },
     "ru": {
-      "subject": "Приём завершён — Medoro",
+      "subject": "Приём завершён — DocLine",
       "title": "Приём завершён",
       "body": "Ваш приём у врача {doctor_name} завершён. Оставьте отзыв, чтобы помочь другим!"
     },
     "az": {
-      "subject": "Qəbul tamamlandı — Medoro",
+      "subject": "Qəbul tamamlandı — DocLine",
       "title": "Qəbul tamamlandı",
       "body": "Dr. {doctor_name} ilə qəbulunuz tamamlandı. Digərlərinə kömək etmək üçün rəy bildirin!"
     },
     "tr": {
-      "subject": "Randevu Tamamlandı — Medoro",
+      "subject": "Randevu Tamamlandı — DocLine",
       "title": "Randevu Tamamlandı",
       "body": "Dr. {doctor_name} ile randevunuz tamamlandı. Başkalarına yardımcı olmak için bir değerlendirme bırakın!"
     },
     "fr": {
-      "subject": "Rendez-vous terminé — Medoro",
+      "subject": "Rendez-vous terminé — DocLine",
       "title": "Rendez-vous terminé",
       "body": "Votre rendez-vous avec le Dr {doctor_name} est terminé. Laissez un avis pour aider les autres !"
     },
     "zh": {
-      "subject": "预约已完成 — Medoro",
+      "subject": "预约已完成 — DocLine",
       "title": "预约已完成",
       "body": "您与 {doctor_name} 医生的预约已完成。留下评价以帮助其他人！"
     }
   },
   "new_booking_pending": {
     "en": {
-      "subject": "New Appointment Request — Medoro",
+      "subject": "New Appointment Request — DocLine",
       "title": "New Appointment Request",
       "body": "{patient_name} has requested an appointment on {date_str}. Please confirm or decline."
     },
     "ru": {
-      "subject": "Новый запрос на приём — Medoro",
+      "subject": "Новый запрос на приём — DocLine",
       "title": "Новый запрос на приём",
       "body": "Пациент {patient_name} запросил приём на {date_str}. Пожалуйста, подтвердите или отклоните."
     },
     "az": {
-      "subject": "Yeni qəbul tələbi — Medoro",
+      "subject": "Yeni qəbul tələbi — DocLine",
       "title": "Yeni qəbul tələbi",
       "body": "{patient_name} {date_str} tarixinə qəbul tələb etdi. Zəhmət olmasa təsdiqləyin və ya rədd edin."
     },
     "tr": {
-      "subject": "Yeni Randevu Talebi — Medoro",
+      "subject": "Yeni Randevu Talebi — DocLine",
       "title": "Yeni Randevu Talebi",
       "body": "{patient_name}, {date_str} tarihi için randevu talep etti. Lütfen onaylayın veya reddedin."
     },
     "fr": {
-      "subject": "Nouvelle demande de rendez-vous — Medoro",
+      "subject": "Nouvelle demande de rendez-vous — DocLine",
       "title": "Nouvelle demande de rendez-vous",
       "body": "{patient_name} a demandé un rendez-vous le {date_str}. Veuillez confirmer ou refuser."
     },
     "zh": {
-      "subject": "新的预约请求 — Medoro",
+      "subject": "新的预约请求 — DocLine",
       "title": "新的预约请求",
       "body": "{patient_name} 请求在 {date_str} 预约。请确认或拒绝。"
     }
   },
   "new_device_login": {
     "en": {
-      "subject": "New Sign-In to Your Medoro Account",
-      "body": "Your Medoro account was just signed in to from a new device.\n\nDevice: {device_name}\nPlatform: {platform}\nTime: {time} (UTC)\n\nIf this was you, no action is needed. If you do not recognize this device, change your password immediately and revoke the device from Profile > Security > Active sessions."
+      "subject": "New Sign-In to Your DocLine Account",
+      "body": "Your DocLine account was just signed in to from a new device.\n\nDevice: {device_name}\nPlatform: {platform}\nTime: {time} (UTC)\n\nIf this was you, no action is needed. If you do not recognize this device, change your password immediately and revoke the device from Profile > Security > Active sessions."
     },
     "ru": {
-      "subject": "Новый вход в ваш аккаунт Medoro",
-      "body": "В ваш аккаунт Medoro только что вошли с нового устройства.\n\nУстройство: {device_name}\nПлатформа: {platform}\nВремя: {time} (UTC)\n\nЕсли это были вы, никаких действий не требуется. Если вы не узнаёте это устройство, немедленно смените пароль и отзовите доступ устройства в Профиль > Безопасность > Активные сессии."
+      "subject": "Новый вход в ваш аккаунт DocLine",
+      "body": "В ваш аккаунт DocLine только что вошли с нового устройства.\n\nУстройство: {device_name}\nПлатформа: {platform}\nВремя: {time} (UTC)\n\nЕсли это были вы, никаких действий не требуется. Если вы не узнаёте это устройство, немедленно смените пароль и отзовите доступ устройства в Профиль > Безопасность > Активные сессии."
     },
     "az": {
-      "subject": "Medoro hesabınıza yeni giriş",
-      "body": "Medoro hesabınıza yeni cihazdan giriş edildi.\n\nCihaz: {device_name}\nPlatforma: {platform}\nVaxt: {time} (UTC)\n\nBu siz idinizsə, əlavə əməliyyat tələb olunmur. Bu cihazı tanımırsınızsa, dərhal parolunuzu dəyişin və cihazı Profil > Təhlükəsizlik > Aktiv sessiyalar bölməsindən ləğv edin."
+      "subject": "DocLine hesabınıza yeni giriş",
+      "body": "DocLine hesabınıza yeni cihazdan giriş edildi.\n\nCihaz: {device_name}\nPlatforma: {platform}\nVaxt: {time} (UTC)\n\nBu siz idinizsə, əlavə əməliyyat tələb olunmur. Bu cihazı tanımırsınızsa, dərhal parolunuzu dəyişin və cihazı Profil > Təhlükəsizlik > Aktiv sessiyalar bölməsindən ləğv edin."
     },
     "tr": {
-      "subject": "Medoro Hesabınıza Yeni Giriş",
-      "body": "Medoro hesabınıza yeni bir cihazdan giriş yapıldı.\n\nCihaz: {device_name}\nPlatform: {platform}\nZaman: {time} (UTC)\n\nBu sizseniz herhangi bir işlem yapmanıza gerek yok. Bu cihazı tanımıyorsanız, hemen şifrenizi değiştirin ve cihazı Profil > Güvenlik > Aktif Oturumlar bölümünden kaldırın."
+      "subject": "DocLine Hesabınıza Yeni Giriş",
+      "body": "DocLine hesabınıza yeni bir cihazdan giriş yapıldı.\n\nCihaz: {device_name}\nPlatform: {platform}\nZaman: {time} (UTC)\n\nBu sizseniz herhangi bir işlem yapmanıza gerek yok. Bu cihazı tanımıyorsanız, hemen şifrenizi değiştirin ve cihazı Profil > Güvenlik > Aktif Oturumlar bölümünden kaldırın."
     },
     "fr": {
-      "subject": "Nouvelle connexion à votre compte Medoro",
-      "body": "Une connexion à votre compte Medoro vient d'avoir lieu depuis un nouvel appareil.\n\nAppareil : {device_name}\nPlateforme : {platform}\nHeure : {time} (UTC)\n\nSi c'était vous, aucune action n'est requise. Si vous ne reconnaissez pas cet appareil, changez immédiatement votre mot de passe et révoquez l'appareil depuis Profil > Sécurité > Sessions actives."
+      "subject": "Nouvelle connexion à votre compte DocLine",
+      "body": "Une connexion à votre compte DocLine vient d'avoir lieu depuis un nouvel appareil.\n\nAppareil : {device_name}\nPlateforme : {platform}\nHeure : {time} (UTC)\n\nSi c'était vous, aucune action n'est requise. Si vous ne reconnaissez pas cet appareil, changez immédiatement votre mot de passe et révoquez l'appareil depuis Profil > Sécurité > Sessions actives."
     },
     "zh": {
-      "subject": "您的 Medoro 账户有新登录",
-      "body": "您的 Medoro 账户刚刚在一台新设备上登录。\n\n设备：{device_name}\n平台：{platform}\n时间：{time}（UTC）\n\n如果是您本人操作，无需采取任何措施。如果您不认识此设备，请立即修改密码，并在“个人资料 > 安全 > 活跃会话”中撤销该设备的访问权限。"
+      "subject": "您的 DocLine 账户有新登录",
+      "body": "您的 DocLine 账户刚刚在一台新设备上登录。\n\n设备：{device_name}\n平台：{platform}\n时间：{time}（UTC）\n\n如果是您本人操作，无需采取任何措施。如果您不认识此设备，请立即修改密码，并在“个人资料 > 安全 > 活跃会话”中撤销该设备的访问权限。"
     }
   },
   "email_changed": {
     "en": {
-      "subject": "Your Medoro Account Email Was Changed",
-      "body": "The email address for your Medoro account was changed to {new_email}.\n\nIf this was not you, please contact support immediately."
+      "subject": "Your DocLine Account Email Was Changed",
+      "body": "The email address for your DocLine account was changed to {new_email}.\n\nIf this was not you, please contact support immediately."
     },
     "ru": {
-      "subject": "Email вашего аккаунта Medoro был изменён",
-      "body": "Email вашего аккаунта Medoro был изменён на {new_email}.\n\nЕсли это были не вы, немедленно свяжитесь со службой поддержки."
+      "subject": "Email вашего аккаунта DocLine был изменён",
+      "body": "Email вашего аккаунта DocLine был изменён на {new_email}.\n\nЕсли это были не вы, немедленно свяжитесь со службой поддержки."
     },
     "az": {
-      "subject": "Medoro hesabınızın email ünvanı dəyişdirildi",
-      "body": "Medoro hesabınızın email ünvanı {new_email} olaraq dəyişdirildi.\n\nBu siz deyildinizsə, dərhal dəstək xidməti ilə əlaqə saxlayın."
+      "subject": "DocLine hesabınızın email ünvanı dəyişdirildi",
+      "body": "DocLine hesabınızın email ünvanı {new_email} olaraq dəyişdirildi.\n\nBu siz deyildinizsə, dərhal dəstək xidməti ilə əlaqə saxlayın."
     },
     "tr": {
-      "subject": "Medoro Hesap E-postanız Değiştirildi",
-      "body": "Medoro hesabınızın e-posta adresi {new_email} olarak değiştirildi.\n\nBu siz değilseniz, lütfen hemen destek ekibiyle iletişime geçin."
+      "subject": "DocLine Hesap E-postanız Değiştirildi",
+      "body": "DocLine hesabınızın e-posta adresi {new_email} olarak değiştirildi.\n\nBu siz değilseniz, lütfen hemen destek ekibiyle iletişime geçin."
     },
     "fr": {
-      "subject": "L'e-mail de votre compte Medoro a été modifié",
-      "body": "L'adresse e-mail de votre compte Medoro a été changée en {new_email}.\n\nSi ce n'était pas vous, veuillez contacter le support immédiatement."
+      "subject": "L'e-mail de votre compte DocLine a été modifié",
+      "body": "L'adresse e-mail de votre compte DocLine a été changée en {new_email}.\n\nSi ce n'était pas vous, veuillez contacter le support immédiatement."
     },
     "zh": {
-      "subject": "您的 Medoro 账户邮箱已更改",
-      "body": "您的 Medoro 账户邮箱已更改为 {new_email}。\n\n如果这不是您本人的操作，请立即联系客服。"
+      "subject": "您的 DocLine 账户邮箱已更改",
+      "body": "您的 DocLine 账户邮箱已更改为 {new_email}。\n\n如果这不是您本人的操作，请立即联系客服。"
     }
   },
   "email_change_code": {
     "en": {
-      "subject": "Your Medoro Email Change Code",
+      "subject": "Your DocLine Email Change Code",
       "body": "Your email change confirmation code is: {code}\n\nThis code expires in 10 minutes. If you did not request this, you can safely ignore this email."
     },
     "ru": {
-      "subject": "Код подтверждения смены email — Medoro",
+      "subject": "Код подтверждения смены email — DocLine",
       "body": "Ваш код подтверждения смены email: {code}\n\nКод действителен 10 минут. Если вы не запрашивали это, просто проигнорируйте это письмо."
     },
     "az": {
-      "subject": "Email dəyişmə təsdiq kodu — Medoro",
+      "subject": "Email dəyişmə təsdiq kodu — DocLine",
       "body": "Email dəyişmə təsdiq kodunuz: {code}\n\nKod 10 dəqiqə ərzində etibarlıdır. Bunu siz tələb etməmisinizsə, bu məktubu sadəcə nəzərə almayın."
     },
     "tr": {
-      "subject": "E-posta Değişikliği Onay Kodu — Medoro",
+      "subject": "E-posta Değişikliği Onay Kodu — DocLine",
       "body": "E-posta değişikliği onay kodunuz: {code}\n\nBu kod 10 dakika içinde geçerliliğini yitirir. Bunu siz talep etmediyseniz, bu e-postayı görmezden gelebilirsiniz."
     },
     "fr": {
-      "subject": "Code de confirmation de changement d'e-mail — Medoro",
+      "subject": "Code de confirmation de changement d'e-mail — DocLine",
       "body": "Votre code de confirmation de changement d'e-mail est : {code}\n\nCe code expire dans 10 minutes. Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet e-mail."
     },
     "zh": {
-      "subject": "邮箱更改确认码 — Medoro",
+      "subject": "邮箱更改确认码 — DocLine",
       "body": "您的邮箱更改确认码是：{code}\n\n该验证码将在 10 分钟后失效。如果这不是您本人发起的请求，可以忽略此邮件。"
     }
   },
   "email_verification_code": {
     "en": {
-      "subject": "Verify Your Medoro Email",
-      "body": "Welcome to Medoro! Your email verification code is: {code}\n\nEnter it in the app to activate your account. This code expires in 10 minutes."
+      "subject": "Verify Your DocLine Email",
+      "body": "Welcome to DocLine! Your email verification code is: {code}\n\nEnter it in the app to activate your account. This code expires in 10 minutes."
     },
     "ru": {
-      "subject": "Подтвердите ваш email — Medoro",
-      "body": "Добро пожаловать в Medoro! Ваш код подтверждения email: {code}\n\nВведите его в приложении, чтобы активировать аккаунт. Код действителен 10 минут."
+      "subject": "Подтвердите ваш email — DocLine",
+      "body": "Добро пожаловать в DocLine! Ваш код подтверждения email: {code}\n\nВведите его в приложении, чтобы активировать аккаунт. Код действителен 10 минут."
     },
     "az": {
-      "subject": "Email ünvanınızı təsdiqləyin — Medoro",
-      "body": "Medoro-ya xoş gəlmisiniz! Email təsdiq kodunuz: {code}\n\nHesabınızı aktivləşdirmək üçün bunu tətbiqdə daxil edin. Kod 10 dəqiqə ərzində etibarlıdır."
+      "subject": "Email ünvanınızı təsdiqləyin — DocLine",
+      "body": "DocLine-ya xoş gəlmisiniz! Email təsdiq kodunuz: {code}\n\nHesabınızı aktivləşdirmək üçün bunu tətbiqdə daxil edin. Kod 10 dəqiqə ərzində etibarlıdır."
     },
     "tr": {
-      "subject": "E-postanızı Doğrulayın — Medoro",
-      "body": "Medoro'ya hoş geldiniz! E-posta doğrulama kodunuz: {code}\n\nHesabınızı etkinleştirmek için bunu uygulamaya girin. Bu kod 10 dakika içinde geçerliliğini yitirir."
+      "subject": "E-postanızı Doğrulayın — DocLine",
+      "body": "DocLine'ya hoş geldiniz! E-posta doğrulama kodunuz: {code}\n\nHesabınızı etkinleştirmek için bunu uygulamaya girin. Bu kod 10 dakika içinde geçerliliğini yitirir."
     },
     "fr": {
-      "subject": "Vérifiez votre e-mail — Medoro",
-      "body": "Bienvenue sur Medoro ! Votre code de vérification d'e-mail est : {code}\n\nSaisissez-le dans l'application pour activer votre compte. Ce code expire dans 10 minutes."
+      "subject": "Vérifiez votre e-mail — DocLine",
+      "body": "Bienvenue sur DocLine ! Votre code de vérification d'e-mail est : {code}\n\nSaisissez-le dans l'application pour activer votre compte. Ce code expire dans 10 minutes."
     },
     "zh": {
-      "subject": "验证您的 Medoro 邮箱",
-      "body": "欢迎使用 Medoro！您的邮箱验证码是：{code}\n\n请在应用中输入此验证码以激活您的账户。该验证码将在 10 分钟后失效。"
+      "subject": "验证您的 DocLine 邮箱",
+      "body": "欢迎使用 DocLine！您的邮箱验证码是：{code}\n\n请在应用中输入此验证码以激活您的账户。该验证码将在 10 分钟后失效。"
     }
   },
   "password_reset_code": {
     "en": {
-      "subject": "Your Medoro Password Reset Code",
+      "subject": "Your DocLine Password Reset Code",
       "body": "Your password reset code is: {code}\n\nThis code expires in 10 minutes. If you did not request this, you can safely ignore this email."
     },
     "ru": {
-      "subject": "Код сброса пароля — Medoro",
+      "subject": "Код сброса пароля — DocLine",
       "body": "Ваш код для сброса пароля: {code}\n\nКод действителен 10 минут. Если вы не запрашивали это, просто проигнорируйте это письмо."
     },
     "az": {
-      "subject": "Parol sıfırlama kodu — Medoro",
+      "subject": "Parol sıfırlama kodu — DocLine",
       "body": "Parolunuzu sıfırlamaq üçün kodunuz: {code}\n\nKod 10 dəqiqə ərzində etibarlıdır. Bunu siz tələb etməmisinizsə, bu məktubu sadəcə nəzərə almayın."
     },
     "tr": {
-      "subject": "Şifre Sıfırlama Kodu — Medoro",
+      "subject": "Şifre Sıfırlama Kodu — DocLine",
       "body": "Şifre sıfırlama kodunuz: {code}\n\nBu kod 10 dakika içinde geçerliliğini yitirir. Bunu siz talep etmediyseniz, bu e-postayı görmezden gelebilirsiniz."
     },
     "fr": {
-      "subject": "Code de réinitialisation du mot de passe — Medoro",
+      "subject": "Code de réinitialisation du mot de passe — DocLine",
       "body": "Votre code de réinitialisation du mot de passe est : {code}\n\nCe code expire dans 10 minutes. Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet e-mail."
     },
     "zh": {
-      "subject": "密码重置验证码 — Medoro",
+      "subject": "密码重置验证码 — DocLine",
       "body": "您的密码重置验证码是：{code}\n\n该验证码将在 10 分钟后失效。如果这不是您本人发起的请求，可以忽略此邮件。"
     }
   },
   "prescription_issued": {
     "en": {
-      "subject": "New Prescription — Medoro",
+      "subject": "New Prescription — DocLine",
       "title": "New Prescription",
       "body": "Dr. {doctor_name} has issued a new prescription for you. Tap to view details."
     },
     "ru": {
-      "subject": "Новый рецепт — Medoro",
+      "subject": "Новый рецепт — DocLine",
       "title": "Новый рецепт",
       "body": "Врач {doctor_name} выписал вам новый рецепт. Нажмите, чтобы посмотреть детали."
     },
     "az": {
-      "subject": "Yeni resept — Medoro",
+      "subject": "Yeni resept — DocLine",
       "title": "Yeni resept",
       "body": "Dr. {doctor_name} sizin üçün yeni resept yazdı. Ətraflı məlumat üçün toxunun."
     },
     "tr": {
-      "subject": "Yeni Reçete — Medoro",
+      "subject": "Yeni Reçete — DocLine",
       "title": "Yeni Reçete",
       "body": "Dr. {doctor_name} sizin için yeni bir reçete düzenledi. Ayrıntılar için dokunun."
     },
     "fr": {
-      "subject": "Nouvelle ordonnance — Medoro",
+      "subject": "Nouvelle ordonnance — DocLine",
       "title": "Nouvelle ordonnance",
       "body": "Le Dr {doctor_name} a émis une nouvelle ordonnance pour vous. Appuyez pour voir les détails."
     },
     "zh": {
-      "subject": "新处方 — Medoro",
+      "subject": "新处方 — DocLine",
       "title": "新处方",
       "body": "{doctor_name} 医生为您开具了新处方。点击查看详情。"
     }
   },
   "new_message": {
     "en": {
-      "subject": "New Message — Medoro",
+      "subject": "New Message — DocLine",
       "title": "New Message",
       "body": "You have a new message from {sender_name}. Tap to view."
     },
     "ru": {
-      "subject": "Новое сообщение — Medoro",
+      "subject": "Новое сообщение — DocLine",
       "title": "Новое сообщение",
       "body": "У вас новое сообщение от {sender_name}. Нажмите, чтобы посмотреть."
     },
     "az": {
-      "subject": "Yeni mesaj — Medoro",
+      "subject": "Yeni mesaj — DocLine",
       "title": "Yeni mesaj",
       "body": "{sender_name} tərəfindən yeni mesajınız var. Baxmaq üçün toxunun."
     },
     "tr": {
-      "subject": "Yeni Mesaj — Medoro",
+      "subject": "Yeni Mesaj — DocLine",
       "title": "Yeni Mesaj",
       "body": "{sender_name} adlı kullanıcıdan yeni bir mesajınız var. Görüntülemek için dokunun."
     },
     "fr": {
-      "subject": "Nouveau message — Medoro",
+      "subject": "Nouveau message — DocLine",
       "title": "Nouveau message",
       "body": "Vous avez un nouveau message de {sender_name}. Appuyez pour le consulter."
     },
     "zh": {
-      "subject": "新消息 — Medoro",
+      "subject": "新消息 — DocLine",
       "title": "新消息",
       "body": "您收到来自 {sender_name} 的新消息。点击查看。"
     }
   },
   "payment_received": {
     "en": {
-      "subject": "Payment Received — Medoro",
+      "subject": "Payment Received — DocLine",
       "title": "Payment Received",
       "body": "Your payment of {amount} {currency} for the appointment with Dr. {doctor_name} was successful."
     },
     "ru": {
-      "subject": "Оплата получена — Medoro",
+      "subject": "Оплата получена — DocLine",
       "title": "Оплата получена",
       "body": "Ваш платёж на сумму {amount} {currency} за приём у врача {doctor_name} прошёл успешно."
     },
     "az": {
-      "subject": "Ödəniş qəbul edildi — Medoro",
+      "subject": "Ödəniş qəbul edildi — DocLine",
       "title": "Ödəniş qəbul edildi",
       "body": "Dr. {doctor_name} ilə görüş üçün {amount} {currency} məbləğində ödənişiniz uğurla həyata keçirildi."
     },
     "tr": {
-      "subject": "Ödeme Alındı — Medoro",
+      "subject": "Ödeme Alındı — DocLine",
       "title": "Ödeme Alındı",
       "body": "Dr. {doctor_name} ile randevunuz için {amount} {currency} tutarındaki ödemeniz başarıyla gerçekleşti."
     },
     "fr": {
-      "subject": "Paiement reçu — Medoro",
+      "subject": "Paiement reçu — DocLine",
       "title": "Paiement reçu",
       "body": "Votre paiement de {amount} {currency} pour le rendez-vous avec le Dr {doctor_name} a été effectué avec succès."
     },
     "zh": {
-      "subject": "已收到付款 — Medoro",
+      "subject": "已收到付款 — DocLine",
       "title": "已收到付款",
       "body": "您为与 {doctor_name} 医生的预约支付的 {amount} {currency} 已成功完成。"
     }
   },
   "trial_ending": {
     "en": {
-      "subject": "Your Trial Is Ending Soon — Medoro",
+      "subject": "Your Trial Is Ending Soon — DocLine",
       "title": "Trial Ending Soon",
       "body": "Your free 7-day trial is ending soon. Subscribe now to keep your profile visible to patients without interruption."
     },
     "ru": {
-      "subject": "Ваш пробный период скоро закончится — Medoro",
+      "subject": "Ваш пробный период скоро закончится — DocLine",
       "title": "Пробный период скоро закончится",
       "body": "Ваш бесплатный 7-дневный пробный период скоро закончится. Оформите подписку, чтобы ваш профиль оставался видимым для пациентов без перерыва."
     },
     "az": {
-      "subject": "Sınaq müddətiniz bitir — Medoro",
+      "subject": "Sınaq müddətiniz bitir — DocLine",
       "title": "Sınaq müddəti bitir",
       "body": "Pulsuz 7 günlük sınaq müddətiniz tezliklə başa çatır. Profilinizin pasiyentlər üçün fasiləsiz görünməsi üçün indi abunə olun."
     },
     "tr": {
-      "subject": "Deneme Süreniz Yakında Sona Eriyor — Medoro",
+      "subject": "Deneme Süreniz Yakında Sona Eriyor — DocLine",
       "title": "Deneme Süresi Sona Eriyor",
       "body": "Ücretsiz 7 günlük deneme süreniz yakında sona eriyor. Profilinizin hastalar tarafından kesintisiz görünmeye devam etmesi için hemen abone olun."
     },
     "fr": {
-      "subject": "Votre essai gratuit se termine bientôt — Medoro",
+      "subject": "Votre essai gratuit se termine bientôt — DocLine",
       "title": "Fin de l'essai gratuit",
       "body": "Votre essai gratuit de 7 jours se termine bientôt. Abonnez-vous dès maintenant pour que votre profil reste visible aux patients sans interruption."
     },
     "zh": {
-      "subject": "您的试用期即将结束 — Medoro",
+      "subject": "您的试用期即将结束 — DocLine",
       "title": "试用期即将结束",
       "body": "您的7天免费试用期即将结束。请立即订阅，以确保您的资料对患者持续可见。"
     }
   },
   "trial_ended": {
     "en": {
-      "subject": "Your Free Trial Has Ended — Medoro",
+      "subject": "Your Free Trial Has Ended — DocLine",
       "title": "Trial Ended",
       "body": "Your free trial has ended. You have 14 days to subscribe before your profile is hidden from patient search."
     },
     "ru": {
-      "subject": "Ваш пробный период завершён — Medoro",
+      "subject": "Ваш пробный период завершён — DocLine",
       "title": "Пробный период завершён",
       "body": "Ваш бесплатный пробный период завершён. У вас есть 14 дней, чтобы оформить подписку, прежде чем ваш профиль будет скрыт из поиска пациентов."
     },
     "az": {
-      "subject": "Sınaq müddətiniz başa çatdı — Medoro",
+      "subject": "Sınaq müddətiniz başa çatdı — DocLine",
       "title": "Sınaq müddəti başa çatdı",
       "body": "Pulsuz sınaq müddətiniz başa çatdı. Profiliniz pasiyent axtarışından gizlədilməzdən əvvəl abunə olmaq üçün 14 gününüz var."
     },
     "tr": {
-      "subject": "Deneme Süreniz Sona Erdi — Medoro",
+      "subject": "Deneme Süreniz Sona Erdi — DocLine",
       "title": "Deneme Süresi Sona Erdi",
       "body": "Ücretsiz deneme süreniz sona erdi. Profiliniz hasta aramalarından gizlenmeden önce abone olmak için 14 gününüz var."
     },
     "fr": {
-      "subject": "Votre essai gratuit est terminé — Medoro",
+      "subject": "Votre essai gratuit est terminé — DocLine",
       "title": "Essai gratuit terminé",
       "body": "Votre essai gratuit est terminé. Vous avez 14 jours pour vous abonner avant que votre profil ne soit masqué des recherches des patients."
     },
     "zh": {
-      "subject": "您的免费试用已结束 — Medoro",
+      "subject": "您的免费试用已结束 — DocLine",
       "title": "试用已结束",
       "body": "您的免费试用已结束。您有14天的时间订阅，之后您的资料将从患者搜索结果中隐藏。"
     }
   },
   "subscription_expiring": {
     "en": {
-      "subject": "Renew Your Subscription — Medoro",
+      "subject": "Renew Your Subscription — DocLine",
       "title": "Subscription Renewal Due",
       "body": "Your subscription payment is due. Renew within 14 days to keep your profile visible to patients."
     },
     "ru": {
-      "subject": "Продлите подписку — Medoro",
+      "subject": "Продлите подписку — DocLine",
       "title": "Требуется продление подписки",
       "body": "Пришло время оплатить подписку. Продлите её в течение 14 дней, чтобы ваш профиль оставался видимым для пациентов."
     },
     "az": {
-      "subject": "Abunəliyinizi yeniləyin — Medoro",
+      "subject": "Abunəliyinizi yeniləyin — DocLine",
       "title": "Abunəlik yenilənməsi tələb olunur",
       "body": "Abunəlik ödənişinizin vaxtı çatıb. Profilinizin pasiyentlərə görünməsini davam etdirmək üçün 14 gün ərzində yeniləyin."
     },
     "tr": {
-      "subject": "Aboneliğinizi Yenileyin — Medoro",
+      "subject": "Aboneliğinizi Yenileyin — DocLine",
       "title": "Abonelik Yenileme Gerekiyor",
       "body": "Abonelik ödemenizin zamanı geldi. Profilinizin hastalar tarafından görünmeye devam etmesi için 14 gün içinde yenileyin."
     },
     "fr": {
-      "subject": "Renouvelez votre abonnement — Medoro",
+      "subject": "Renouvelez votre abonnement — DocLine",
       "title": "Renouvellement d'abonnement requis",
       "body": "Votre paiement d'abonnement est dû. Renouvelez-le sous 14 jours pour que votre profil reste visible aux patients."
     },
     "zh": {
-      "subject": "请续订您的订阅 — Medoro",
+      "subject": "请续订您的订阅 — DocLine",
       "title": "需要续订订阅",
       "body": "您的订阅付款已到期。请在14天内续订，以保持您的资料对患者可见。"
     }
   },
   "subscription_expired": {
     "en": {
-      "subject": "Your Subscription Has Expired — Medoro",
+      "subject": "Your Subscription Has Expired — DocLine",
       "title": "Subscription Expired",
       "body": "Your subscription has expired and your profile is now hidden from patient search. Subscribe anytime to become visible again."
     },
     "ru": {
-      "subject": "Срок действия подписки истёк — Medoro",
+      "subject": "Срок действия подписки истёк — DocLine",
       "title": "Подписка истекла",
       "body": "Срок действия вашей подписки истёк, и ваш профиль теперь скрыт из поиска пациентов. Оформите подписку в любой момент, чтобы снова стать видимым."
     },
     "az": {
-      "subject": "Abunəliyinizin müddəti bitdi — Medoro",
+      "subject": "Abunəliyinizin müddəti bitdi — DocLine",
       "title": "Abunəlik bitdi",
       "body": "Abunəliyinizin müddəti bitdi və profiliniz artıq pasiyent axtarışında gizlədilib. Yenidən görünmək üçün istənilən vaxt abunə ola bilərsiniz."
     },
     "tr": {
-      "subject": "Aboneliğinizin Süresi Doldu — Medoro",
+      "subject": "Aboneliğinizin Süresi Doldu — DocLine",
       "title": "Abonelik Sona Erdi",
       "body": "Aboneliğinizin süresi doldu ve profiliniz artık hasta aramalarında gizlendi. Tekrar görünür olmak için istediğiniz zaman abone olabilirsiniz."
     },
     "fr": {
-      "subject": "Votre abonnement a expiré — Medoro",
+      "subject": "Votre abonnement a expiré — DocLine",
       "title": "Abonnement expiré",
       "body": "Votre abonnement a expiré et votre profil est désormais masqué des recherches des patients. Abonnez-vous à tout moment pour redevenir visible."
     },
     "zh": {
-      "subject": "您的订阅已过期 — Medoro",
+      "subject": "您的订阅已过期 — DocLine",
       "title": "订阅已过期",
       "body": "您的订阅已过期，您的资料现已从患者搜索结果中隐藏。您可以随时订阅以重新显示。"
     }
   },
   "subscription_activated": {
     "en": {
-      "subject": "Subscription Activated — Medoro",
+      "subject": "Subscription Activated — DocLine",
       "title": "Subscription Activated",
-      "body": "Your subscription is now active. Thank you for subscribing to Medoro."
+      "body": "Your subscription is now active. Thank you for subscribing to DocLine."
     },
     "ru": {
-      "subject": "Подписка активирована — Medoro",
+      "subject": "Подписка активирована — DocLine",
       "title": "Подписка активирована",
-      "body": "Ваша подписка активирована. Благодарим за подписку на Medoro."
+      "body": "Ваша подписка активирована. Благодарим за подписку на DocLine."
     },
     "az": {
-      "subject": "Abunəlik aktivləşdirildi — Medoro",
+      "subject": "Abunəlik aktivləşdirildi — DocLine",
       "title": "Abunəlik aktivləşdirildi",
-      "body": "Abunəliyiniz aktivləşdirildi. Medoro-ya abunə olduğunuz üçün təşəkkür edirik."
+      "body": "Abunəliyiniz aktivləşdirildi. DocLine-ya abunə olduğunuz üçün təşəkkür edirik."
     },
     "tr": {
-      "subject": "Abonelik Aktifleştirildi — Medoro",
+      "subject": "Abonelik Aktifleştirildi — DocLine",
       "title": "Abonelik Aktifleştirildi",
-      "body": "Aboneliğiniz artık aktif. Medoro'ya abone olduğunuz için teşekkür ederiz."
+      "body": "Aboneliğiniz artık aktif. DocLine'ya abone olduğunuz için teşekkür ederiz."
     },
     "fr": {
-      "subject": "Abonnement activé — Medoro",
+      "subject": "Abonnement activé — DocLine",
       "title": "Abonnement activé",
-      "body": "Votre abonnement est maintenant actif. Merci de vous être abonné à Medoro."
+      "body": "Votre abonnement est maintenant actif. Merci de vous être abonné à DocLine."
     },
     "zh": {
-      "subject": "订阅已激活 — Medoro",
+      "subject": "订阅已激活 — DocLine",
       "title": "订阅已激活",
-      "body": "您的订阅现已激活。感谢您订阅 Medoro。"
+      "body": "您的订阅现已激活。感谢您订阅 DocLine。"
     }
   },
   "hospital_approved": {
     "en": {
-      "subject": "Your Hospital Account is Verified — Medoro",
+      "subject": "Your Hospital Account is Verified — DocLine",
       "title": "Account Verified",
-      "body": "Your hospital account has been verified. You can now subscribe and manage your doctors on Medoro."
+      "body": "Your hospital account has been verified. You can now subscribe and manage your doctors on DocLine."
     },
     "ru": {
-      "subject": "Аккаунт больницы подтверждён — Medoro",
+      "subject": "Аккаунт больницы подтверждён — DocLine",
       "title": "Аккаунт подтверждён",
-      "body": "Аккаунт вашей больницы подтверждён. Теперь вы можете оформить подписку и управлять своими врачами в Medoro."
+      "body": "Аккаунт вашей больницы подтверждён. Теперь вы можете оформить подписку и управлять своими врачами в DocLine."
     },
     "az": {
-      "subject": "Xəstəxana hesabınız təsdiqləndi — Medoro",
+      "subject": "Xəstəxana hesabınız təsdiqləndi — DocLine",
       "title": "Hesab təsdiqləndi",
-      "body": "Xəstəxananızın hesabı təsdiqləndi. Artıq abunə ola və Medoro-da həkimlərinizi idarə edə bilərsiniz."
+      "body": "Xəstəxananızın hesabı təsdiqləndi. Artıq abunə ola və DocLine-da həkimlərinizi idarə edə bilərsiniz."
     },
     "tr": {
-      "subject": "Hastane Hesabınız Onaylandı — Medoro",
+      "subject": "Hastane Hesabınız Onaylandı — DocLine",
       "title": "Hesap Onaylandı",
-      "body": "Hastane hesabınız onaylandı. Artık abone olabilir ve Medoro'da doktorlarınızı yönetebilirsiniz."
+      "body": "Hastane hesabınız onaylandı. Artık abone olabilir ve DocLine'da doktorlarınızı yönetebilirsiniz."
     },
     "fr": {
-      "subject": "Votre compte hôpital est vérifié — Medoro",
+      "subject": "Votre compte hôpital est vérifié — DocLine",
       "title": "Compte vérifié",
-      "body": "Le compte de votre hôpital a été vérifié. Vous pouvez désormais vous abonner et gérer vos médecins sur Medoro."
+      "body": "Le compte de votre hôpital a été vérifié. Vous pouvez désormais vous abonner et gérer vos médecins sur DocLine."
     },
     "zh": {
-      "subject": "您的医院账户已通过验证 — Medoro",
+      "subject": "您的医院账户已通过验证 — DocLine",
       "title": "账户已验证",
-      "body": "您的医院账户已通过验证。现在您可以订阅并在 Medoro 上管理您的医生。"
+      "body": "您的医院账户已通过验证。现在您可以订阅并在 DocLine 上管理您的医生。"
     }
   },
   "hospital_rejected": {
     "en": {
-      "subject": "Hospital Account Application — Medoro",
+      "subject": "Hospital Account Application — DocLine",
       "title": "Application Not Approved",
       "body": "We were unable to verify your hospital account. Please contact support for details."
     },
     "ru": {
-      "subject": "Заявка на аккаунт больницы — Medoro",
+      "subject": "Заявка на аккаунт больницы — DocLine",
       "title": "Заявка не одобрена",
       "body": "Мы не смогли подтвердить аккаунт вашей больницы. Пожалуйста, свяжитесь со службой поддержки для уточнения деталей."
     },
     "az": {
-      "subject": "Xəstəxana hesabı üçün müraciət — Medoro",
+      "subject": "Xəstəxana hesabı üçün müraciət — DocLine",
       "title": "Müraciət təsdiqlənmədi",
       "body": "Xəstəxananızın hesabını təsdiqləyə bilmədik. Zəhmət olmasa ətraflı məlumat üçün dəstək xidməti ilə əlaqə saxlayın."
     },
     "tr": {
-      "subject": "Hastane Hesabı Başvurusu — Medoro",
+      "subject": "Hastane Hesabı Başvurusu — DocLine",
       "title": "Başvuru Onaylanmadı",
       "body": "Hastane hesabınızı doğrulayamadık. Ayrıntılar için lütfen destek ekibiyle iletişime geçin."
     },
     "fr": {
-      "subject": "Demande de compte hôpital — Medoro",
+      "subject": "Demande de compte hôpital — DocLine",
       "title": "Demande non approuvée",
       "body": "Nous n'avons pas pu vérifier le compte de votre hôpital. Veuillez contacter le support pour plus de détails."
     },
     "zh": {
-      "subject": "医院账户申请 — Medoro",
+      "subject": "医院账户申请 — DocLine",
       "title": "申请未通过",
       "body": "我们无法验证您的医院账户。详情请联系客服。"
     }
   },
   "hospital_link_requested": {
     "en": {
-      "subject": "New Doctor Request — Medoro",
+      "subject": "New Doctor Request — DocLine",
       "title": "New Doctor Request",
-      "body": "Dr. {doctor_name} has requested to join your hospital on Medoro. Review the request in your dashboard."
+      "body": "Dr. {doctor_name} has requested to join your hospital on DocLine. Review the request in your dashboard."
     },
     "ru": {
-      "subject": "Новый запрос от врача — Medoro",
+      "subject": "Новый запрос от врача — DocLine",
       "title": "Новый запрос от врача",
-      "body": "Врач {doctor_name} запросил присоединение к вашей больнице в Medoro. Просмотрите запрос в своём кабинете."
+      "body": "Врач {doctor_name} запросил присоединение к вашей больнице в DocLine. Просмотрите запрос в своём кабинете."
     },
     "az": {
-      "subject": "Yeni həkim müraciəti — Medoro",
+      "subject": "Yeni həkim müraciəti — DocLine",
       "title": "Yeni həkim müraciəti",
-      "body": "Dr. {doctor_name} Medoro-da sizin xəstəxananıza qoşulmaq üçün müraciət edib. Müraciəti idarə panelinizdə nəzərdən keçirin."
+      "body": "Dr. {doctor_name} DocLine-da sizin xəstəxananıza qoşulmaq üçün müraciət edib. Müraciəti idarə panelinizdə nəzərdən keçirin."
     },
     "tr": {
-      "subject": "Yeni Doktor Talebi — Medoro",
+      "subject": "Yeni Doktor Talebi — DocLine",
       "title": "Yeni Doktor Talebi",
-      "body": "Dr. {doctor_name}, Medoro'da hastanenize katılmak için talepte bulundu. Talebi panelinizden inceleyin."
+      "body": "Dr. {doctor_name}, DocLine'da hastanenize katılmak için talepte bulundu. Talebi panelinizden inceleyin."
     },
     "fr": {
-      "subject": "Nouvelle demande de médecin — Medoro",
+      "subject": "Nouvelle demande de médecin — DocLine",
       "title": "Nouvelle demande de médecin",
-      "body": "Le Dr {doctor_name} a demandé à rejoindre votre hôpital sur Medoro. Examinez la demande dans votre tableau de bord."
+      "body": "Le Dr {doctor_name} a demandé à rejoindre votre hôpital sur DocLine. Examinez la demande dans votre tableau de bord."
     },
     "zh": {
-      "subject": "新的医生加入请求 — Medoro",
+      "subject": "新的医生加入请求 — DocLine",
       "title": "新的医生加入请求",
-      "body": "{doctor_name} 医生请求加入您在 Medoro 上的医院。请在管理面板中查看该请求。"
+      "body": "{doctor_name} 医生请求加入您在 DocLine 上的医院。请在管理面板中查看该请求。"
     }
   },
   "hospital_link_confirmed": {
     "en": {
-      "subject": "Hospital Affiliation Confirmed — Medoro",
+      "subject": "Hospital Affiliation Confirmed — DocLine",
       "title": "Affiliation Confirmed",
-      "body": "{hospital_name} has confirmed your affiliation on Medoro."
+      "body": "{hospital_name} has confirmed your affiliation on DocLine."
     },
     "ru": {
-      "subject": "Принадлежность к больнице подтверждена — Medoro",
+      "subject": "Принадлежность к больнице подтверждена — DocLine",
       "title": "Принадлежность подтверждена",
-      "body": "{hospital_name} подтвердила вашу принадлежность в Medoro."
+      "body": "{hospital_name} подтвердила вашу принадлежность в DocLine."
     },
     "az": {
-      "subject": "Xəstəxana ilə əlaqə təsdiqləndi — Medoro",
+      "subject": "Xəstəxana ilə əlaqə təsdiqləndi — DocLine",
       "title": "Əlaqə təsdiqləndi",
-      "body": "{hospital_name} Medoro-da sizinlə əlaqəni təsdiqlədi."
+      "body": "{hospital_name} DocLine-da sizinlə əlaqəni təsdiqlədi."
     },
     "tr": {
-      "subject": "Hastane Bağlantısı Onaylandı — Medoro",
+      "subject": "Hastane Bağlantısı Onaylandı — DocLine",
       "title": "Bağlantı Onaylandı",
-      "body": "{hospital_name}, Medoro'da sizinle olan bağlantısını onayladı."
+      "body": "{hospital_name}, DocLine'da sizinle olan bağlantısını onayladı."
     },
     "fr": {
-      "subject": "Affiliation à l'hôpital confirmée — Medoro",
+      "subject": "Affiliation à l'hôpital confirmée — DocLine",
       "title": "Affiliation confirmée",
-      "body": "{hospital_name} a confirmé votre affiliation sur Medoro."
+      "body": "{hospital_name} a confirmé votre affiliation sur DocLine."
     },
     "zh": {
-      "subject": "医院关联已确认 — Medoro",
+      "subject": "医院关联已确认 — DocLine",
       "title": "关联已确认",
-      "body": "{hospital_name} 已在 Medoro 上确认了与您的关联。"
+      "body": "{hospital_name} 已在 DocLine 上确认了与您的关联。"
     }
   },
   "hospital_invite_received": {
     "en": {
-      "subject": "Hospital Invitation — Medoro",
+      "subject": "Hospital Invitation — DocLine",
       "title": "Hospital Invitation",
-      "body": "{hospital_name} has invited you to join their team on Medoro."
+      "body": "{hospital_name} has invited you to join their team on DocLine."
     },
     "ru": {
-      "subject": "Приглашение от больницы — Medoro",
+      "subject": "Приглашение от больницы — DocLine",
       "title": "Приглашение от больницы",
-      "body": "{hospital_name} пригласила вас присоединиться к команде в Medoro."
+      "body": "{hospital_name} пригласила вас присоединиться к команде в DocLine."
     },
     "az": {
-      "subject": "Xəstəxana dəvəti — Medoro",
+      "subject": "Xəstəxana dəvəti — DocLine",
       "title": "Xəstəxana dəvəti",
-      "body": "{hospital_name} sizi Medoro-da komandasına qoşulmağa dəvət etdi."
+      "body": "{hospital_name} sizi DocLine-da komandasına qoşulmağa dəvət etdi."
     },
     "tr": {
-      "subject": "Hastane Daveti — Medoro",
+      "subject": "Hastane Daveti — DocLine",
       "title": "Hastane Daveti",
-      "body": "{hospital_name}, Medoro'da ekibine katılmanız için sizi davet etti."
+      "body": "{hospital_name}, DocLine'da ekibine katılmanız için sizi davet etti."
     },
     "fr": {
-      "subject": "Invitation d'un hôpital — Medoro",
+      "subject": "Invitation d'un hôpital — DocLine",
       "title": "Invitation d'un hôpital",
-      "body": "{hospital_name} vous a invité à rejoindre son équipe sur Medoro."
+      "body": "{hospital_name} vous a invité à rejoindre son équipe sur DocLine."
     },
     "zh": {
-      "subject": "医院邀请 — Medoro",
+      "subject": "医院邀请 — DocLine",
       "title": "医院邀请",
-      "body": "{hospital_name} 邀请您加入其在 Medoro 上的团队。"
+      "body": "{hospital_name} 邀请您加入其在 DocLine 上的团队。"
     }
   },
   "hospital_doctor_removed": {
     "en": {
-      "subject": "Hospital Affiliation Ended — Medoro",
+      "subject": "Hospital Affiliation Ended — DocLine",
       "title": "Affiliation Ended",
-      "body": "Your affiliation with {hospital_name} on Medoro has ended. Your workplace and appointments are not affected."
+      "body": "Your affiliation with {hospital_name} on DocLine has ended. Your workplace and appointments are not affected."
     },
     "ru": {
-      "subject": "Принадлежность к больнице завершена — Medoro",
+      "subject": "Принадлежность к больнице завершена — DocLine",
       "title": "Принадлежность завершена",
-      "body": "Ваша принадлежность к {hospital_name} в Medoro завершена. Это не влияет на ваше место работы и записи."
+      "body": "Ваша принадлежность к {hospital_name} в DocLine завершена. Это не влияет на ваше место работы и записи."
     },
     "az": {
-      "subject": "Xəstəxana ilə əlaqə sona çatdı — Medoro",
+      "subject": "Xəstəxana ilə əlaqə sona çatdı — DocLine",
       "title": "Əlaqə sona çatdı",
-      "body": "{hospital_name} ilə Medoro-dakı əlaqəniz sona çatdı. Bu, iş yeriniz və qəbullarınıza təsir etmir."
+      "body": "{hospital_name} ilə DocLine-dakı əlaqəniz sona çatdı. Bu, iş yeriniz və qəbullarınıza təsir etmir."
     },
     "tr": {
-      "subject": "Hastane Bağlantısı Sona Erdi — Medoro",
+      "subject": "Hastane Bağlantısı Sona Erdi — DocLine",
       "title": "Bağlantı Sona Erdi",
-      "body": "{hospital_name} ile Medoro'daki bağlantınız sona erdi. Bu durum iş yeriniz ve randevularınızı etkilemez."
+      "body": "{hospital_name} ile DocLine'daki bağlantınız sona erdi. Bu durum iş yeriniz ve randevularınızı etkilemez."
     },
     "fr": {
-      "subject": "Fin de l'affiliation à l'hôpital — Medoro",
+      "subject": "Fin de l'affiliation à l'hôpital — DocLine",
       "title": "Affiliation terminée",
-      "body": "Votre affiliation avec {hospital_name} sur Medoro a pris fin. Votre lieu de travail et vos rendez-vous ne sont pas affectés."
+      "body": "Votre affiliation avec {hospital_name} sur DocLine a pris fin. Votre lieu de travail et vos rendez-vous ne sont pas affectés."
     },
     "zh": {
-      "subject": "医院关联已结束 — Medoro",
+      "subject": "医院关联已结束 — DocLine",
       "title": "关联已结束",
-      "body": "您与 {hospital_name} 在 Medoro 上的关联已结束。您的工作地点和预约不受影响。"
+      "body": "您与 {hospital_name} 在 DocLine 上的关联已结束。您的工作地点和预约不受影响。"
     }
   },
   "doctor_verification_reset": {
     "en": {
-      "subject": "Your Medoro Verification Needs Review Again",
+      "subject": "Your DocLine Verification Needs Review Again",
       "title": "Verification Reset",
       "body": "You changed your specialization, license number, or diploma, so your profile needs to be reviewed again before you reappear in verified search results. We will notify you once it is approved."
     },
     "ru": {
-      "subject": "Ваша верификация Medoro требует повторной проверки",
+      "subject": "Ваша верификация DocLine требует повторной проверки",
       "title": "Верификация сброшена",
       "body": "Вы изменили специализацию, номер лицензии или диплом, поэтому ваш профиль должен быть проверен повторно, прежде чем вы снова появитесь в результатах поиска среди подтверждённых врачей. Мы сообщим вам, когда он будет одобрен."
     },
     "az": {
-      "subject": "Medoro təsdiqiniz yenidən yoxlanılmalıdır",
+      "subject": "DocLine təsdiqiniz yenidən yoxlanılmalıdır",
       "title": "Təsdiq sıfırlandı",
       "body": "İxtisasınızı, lisenziya nömrənizi və ya diplomunuzu dəyişdiyiniz üçün profiliniz təsdiqlənmiş axtarış nəticələrində yenidən görünməzdən əvvəl yenidən nəzərdən keçirilməlidir. Təsdiqləndikdən sonra sizə bildiriş göndəriləcək."
     },
     "tr": {
-      "subject": "Medoro Onayınız Yeniden İncelenmeli",
+      "subject": "DocLine Onayınız Yeniden İncelenmeli",
       "title": "Onay Sıfırlandı",
       "body": "Uzmanlığınızı, lisans numaranızı veya diplomanızı değiştirdiğiniz için, onaylı arama sonuçlarında tekrar görünmeden önce profilinizin yeniden incelenmesi gerekiyor. Onaylandığında size bildirim göndereceğiz."
     },
     "fr": {
-      "subject": "Votre vérification Medoro doit être réexaminée",
+      "subject": "Votre vérification DocLine doit être réexaminée",
       "title": "Vérification réinitialisée",
       "body": "Vous avez modifié votre spécialité, votre numéro de licence ou votre diplôme. Votre profil doit donc être réexaminé avant de réapparaître dans les résultats de recherche vérifiés. Nous vous informerons dès son approbation."
     },
     "zh": {
-      "subject": "您的 Medoro 认证需要重新审核",
+      "subject": "您的 DocLine 认证需要重新审核",
       "title": "认证已重置",
       "body": "由于您更改了专业、执业证号或文凭，您的资料需要重新审核后才能再次出现在已验证的搜索结果中。审核通过后我们会通知您。"
     }
   },
   "dependent_added_notice": {
     "en": {
-      "subject": "You were added as a family member on Medoro",
-      "body": "{account_holder_name} added you ({dependent_name}) as a family member on their Medoro account. This lets them book appointments and manage medical records and prescriptions on your behalf.\n\nIf you did not agree to this, you can disconnect this connection now — no account or login required:\n{reject_url}\n\nIf this is expected, you don't need to do anything."
+      "subject": "You were added as a family member on DocLine",
+      "body": "{account_holder_name} added you ({dependent_name}) as a family member on their DocLine account. This lets them book appointments and manage medical records and prescriptions on your behalf.\n\nIf you did not agree to this, you can disconnect this connection now — no account or login required:\n{reject_url}\n\nIf this is expected, you don't need to do anything."
     },
     "ru": {
-      "subject": "Вас добавили как члена семьи в Medoro",
-      "body": "{account_holder_name} добавил(а) вас ({dependent_name}) как члена семьи в своём аккаунте Medoro. Это позволяет им записывать вас на приём и управлять медицинскими записями и рецептами от вашего имени.\n\nЕсли вы не давали на это согласия, вы можете отключить эту связь прямо сейчас — без аккаунта и входа в систему:\n{reject_url}\n\nЕсли всё в порядке, никаких действий не требуется."
+      "subject": "Вас добавили как члена семьи в DocLine",
+      "body": "{account_holder_name} добавил(а) вас ({dependent_name}) как члена семьи в своём аккаунте DocLine. Это позволяет им записывать вас на приём и управлять медицинскими записями и рецептами от вашего имени.\n\nЕсли вы не давали на это согласия, вы можете отключить эту связь прямо сейчас — без аккаунта и входа в систему:\n{reject_url}\n\nЕсли всё в порядке, никаких действий не требуется."
     },
     "az": {
-      "subject": "Sizi Medoro-da ailə üzvü kimi əlavə etdilər",
-      "body": "{account_holder_name} sizi ({dependent_name}) öz Medoro hesabında ailə üzvü kimi əlavə etdi. Bu, onlara sizin adınızdan həkimə randevu almağa, tibbi qeydləri və reseptləri idarə etməyə imkan verir.\n\nBuna razı deyilsinizsə, indi bu əlaqəni kəsə bilərsiniz — hesab və ya giriş tələb olunmur:\n{reject_url}\n\nBu sizin üçün normaldırsa, heç nə etməyə ehtiyac yoxdur."
+      "subject": "Sizi DocLine-da ailə üzvü kimi əlavə etdilər",
+      "body": "{account_holder_name} sizi ({dependent_name}) öz DocLine hesabında ailə üzvü kimi əlavə etdi. Bu, onlara sizin adınızdan həkimə randevu almağa, tibbi qeydləri və reseptləri idarə etməyə imkan verir.\n\nBuna razı deyilsinizsə, indi bu əlaqəni kəsə bilərsiniz — hesab və ya giriş tələb olunmur:\n{reject_url}\n\nBu sizin üçün normaldırsa, heç nə etməyə ehtiyac yoxdur."
     },
     "tr": {
-      "subject": "Medoro'da bir aile üyesi olarak eklendiniz",
-      "body": "{account_holder_name} sizi ({dependent_name}) kendi Medoro hesabına aile üyesi olarak ekledi. Bu, onların sizin adınıza randevu almasına, tıbbi kayıtlarınızı ve reçetelerinizi yönetmesine olanak tanır.\n\nBunu kabul etmediyseniz, bu bağlantıyı şimdi kesebilirsiniz — hesap veya giriş gerekmez:\n{reject_url}\n\nEğer bu sizin için uygunsa, herhangi bir işlem yapmanıza gerek yoktur."
+      "subject": "DocLine'da bir aile üyesi olarak eklendiniz",
+      "body": "{account_holder_name} sizi ({dependent_name}) kendi DocLine hesabına aile üyesi olarak ekledi. Bu, onların sizin adınıza randevu almasına, tıbbi kayıtlarınızı ve reçetelerinizi yönetmesine olanak tanır.\n\nBunu kabul etmediyseniz, bu bağlantıyı şimdi kesebilirsiniz — hesap veya giriş gerekmez:\n{reject_url}\n\nEğer bu sizin için uygunsa, herhangi bir işlem yapmanıza gerek yoktur."
     },
     "fr": {
-      "subject": "Vous avez été ajouté(e) comme membre de la famille sur Medoro",
-      "body": "{account_holder_name} vous a ajouté(e) ({dependent_name}) comme membre de la famille sur son compte Medoro. Cela lui permet de prendre des rendez-vous et de gérer vos dossiers médicaux et ordonnances en votre nom.\n\nSi vous n'avez pas donné votre accord, vous pouvez supprimer cette connexion dès maintenant — aucun compte ni connexion requis :\n{reject_url}\n\nSi cela vous convient, aucune action n'est nécessaire."
+      "subject": "Vous avez été ajouté(e) comme membre de la famille sur DocLine",
+      "body": "{account_holder_name} vous a ajouté(e) ({dependent_name}) comme membre de la famille sur son compte DocLine. Cela lui permet de prendre des rendez-vous et de gérer vos dossiers médicaux et ordonnances en votre nom.\n\nSi vous n'avez pas donné votre accord, vous pouvez supprimer cette connexion dès maintenant — aucun compte ni connexion requis :\n{reject_url}\n\nSi cela vous convient, aucune action n'est nécessaire."
     },
     "zh": {
-      "subject": "您已被添加为 Medoro 上的家庭成员",
-      "body": "{account_holder_name} 已将您（{dependent_name}）添加为其 Medoro 账户中的家庭成员。这使他们能够代表您预约就诊、管理病历和处方。\n\n如果您不同意，您现在就可以断开此关联——无需账户或登录：\n{reject_url}\n\n如果这没有问题，您无需采取任何操作。"
+      "subject": "您已被添加为 DocLine 上的家庭成员",
+      "body": "{account_holder_name} 已将您（{dependent_name}）添加为其 DocLine 账户中的家庭成员。这使他们能够代表您预约就诊、管理病历和处方。\n\n如果您不同意，您现在就可以断开此关联——无需账户或登录：\n{reject_url}\n\n如果这没有问题，您无需采取任何操作。"
     }
   },
   "dependent_consent_confirm_page": {
     "en": {
       "heading": "You were added as a family member",
-      "body": "{account_holder_name} added you as a family member on Medoro, which lets them manage appointments, medical records, and prescriptions on your behalf.",
+      "body": "{account_holder_name} added you as a family member on DocLine, which lets them manage appointments, medical records, and prescriptions on your behalf.",
       "note": "If this is fine with you, no action is needed — you can simply close this page.",
       "button": "I did not agree — disconnect me"
     },
     "ru": {
       "heading": "Вас добавили как члена семьи",
-      "body": "{account_holder_name} добавил(а) вас как члена семьи в Medoro, что позволяет им управлять записями на приём, медицинскими данными и рецептами от вашего имени.",
+      "body": "{account_holder_name} добавил(а) вас как члена семьи в DocLine, что позволяет им управлять записями на приём, медицинскими данными и рецептами от вашего имени.",
       "note": "Если вас это устраивает, никаких действий не требуется — можно просто закрыть эту страницу.",
       "button": "Я не давал(а) согласия — отключить меня"
     },
     "az": {
       "heading": "Siz ailə üzvü kimi əlavə edildiniz",
-      "body": "{account_holder_name} sizi Medoro-da ailə üzvü kimi əlavə etdi, bu da onlara sizin adınızdan randevuları, tibbi qeydləri və reseptləri idarə etməyə imkan verir.",
+      "body": "{account_holder_name} sizi DocLine-da ailə üzvü kimi əlavə etdi, bu da onlara sizin adınızdan randevuları, tibbi qeydləri və reseptləri idarə etməyə imkan verir.",
       "note": "Bu sizə uyğundursa, heç bir əməliyyat tələb olunmur — sadəcə bu səhifəni bağlaya bilərsiniz.",
       "button": "Razı deyildim — məni ayırın"
     },
     "tr": {
       "heading": "Bir aile üyesi olarak eklendiniz",
-      "body": "{account_holder_name} sizi Medoro'da aile üyesi olarak ekledi; bu da onların sizin adınıza randevuları, tıbbi kayıtları ve reçeteleri yönetmesine olanak tanır.",
+      "body": "{account_holder_name} sizi DocLine'da aile üyesi olarak ekledi; bu da onların sizin adınıza randevuları, tıbbi kayıtları ve reçeteleri yönetmesine olanak tanır.",
       "note": "Bu sizin için uygunsa herhangi bir işlem yapmanıza gerek yok — bu sayfayı kapatabilirsiniz.",
       "button": "Onaylamıyorum — bağlantımı kaldırın"
     },
     "fr": {
       "heading": "Vous avez été ajouté(e) comme membre de la famille",
-      "body": "{account_holder_name} vous a ajouté(e) comme membre de la famille sur Medoro, ce qui lui permet de gérer les rendez-vous, dossiers médicaux et ordonnances en votre nom.",
+      "body": "{account_holder_name} vous a ajouté(e) comme membre de la famille sur DocLine, ce qui lui permet de gérer les rendez-vous, dossiers médicaux et ordonnances en votre nom.",
       "note": "Si cela vous convient, aucune action n'est requise — vous pouvez simplement fermer cette page.",
       "button": "Je n'étais pas d'accord — déconnectez-moi"
     },
     "zh": {
       "heading": "您已被添加为家庭成员",
-      "body": "{account_holder_name} 已将您添加为 Medoro 上的家庭成员，这使他们能够代表您管理预约、病历和处方。",
+      "body": "{account_holder_name} 已将您添加为 DocLine 上的家庭成员，这使他们能够代表您管理预约、病历和处方。",
       "note": "如果您对此没有异议，无需任何操作——您可以直接关闭此页面。",
       "button": "我不同意——断开我的关联"
     }

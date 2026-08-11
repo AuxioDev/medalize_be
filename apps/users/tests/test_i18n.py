@@ -254,7 +254,7 @@ class LocalizedNotificationTests(APITestCase):
         self.assertIn('John Smith', notif.message)
         self.assertNotIn('Dr. John Smith', notif.message)  # ru text has no 'Dr.' prefix
         self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].subject, 'Приём подтверждён — Medoro')
+        self.assertEqual(mail.outbox[0].subject, 'Приём подтверждён — DocLine')
         # Numeric date format, no English month name.
         date_str = self.appointment.starts_at.strftime('%d.%m.%Y %H:%M')
         self.assertIn(date_str, notif.message)
@@ -277,11 +277,11 @@ class LocalizedNotificationTests(APITestCase):
             notif.message,
             f'Your appointment with Dr. John Smith on {date_str} has been confirmed.',
         )
-        self.assertEqual(mail.outbox[0].subject, 'Appointment Confirmed — Medoro')
+        self.assertEqual(mail.outbox[0].subject, 'Appointment Confirmed — DocLine')
 
     def test_password_reset_email_in_users_language(self):
         res = self.client.post(PASSWORD_RESET_URL, {'email': 'patient@test.com'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].subject, 'Код сброса пароля — Medoro')
+        self.assertEqual(mail.outbox[0].subject, 'Код сброса пароля — DocLine')
         self.assertIn('Ваш код для сброса пароля', mail.outbox[0].body)

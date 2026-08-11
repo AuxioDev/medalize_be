@@ -230,8 +230,8 @@ SIMPLE_JWT = {
 }
 
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'Medoro API',
-    'DESCRIPTION': 'Medoro backend API documentation',
+    'TITLE': 'DocLine API',
+    'DESCRIPTION': 'DocLine backend API documentation',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
 }

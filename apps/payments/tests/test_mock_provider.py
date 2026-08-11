@@ -60,7 +60,7 @@ class AppointmentMockCheckoutTests(AppointmentTestBase):
         res = self.client.get(
             MOCK_CHECKOUT_URL,
             {'order_id': payment.provider_order_id, 'amount': '50.00', 'currency': 'AZN',
-             'description': 'Medoro', 'approve_url': 'http://x/', 'cancel_url': 'http://x/'},
+             'description': 'DocLine', 'approve_url': 'http://x/', 'cancel_url': 'http://x/'},
         )
         self.assertEqual(res.status_code, 200)
         self.assertIn(payment.provider_order_id.encode(), res.content)
