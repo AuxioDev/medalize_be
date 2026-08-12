@@ -7,6 +7,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 from apps.core.i18n import CITY_CHOICES
+from apps.users.phone import normalize_az_phone
 
 logger = logging.getLogger(__name__)
 
@@ -29,24 +30,25 @@ def diploma_storage():
 
 
 class UserManager(BaseUserManager):
-    def create_user(self, email, password=None, **extra_fields):
-        if not email:
-            raise ValueError('Email is required')
-        email = self.normalize_email(email)
-        user = self.model(email=email, **extra_fields)
+    def create_user(self, phone, password=None, **extra_fields):
+        if not phone:
+            raise ValueError('Phone is required')
+        phone = normalize_az_phone(phone)
+        user = self.model(phone=phone, **extra_fields)
         user.set_password(password)
         user.save(using=self._db)
         return user
 
-    def create_superuser(self, email, password=None, **extra_fields):
+    def create_superuser(self, phone, password=None, **extra_fields):
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
         extra_fields.setdefault('is_active', True)
+        extra_fields.setdefault('is_phone_verified', True)
         if extra_fields.get('is_staff') is not True:
             raise ValueError('Superuser must have is_staff=True.')
         if extra_fields.get('is_superuser') is not True:
             raise ValueError('Superuser must have is_superuser=True.')
-        return self.create_user(email, password, **extra_fields)
+        return self.create_user(phone, password, **extra_fields)
 
 
 class User(AbstractBaseUser, PermissionsMixin):
@@ -77,10 +79,16 @@ class User(AbstractBaseUser, PermissionsMixin):
         return instance
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    email = models.EmailField(unique=True, max_length=255)
     first_name = models.CharField(max_length=150, blank=True)
     last_name = models.CharField(max_length=150, blank=True)
-    phone = models.CharField(max_length=20, blank=True)
+    # The login identifier (USERNAME_FIELD below). Stored E.164-normalized
+    # (apps.users.phone.normalize_az_phone) — always '+994XXXXXXXXX' for a
+    # verified/registerable account. Nullable at the DB level only to avoid
+    # a destructive backfill of pre-migration rows that never collected a
+    # phone number; every *new* row is required to set it (see
+    # RegisterSerializer/UserManager.create_user, both of which reject a
+    # missing/invalid phone before this constraint is ever tested).
+    phone = models.CharField(max_length=20, unique=True, null=True, blank=True)
     avatar = models.ImageField(upload_to='avatars/', null=True, blank=True)
     # Indexed: filtered on nearly every doctor-facing search/booking query.
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, db_index=True)
@@ -88,16 +96,15 @@ class User(AbstractBaseUser, PermissionsMixin):
     language = models.CharField(max_length=5, choices=LANGUAGE_CHOICES, default='en')
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
-    # Gates login (see CustomTokenObtainPairSerializer.validate) for accounts
-    # created via email/password — an anti-fraud measure against bots
-    # farming throwaway patient accounts to self-review doctors (see B-H3 in
-    # the phase-3 audit). Social login (Apple/Google) proves the email via
-    # the provider's own token, so those accounts are created already
-    # verified — see AppleLoginView/GoogleLoginView. Defaults True here only
-    # so this migration doesn't retroactively lock out accounts that
-    # registered before this field existed; RegisterSerializer.create()
-    # explicitly sets it False for every new email/password signup.
-    is_email_verified = models.BooleanField(default=True)
+    # Gates login (see CustomTokenObtainPairSerializer.validate) — an
+    # anti-fraud measure against bots farming throwaway patient accounts to
+    # self-review doctors (see B-H3 in the phase-3 audit). A brand-new
+    # social sign-up (SocialCompleteView) goes through the exact same OTP
+    # confirmation as a password registration — proving identity to Google/
+    # Apple is not proof of owning this phone number, so it gets no free
+    # pass here. An existing SocialAccount linking on a later login is a
+    # different path (SocialLoginView) that never touches this flag at all.
+    is_phone_verified = models.BooleanField(default=False)
     # Set (alongside is_active=False) by apps.users.services.delete_account —
     # distinguishes a permanent, irreversible deletion from an ordinary
     # deactivation (which also sets is_active=False but is meant to be
@@ -120,13 +127,13 @@ class User(AbstractBaseUser, PermissionsMixin):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    USERNAME_FIELD = 'email'
+    USERNAME_FIELD = 'phone'
     REQUIRED_FIELDS = []
 
     objects = UserManager()
 
     def __str__(self):
-        return self.email
+        return self.phone or str(self.id)
 
 
 class DoctorProfile(models.Model):
@@ -185,7 +192,7 @@ class DoctorProfile(models.Model):
     cancellation_window_hours = models.PositiveIntegerField(default=2)
 
     def __str__(self):
-        return f'Dr. {self.user.email}'
+        return f'Dr. {self.user.phone}'
 
 
 class PatientProfile(models.Model):
@@ -201,7 +208,7 @@ class PatientProfile(models.Model):
     medications = models.TextField(blank=True)
 
     def __str__(self):
-        return f'Patient: {self.user.email}'
+        return f'Patient: {self.user.phone}'
 
 
 class SocialAccount(models.Model):
@@ -222,7 +229,7 @@ class SocialAccount(models.Model):
         unique_together = ('provider', 'provider_uid')
 
     def __str__(self):
-        return f'{self.provider}:{self.user.email}'
+        return f'{self.provider}:{self.user.phone}'
 
 
 class UserDevice(models.Model):
@@ -255,7 +262,7 @@ class UserDevice(models.Model):
         ordering = ['-last_seen_at']
 
     def __str__(self):
-        return f'{self.user.email} — {self.device_name or self.device_id}'
+        return f'{self.user.phone} — {self.device_name or self.device_id}'
 
 
 class PasswordResetOTP(models.Model):
@@ -278,15 +285,17 @@ class PasswordResetOTP(models.Model):
         ]
 
 
-class EmailVerificationOTP(models.Model):
-    """Same shape as PasswordResetOTP/EmailChangeRequest — see those for the
-    reasoning. Issued at registration (RegisterSerializer.create) for
-    email/password accounts and consumed by EmailVerifyConfirmView to flip
-    User.is_email_verified."""
+class PhoneVerificationOTP(models.Model):
+    """Same shape as PasswordResetOTP/PhoneChangeRequest — see those for the
+    reasoning. Issued at registration (RegisterSerializer.create) for every
+    new phone/password account and consumed by PhoneVerifyConfirmView to
+    flip User.is_phone_verified. Renamed from EmailVerificationOTP as part
+    of the phone+OTP auth migration — no field changes, only the channel
+    (SMS instead of email) and the flag it flips changed."""
 
     MAX_ATTEMPTS = 5
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='email_verification_otps')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='phone_verification_otps')
     code_hash = models.CharField(max_length=128)
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
@@ -300,14 +309,16 @@ class EmailVerificationOTP(models.Model):
         ]
 
 
-class EmailChangeRequest(models.Model):
+class PhoneChangeRequest(models.Model):
     # Number of wrong-code guesses after which the request is retired, forcing
     # the user to request a fresh code. Caps per-account brute force
-    # independently of the per-user throttle.
+    # independently of the per-user throttle. Renamed from
+    # EmailChangeRequest (new_email -> new_phone) as part of the phone+OTP
+    # auth migration.
     MAX_ATTEMPTS = 5
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='email_change_requests')
-    new_email = models.EmailField(max_length=255)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='phone_change_requests')
+    new_phone = models.CharField(max_length=20)
     code_hash = models.CharField(max_length=128)
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()

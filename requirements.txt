@@ -24,3 +24,6 @@ whitenoise>=6.7,<7.0
 # in by google-auth) but pinned directly now that
 # apps/payments/providers/payriff.py depends on it itself.
 requests>=2.31,<3.0
+# Azerbaijani phone number parsing/validation/E.164 normalization for the
+# phone+OTP auth flow (apps/users/phone.py).
+phonenumbers>=8.13,<9.0

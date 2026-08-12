@@ -13,13 +13,13 @@ class PasswordResetRateThrottle(AnonRateThrottle):
     scope = 'password_reset'
 
 
-class EmailVerifyRateThrottle(AnonRateThrottle):
-    scope = 'email_verify'
+class PhoneVerifyRateThrottle(AnonRateThrottle):
+    scope = 'phone_verify'
 
 
 class SocialLoginRateThrottle(AnonRateThrottle):
     scope = 'social_login'
 
 
-class EmailChangeRateThrottle(UserRateThrottle):
-    scope = 'email_change'
+class PhoneChangeRateThrottle(UserRateThrottle):
+    scope = 'phone_change'

@@ -67,7 +67,6 @@ class Command(BaseCommand):
     def _seed_doctors(self):
         doctor_data = [
             {
-                'email': 'ali.hasanov@medalize.az',
                 'first_name': 'Əli',
                 'last_name': 'Həsənov',
                 'phone': '+994501234567',
@@ -79,7 +78,6 @@ class Command(BaseCommand):
                 ),
             },
             {
-                'email': 'nigar.quliyeva@medalize.az',
                 'first_name': 'Nigar',
                 'last_name': 'Quliyeva',
                 'phone': '+994702345678',
@@ -91,7 +89,6 @@ class Command(BaseCommand):
                 ),
             },
             {
-                'email': 'tural.ismayilov@medalize.az',
                 'first_name': 'Tural',
                 'last_name': 'İsmayılov',
                 'phone': '+994993456789',
@@ -103,7 +100,6 @@ class Command(BaseCommand):
                 ),
             },
             {
-                'email': 'leyla.babayeva@medalize.az',
                 'first_name': 'Leyla',
                 'last_name': 'Babayeva',
                 'phone': '+994554567890',
@@ -115,7 +111,6 @@ class Command(BaseCommand):
                 ),
             },
             {
-                'email': 'orxan.aliyev@medalize.az',
                 'first_name': 'Orxan',
                 'last_name': 'Əliyev',
                 'phone': '+994775678901',
@@ -136,8 +131,8 @@ class Command(BaseCommand):
                 'bio': data.pop('bio'),
             }
             user, created = User.objects.get_or_create(
-                email=data['email'],
-                defaults={**data, 'role': User.ROLE_DOCTOR},
+                phone=data['phone'],
+                defaults={**data, 'role': User.ROLE_DOCTOR, 'is_phone_verified': True},
             )
             if created:
                 user.set_password('Doctor@1234')
@@ -164,7 +159,6 @@ class Command(BaseCommand):
     def _seed_patients(self):
         patient_data = [
             {
-                'email': 'aysel.huseynova@gmail.com',
                 'first_name': 'Aysel',
                 'last_name': 'Hüseynova',
                 'phone': '+994506781234',
@@ -174,7 +168,6 @@ class Command(BaseCommand):
                 'address': 'Nəsimi r., Füzuli küçəsi 12',
             },
             {
-                'email': 'rauf.qahramanov@gmail.com',
                 'first_name': 'Rauf',
                 'last_name': 'Qəhrəmanov',
                 'phone': '+994707892345',
@@ -184,7 +177,6 @@ class Command(BaseCommand):
                 'address': 'Nizami küçəsi 45',
             },
             {
-                'email': 'gunel.nasirzade@gmail.com',
                 'first_name': 'Günel',
                 'last_name': 'Nəsirzadə',
                 'phone': '+994998903456',
@@ -194,7 +186,6 @@ class Command(BaseCommand):
                 'address': '27-ci mikrorayon',
             },
             {
-                'email': 'elcin.valiyev@gmail.com',
                 'first_name': 'Elçin',
                 'last_name': 'Vəliyev',
                 'phone': '+994559014567',
@@ -204,7 +195,6 @@ class Command(BaseCommand):
                 'address': 'Xətai r., Akad. H.Əliyev küçəsi 7',
             },
             {
-                'email': 'sevinc.mammadova@gmail.com',
                 'first_name': 'Sevinc',
                 'last_name': 'Məmmədova',
                 'phone': '+994779125678',
@@ -214,7 +204,6 @@ class Command(BaseCommand):
                 'address': 'Hüseyn Cavid küçəsi 23',
             },
             {
-                'email': 'murad.mirzayev@gmail.com',
                 'first_name': 'Murad',
                 'last_name': 'Mirzəyev',
                 'phone': '+994519236789',
@@ -224,7 +213,6 @@ class Command(BaseCommand):
                 'address': 'Zəfər küçəsi 11',
             },
             {
-                'email': 'xadica.rahimova@gmail.com',
                 'first_name': 'Xədicə',
                 'last_name': 'Rəhimova',
                 'phone': '+994709347890',
@@ -234,7 +222,6 @@ class Command(BaseCommand):
                 'address': 'Sabunçu r., Maştağa qəs., Azərbaycan küçəsi 34',
             },
             {
-                'email': 'kamran.abbasov@gmail.com',
                 'first_name': 'Kamran',
                 'last_name': 'Abbasov',
                 'phone': '+994998458901',
@@ -244,7 +231,6 @@ class Command(BaseCommand):
                 'address': 'Müstəqillik küçəsi 18',
             },
             {
-                'email': 'lale.asgarova@gmail.com',
                 'first_name': 'Lalə',
                 'last_name': 'Əsgərova',
                 'phone': '+994559569012',
@@ -254,7 +240,6 @@ class Command(BaseCommand):
                 'address': 'Binəqədi r., 7-ci massiv, M.Müşfiq küçəsi 5',
             },
             {
-                'email': 'farah.sukurlu@gmail.com',
                 'first_name': 'Fərəh',
                 'last_name': 'Şükürlü',
                 'phone': '+994776670123',
@@ -274,8 +259,8 @@ class Command(BaseCommand):
                 'city': data.pop('city'),
             }
             user, created = User.objects.get_or_create(
-                email=data['email'],
-                defaults={**data, 'role': User.ROLE_PATIENT},
+                phone=data['phone'],
+                defaults={**data, 'role': User.ROLE_PATIENT, 'is_phone_verified': True},
             )
             if created:
                 user.set_password('Patient@1234')

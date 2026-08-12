@@ -264,12 +264,13 @@ def _delete_auth_ephemera(user):
     happen."""
     from apps.notifications.models import FCMToken
 
-    from .models import EmailChangeRequest, PasswordResetOTP, SocialAccount, UserDevice
+    from .models import PasswordResetOTP, PhoneChangeRequest, PhoneVerificationOTP, SocialAccount, UserDevice
 
     SocialAccount.objects.filter(user=user).delete()
     UserDevice.objects.filter(user=user).delete()
     PasswordResetOTP.objects.filter(user=user).delete()
-    EmailChangeRequest.objects.filter(user=user).delete()
+    PhoneVerificationOTP.objects.filter(user=user).delete()
+    PhoneChangeRequest.objects.filter(user=user).delete()
     FCMToken.objects.filter(user=user).delete()
 
 
@@ -287,17 +288,17 @@ def _scrub_user(user, reason=''):
     The row is never deleted (see delete_account's docstring for why) —
     only mutated in place, exactly like every helper above.
 
-    `email` is replaced with a value derived from the row's own immutable
-    uuid pk rather than left blank, because it remains User.USERNAME_FIELD
-    and unique=True — a blank/colliding value would either break the
-    unique constraint the moment a second account was deleted, or (if left
-    as the real email) leave the one piece of PII this function exists to
-    remove. set_unusable_password() is defense in depth: is_active=False
-    already blocks login and JWT auth, but this also forecloses ever
-    reactivating this specific row into a usable login by any path that
-    might flip is_active back (there is none today, but there is for
-    ordinary AccountDeactivateView deactivation, and is_deleted below is
-    exactly the flag future code must check to tell the two apart).
+    `phone` (User.USERNAME_FIELD, unique=True) is set to None rather than
+    blanked to '' — the field is nullable specifically so this can happen
+    without a synthetic placeholder: Postgres allows any number of NULLs
+    under a unique constraint (unlike '', which would collide the moment a
+    second account was deleted). set_unusable_password() is defense in
+    depth: is_active=False already blocks login and JWT auth, but this
+    also forecloses ever reactivating this specific row into a usable
+    login by any path that might flip is_active back (there is none
+    today, but there is for ordinary AccountDeactivateView deactivation,
+    and is_deleted below is exactly the flag future code must check to
+    tell the two apart).
     """
     if user.avatar:
         try:
@@ -305,10 +306,9 @@ def _scrub_user(user, reason=''):
         except Exception:
             logger.warning('Failed to delete avatar for deleted user %s', user.pk)
 
-    user.email = f'deleted-{user.pk}@deleted.medalize.local'
     user.first_name = ''
     user.last_name = ''
-    user.phone = ''
+    user.phone = None
     user.avatar = None
     user.is_active = False
     user.is_deleted = True

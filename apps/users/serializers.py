@@ -1,9 +1,9 @@
-import re
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password, make_password
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
+import re
 from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenObtainSerializer
@@ -16,23 +16,40 @@ from apps.subscriptions.models import Subscription
 
 from .i18n import specialization_label, viewer_language
 from .models import (
-    DoctorProfile, EmailChangeRequest, EmailVerificationOTP, PatientProfile, PasswordResetOTP,
+    DoctorProfile, PatientProfile, PasswordResetOTP, PhoneChangeRequest, PhoneVerificationOTP,
     UserDevice,
 )
+from .phone import InvalidPhoneNumber, normalize_az_phone
 from .tokens import MedalizeRefreshToken
 
 User = get_user_model()
 
 _PASSWORD_RE = re.compile(r'^(?=.*[A-Za-z])(?=.*\d).{8,}$')
-_PHONE_RE = re.compile(r'^\+?[0-9()\-\s]{7,20}$')
 # Precomputed dummy hash for constant-time OTP verification (prevents timing attacks)
 _DUMMY_OTP_HASH = make_password('000000')
 
 
-def _validate_phone_format(value):
-    if value and not _PHONE_RE.match(value):
-        raise serializers.ValidationError('Enter a valid phone number (7–20 digits, optional + prefix).')
-    return value
+def _validate_phone(value):
+    """Normalize+validate a phone number as an Azerbaijani mobile number
+    (apps.users.phone.normalize_az_phone). Used wherever a phone is being
+    *set* (registration, phone change) — as opposed to being used purely as
+    a lookup key (login, password reset), where an unparseable value should
+    just fail to match any user rather than surface a distinct error (see
+    the OTP-request/confirm serializers below)."""
+    try:
+        return normalize_az_phone(value)
+    except InvalidPhoneNumber as exc:
+        raise serializers.ValidationError(str(exc)) from exc
+
+
+def _validate_new_phone(value):
+    """_validate_phone plus a uniqueness check — shared by every serializer
+    that's claiming a phone number for an account (registration, social
+    sign-up completion, phone change)."""
+    normalized = _validate_phone(value)
+    if User.objects.filter(phone=normalized).exists():
+        raise serializers.ValidationError('A user with this phone number already exists.')
+    return normalized
 
 
 def build_login_payload(user, remember_me=False):
@@ -52,7 +69,7 @@ def build_login_payload(user, remember_me=False):
 
     data['role'] = user.role
     data['user_id'] = str(user.id)
-    data['email'] = user.email
+    data['phone'] = user.phone
     data['first_name'] = user.first_name
     data['last_name'] = user.last_name
 
@@ -98,19 +115,30 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
         remember_me = attrs.pop('remember_me', False)
+        # Normalize before the parent's authenticate() call so login accepts
+        # any input shape (local/national/international) that resolves to
+        # the same E.164 value the account was registered/stored under —
+        # authenticate() does an exact-match lookup on USERNAME_FIELD.
+        # Leave unparseable input as-is; the parent's lookup then just fails
+        # to match any user, which is the correct "invalid credentials"
+        # outcome — no reason to special-case a distinct format error here.
+        try:
+            attrs[User.USERNAME_FIELD] = normalize_az_phone(attrs.get(User.USERNAME_FIELD, ''))
+        except InvalidPhoneNumber:
+            pass
         # Authenticate via grandparent only — skips TokenObtainPairSerializer.get_token,
         # so exactly one outstanding token is created below instead of two.
         super(TokenObtainPairSerializer, self).validate(attrs)
-        if not self.user.is_email_verified:
+        if not self.user.is_phone_verified:
             # Raised (not a plain ValidationError) so custom_exception_handler's
-            # dict-detail branch surfaces the distinct 'email_not_verified' code
-            # instead of the generic 'validation_error' shape — see B-H3 in the
-            # phase-3 audit and RegisterView, which sends the code being asked
-            # for here.
+            # dict-detail branch surfaces the distinct 'phone_not_verified' code
+            # instead of the generic 'validation_error' shape — see B-H3 in
+            # the phase-3 audit and RegisterView, which sends the code being
+            # asked for here.
             raise AuthenticationFailed({
-                'code': 'email_not_verified',
-                'message': 'Please verify your email before logging in.',
-                'email': self.user.email,
+                'code': 'phone_not_verified',
+                'message': 'Please verify your phone number before logging in.',
+                'phone': self.user.phone,
             })
         data, refresh = build_login_payload(self.user, remember_me=remember_me)
         self.refresh_token = refresh
@@ -118,13 +146,12 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 
 class RegisterSerializer(serializers.Serializer):
-    email = serializers.EmailField(max_length=255)
+    phone = serializers.CharField(max_length=20)
     password = serializers.CharField(write_only=True, max_length=128)
     password_confirm = serializers.CharField(write_only=True, max_length=128)
     role = serializers.ChoiceField(choices=User.ROLE_CHOICES)
     first_name = serializers.CharField(max_length=150)
     last_name = serializers.CharField(max_length=150)
-    phone = serializers.CharField(max_length=20, required=False, allow_blank=True, default='')
     # Must be explicitly true — this is the written consent Azerbaijan's Law
     # on Personal Data requires for special-category data (health data is
     # one), not a generic "I agree to Terms" checkbox. The mobile app's
@@ -149,13 +176,8 @@ class RegisterSerializer(serializers.Serializer):
             )
         return value
 
-    def validate_email(self, value):
-        if User.objects.filter(email=value).exists():
-            raise serializers.ValidationError('A user with this email already exists.')
-        return value
-
     def validate_phone(self, value):
-        return _validate_phone_format(value)
+        return _validate_new_phone(value)
 
     def validate_password(self, value):
         if not _PASSWORD_RE.match(value):
@@ -191,7 +213,7 @@ class RegisterSerializer(serializers.Serializer):
             user = User.objects.create_user(
                 password=password,
                 privacy_consent_accepted_at=timezone.now(),
-                is_email_verified=False,
+                is_phone_verified=False,
                 **validated_data,
             )
             if user.role == User.ROLE_HOSPITAL:
@@ -258,11 +280,12 @@ class MeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['user_id', 'email', 'role', 'first_name', 'last_name', 'phone', 'language']
-        read_only_fields = ['user_id', 'email', 'role']
-
-    def validate_phone(self, value):
-        return _validate_phone_format(value)
+        fields = ['user_id', 'phone', 'role', 'first_name', 'last_name', 'language']
+        # phone is the login identifier — changing it goes through the
+        # PhoneChangeRequestView/PhoneChangeConfirmView OTP flow (like email
+        # used to), not a plain PATCH, so a new number is verified before it
+        # becomes usable to log in.
+        read_only_fields = ['user_id', 'phone', 'role']
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
@@ -348,6 +371,21 @@ class SocialLoginSerializer(serializers.Serializer):
     remember_me = serializers.BooleanField(default=False)
 
 
+class SocialCompleteSerializer(serializers.Serializer):
+    """Second step of a first-time social sign-up (see SocialCompleteView):
+    the OAuth token already proved the user's identity to the provider, but
+    phone+OTP accounts require a verified phone number before a User row
+    can exist at all (phone is the unique login identifier), so a brand new
+    social sign-up can't create one in a single round trip the way an
+    existing-account social login can."""
+
+    pending_social_token = serializers.CharField()
+    phone = serializers.CharField(max_length=20)
+
+    def validate_phone(self, value):
+        return _validate_new_phone(value)
+
+
 class UserDeviceSerializer(serializers.ModelSerializer):
     is_current = serializers.SerializerMethodField()
 
@@ -361,30 +399,36 @@ class UserDeviceSerializer(serializers.ModelSerializer):
 
 
 class PasswordResetRequestSerializer(serializers.Serializer):
-    email = serializers.EmailField(max_length=255)
+    # Deliberately not run through _validate_phone: an unparseable value
+    # should just fail to match any user in the view (same generic "if that
+    # number exists..." response either way), not surface a distinct format
+    # error that would help an attacker distinguish "bad format" from
+    # "valid format, no account" pre-enumeration.
+    phone = serializers.CharField(max_length=20)
 
 
-class EmailVerifyRequestSerializer(serializers.Serializer):
-    email = serializers.EmailField(max_length=255)
+class PhoneVerifyRequestSerializer(serializers.Serializer):
+    phone = serializers.CharField(max_length=20)
 
 
-class EmailVerifyConfirmSerializer(serializers.Serializer):
+class PhoneVerifyConfirmSerializer(serializers.Serializer):
     """Same shape and timing-attack precautions as
     PasswordResetConfirmSerializer below, minus the password field — this
-    only flips User.is_email_verified, see EmailVerifyConfirmView."""
+    only flips User.is_phone_verified, see PhoneVerifyConfirmView."""
 
-    email = serializers.EmailField(max_length=255)
+    phone = serializers.CharField(max_length=20)
     code = serializers.CharField(max_length=6, min_length=6)
 
     def validate(self, attrs):
         try:
-            user = User.objects.get(email=attrs['email'])
-        except User.DoesNotExist:
+            phone = normalize_az_phone(attrs['phone'])
+            user = User.objects.get(phone=phone)
+        except (InvalidPhoneNumber, User.DoesNotExist):
             check_password(attrs['code'], _DUMMY_OTP_HASH)
             raise serializers.ValidationError({'code': 'Invalid or expired code.'})
 
         otp = (
-            EmailVerificationOTP.objects
+            PhoneVerificationOTP.objects
             .filter(user=user, used=False, expires_at__gt=timezone.now())
             .first()
         )
@@ -393,9 +437,9 @@ class EmailVerifyConfirmSerializer(serializers.Serializer):
 
         if otp is None or not valid:
             if otp is not None:
-                EmailVerificationOTP.objects.filter(pk=otp.pk).update(attempts=F('attempts') + 1)
-                if otp.attempts + 1 >= EmailVerificationOTP.MAX_ATTEMPTS:
-                    EmailVerificationOTP.objects.filter(pk=otp.pk).update(used=True)
+                PhoneVerificationOTP.objects.filter(pk=otp.pk).update(attempts=F('attempts') + 1)
+                if otp.attempts + 1 >= PhoneVerificationOTP.MAX_ATTEMPTS:
+                    PhoneVerificationOTP.objects.filter(pk=otp.pk).update(used=True)
             raise serializers.ValidationError({'code': 'Invalid or expired code.'})
 
         attrs['user'] = user
@@ -427,8 +471,8 @@ class AccountDeleteSerializer(serializers.Serializer):
         return value
 
 
-class EmailChangeRequestSerializer(serializers.Serializer):
-    new_email = serializers.EmailField(max_length=255)
+class PhoneChangeRequestSerializer(serializers.Serializer):
+    new_phone = serializers.CharField(max_length=20)
     password = serializers.CharField(write_only=True, max_length=128)
 
     def validate_password(self, value):
@@ -436,20 +480,21 @@ class EmailChangeRequestSerializer(serializers.Serializer):
             raise serializers.ValidationError('Password is incorrect.')
         return value
 
-    def validate_new_email(self, value):
+    def validate_new_phone(self, value):
+        normalized = _validate_phone(value)
         user = self.context['request'].user
-        if User.objects.exclude(pk=user.pk).filter(email=value).exists():
-            raise serializers.ValidationError('A user with this email already exists.')
-        return value
+        if User.objects.exclude(pk=user.pk).filter(phone=normalized).exists():
+            raise serializers.ValidationError('A user with this phone number already exists.')
+        return normalized
 
 
-class EmailChangeConfirmSerializer(serializers.Serializer):
+class PhoneChangeConfirmSerializer(serializers.Serializer):
     code = serializers.CharField(max_length=6, min_length=6)
 
     def validate(self, attrs):
         user = self.context['request'].user
         change_request = (
-            EmailChangeRequest.objects
+            PhoneChangeRequest.objects
             .filter(user=user, used=False, expires_at__gt=timezone.now())
             .first()
         )
@@ -464,9 +509,9 @@ class EmailChangeConfirmSerializer(serializers.Serializer):
                 # Count the failed guess and retire the code once the per-account
                 # attempt cap is reached, so a leaked/guessable code can't be
                 # brute-forced across rotating IPs.
-                EmailChangeRequest.objects.filter(pk=change_request.pk).update(attempts=F('attempts') + 1)
-                if change_request.attempts + 1 >= EmailChangeRequest.MAX_ATTEMPTS:
-                    EmailChangeRequest.objects.filter(pk=change_request.pk).update(used=True)
+                PhoneChangeRequest.objects.filter(pk=change_request.pk).update(attempts=F('attempts') + 1)
+                if change_request.attempts + 1 >= PhoneChangeRequest.MAX_ATTEMPTS:
+                    PhoneChangeRequest.objects.filter(pk=change_request.pk).update(used=True)
             raise serializers.ValidationError({'code': 'Invalid or expired code.'})
 
         attrs['change_request'] = change_request
@@ -474,7 +519,7 @@ class EmailChangeConfirmSerializer(serializers.Serializer):
 
 
 class PasswordResetConfirmSerializer(serializers.Serializer):
-    email = serializers.EmailField(max_length=255)
+    phone = serializers.CharField(max_length=20)
     code = serializers.CharField(max_length=6, min_length=6)
     new_password = serializers.CharField(write_only=True, max_length=128)
 
@@ -487,10 +532,12 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         try:
-            user = User.objects.get(email=attrs['email'])
-        except User.DoesNotExist:
-            # Always hash even on unknown email so response time is constant
-            # regardless of whether the address exists — prevents user enumeration.
+            phone = normalize_az_phone(attrs['phone'])
+            user = User.objects.get(phone=phone)
+        except (InvalidPhoneNumber, User.DoesNotExist):
+            # Always hash even on unknown/unparseable phone so response time
+            # is constant regardless of whether the account exists —
+            # prevents user enumeration.
             check_password(attrs['code'], _DUMMY_OTP_HASH)
             raise serializers.ValidationError({'code': 'Invalid or expired code.'})
 

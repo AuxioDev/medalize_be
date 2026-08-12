@@ -178,8 +178,8 @@ REST_FRAMEWORK = {
         'social_login': '10/minute',
         'register': '5/minute',
         'password_reset': '3/minute',
-        'email_verify': '3/minute',
-        'email_change': '3/minute',
+        'phone_verify': '3/minute',
+        'phone_change': '3/minute',
         'fcm_register': '20/hour',
         'assistant_message': '30/hour',
         'messaging_message': '60/minute',
@@ -242,6 +242,17 @@ EMAIL_HOST_USER = env('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', default='')
 EMAIL_USE_TLS = env.bool('EMAIL_USE_TLS', default=True)
 DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='noreply@medalize.az')
+
+# ── SMS (phone+OTP auth: verification/reset/change codes) ────────────────────
+# Generic JSON-over-HTTP gateway config (apps.notifications.sms.HttpSmsProvider)
+# — fits the request shape most Azerbaijan-focused SMS aggregators expose
+# (direct-connect to Azercell/Bakcell/Nar). Left blank in dev/test/CI, which
+# falls back to ConsoleSmsProvider (logs instead of sending — see
+# apps.notifications.sms.get_sms_provider) the same way EMAIL_BACKEND is
+# swapped to locmem in config.test_settings.
+SMS_API_URL = env('SMS_API_URL', default='')
+SMS_API_KEY = env('SMS_API_KEY', default='')
+SMS_SENDER_ID = env('SMS_SENDER_ID', default='Medoro')
 
 # ── Social login (Google / Apple id_token verification) ──────────────────────
 # Comma-separated OAuth client ids accepted as `aud` in Google id_tokens

@@ -5,6 +5,8 @@ from io import BytesIO
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password
+from django.core import signing
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 
@@ -24,35 +26,38 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.notifications.i18n import recipient_language, render_template
+from apps.notifications.sms import send_transactional_sms
 
 from .models import (
-    EmailChangeRequest, EmailVerificationOTP, PasswordResetOTP, PatientProfile, SocialAccount,
+    PasswordResetOTP, PatientProfile, PhoneChangeRequest, PhoneVerificationOTP, SocialAccount,
     UserDevice,
 )
+from .phone import InvalidPhoneNumber, normalize_az_phone
 from .serializers import (
     AccountDeactivateSerializer,
     AccountDeleteSerializer,
     CustomTokenObtainPairSerializer,
-    EmailChangeConfirmSerializer,
-    EmailChangeRequestSerializer,
-    EmailVerifyConfirmSerializer,
-    EmailVerifyRequestSerializer,
     MeSerializer,
     PasswordChangeSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
     PatientProfileSerializer,
+    PhoneChangeConfirmSerializer,
+    PhoneChangeRequestSerializer,
+    PhoneVerifyConfirmSerializer,
+    PhoneVerifyRequestSerializer,
     RegisterSerializer,
+    SocialCompleteSerializer,
     SocialLoginSerializer,
     UserDeviceSerializer,
     build_login_payload,
 )
 from .social import SocialTokenError, verify_id_token
 from .throttles import (
-    EmailChangeRateThrottle,
-    EmailVerifyRateThrottle,
     LoginRateThrottle,
     PasswordResetRateThrottle,
+    PhoneChangeRateThrottle,
+    PhoneVerifyRateThrottle,
     RegisterRateThrottle,
     SocialLoginRateThrottle,
 )
@@ -60,6 +65,55 @@ from .throttles import (
 User = get_user_model()
 
 _OTP_LIFETIME = timedelta(minutes=10)
+
+# Stateless "prove-identity-then-collect-a-phone" handoff for a first-time
+# social sign-up — see SocialLoginView/SocialCompleteView. Signed+timestamped
+# with settings.SECRET_KEY (django.core.signing) rather than a DB row: there
+# is nothing here worth persisting if the user never completes the second
+# step, and this only needs to survive one client round trip.
+_SOCIAL_PENDING_SALT = 'users.social.pending'
+_SOCIAL_PENDING_MAX_AGE = 15 * 60
+
+# Per-phone-number daily cap on OTP sends, layered on top of the existing
+# per-account 60s cooldown and per-IP throttle classes below. Unlike email,
+# SMS costs real money per message and is a harassment vector (repeatedly
+# texting a phone number that isn't the requester's) — this bounds the
+# damage a single phone number can be hit with regardless of how many
+# different IPs/accounts are used to request codes for it.
+_SMS_DAILY_CAP = 5
+_SMS_DAILY_CAP_SECONDS = 24 * 60 * 60
+
+
+def _sms_daily_cap_exceeded(phone):
+    key = f'sms-otp-daily:{phone}'
+    count = cache.get(key, 0)
+    if count >= _SMS_DAILY_CAP:
+        return True
+    cache.set(key, count + 1, timeout=_SMS_DAILY_CAP_SECONDS)
+    return False
+
+
+def _send_phone_otp(user, template_key):
+    """Generate a PhoneVerificationOTP and SMS it to `user`. Shared by
+    RegisterView, PhoneVerifyRequestView and SocialCompleteView — the three
+    places a brand-new/unverified phone needs a verification code (as
+    opposed to PasswordResetRequestView/PhoneChangeRequestView, which use
+    their own OTP models keyed the same way but aren't about phone
+    ownership at signup)."""
+    if _sms_daily_cap_exceeded(user.phone):
+        logger.warning('Daily SMS cap hit for phone %s; skipping OTP send', user.phone)
+        return
+    otp_code = f'{secrets.randbelow(1_000_000):06d}'
+    PhoneVerificationOTP.objects.create(
+        user=user,
+        code_hash=make_password(otp_code),
+        expires_at=timezone.now() + _OTP_LIFETIME,
+    )
+    try:
+        tpl = render_template(template_key, recipient_language(user), code=otp_code)
+        send_transactional_sms.delay(user.phone, tpl['body'])
+    except Exception:
+        logger.exception('Failed to enqueue phone verification SMS')
 
 
 def _revoke_all_sessions(user, keep_jti=None):
@@ -103,7 +157,7 @@ def _detect_refresh_reuse(raw_refresh_token):
     Matches against UserDevice.previous_jti rather than just checking
     blacklist status: a token can be blacklisted for reasons that are
     perfectly legitimate and not reuse at all (e.g. explicit single-device
-    revocation), and that looks identical to real reuse from blacklist state
+    revocation), and that looks identical to real reuse from blacklist status
     alone. previous_jti is only ever set by our own rotation bookkeeping
     (_upsert_device), so a match here is an unambiguous signal.
 
@@ -133,8 +187,7 @@ def _request_device_id(request):
 def _upsert_device(user, refresh_token, data):
     """Track the device a refresh token was issued to.
 
-    Upserts by (user, device_id) so each device holds exactly one live jti,
-    and emails the account owner the first time a new device appears.
+    Upserts by (user, device_id) so each device holds exactly one live jti.
     """
     device_id = str(data.get('device_id') or '').strip()[:255]
     if not device_id:
@@ -158,21 +211,12 @@ def _upsert_device(user, refresh_token, data):
         # _detect_refresh_reuse can recognize a replay of it later.
         defaults['previous_jti'] = existing_jti
 
-    device, created = UserDevice.objects.update_or_create(
+    UserDevice.objects.update_or_create(
         user=user, device_id=device_id, defaults=defaults
     )
-    if created:
-        try:
-            tpl = render_template(
-                'new_device_login', recipient_language(user),
-                device_name=device.device_name or 'Unknown device',
-                platform=device.get_platform_display() or 'Unknown',
-                time=timezone.now().strftime('%d.%m.%Y %H:%M'),
-            )
-            from apps.notifications.tasks import send_transactional_email
-            send_transactional_email.delay(tpl['subject'], tpl['body'], user.email)
-        except Exception:
-            logger.exception('Failed to enqueue new device alert email for user %s', user.pk)
+    # No new-device alert channel: accounts are phone-only (email was
+    # removed in Task #18) and the account's own phone already gets a
+    # receipt-style trail via the OTP codes it requests.
 
 
 class RegisterView(APIView):
@@ -184,25 +228,12 @@ class RegisterView(APIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
 
-        otp_code = f'{secrets.randbelow(1_000_000):06d}'
-        EmailVerificationOTP.objects.create(
-            user=user,
-            code_hash=make_password(otp_code),
-            expires_at=timezone.now() + _OTP_LIFETIME,
-        )
-        try:
-            tpl = render_template(
-                'email_verification_code', recipient_language(user), code=otp_code
-            )
-            from apps.notifications.tasks import send_transactional_email
-            send_transactional_email.delay(tpl['subject'], tpl['body'], user.email)
-        except Exception:
-            logger.exception('Failed to enqueue email verification email')
+        _send_phone_otp(user, 'phone_verification_code_sms')
 
         return Response(
             {
                 'user_id': str(user.id),
-                'email': user.email,
+                'phone': user.phone,
                 'role': user.role,
                 'message': 'Registration successful',
             },
@@ -272,6 +303,20 @@ class LogoutView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+def _make_pending_social_token(*, provider, provider_uid, email, first_name, last_name, role):
+    return signing.dumps(
+        {
+            'provider': provider,
+            'provider_uid': provider_uid,
+            'email': email,
+            'first_name': first_name,
+            'last_name': last_name,
+            'role': role,
+        },
+        salt=_SOCIAL_PENDING_SALT,
+    )
+
+
 class SocialLoginView(APIView):
     permission_classes = [AllowAny]
     throttle_classes = [SocialLoginRateThrottle]
@@ -303,55 +348,32 @@ class SocialLoginView(APIView):
             if account is not None:
                 user = account.user
             else:
-                email = claims['email']
-                if not email:
-                    return Response(
-                        {
-                            'code': 'social_email_missing',
-                            'message': 'The provider did not share an email address for this account.',
-                        },
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-                user = User.objects.filter(email=email).first()
-                if user is not None and not claims['email_verified']:
-                    # Auto-linking on an unverified email would let anyone who
-                    # claims this address at the provider take over the account.
-                    return Response(
-                        {
-                            'code': 'social_email_unverified',
-                            'message': (
-                                'An account with this email already exists, but the provider '
-                                'has not verified the email address. Please sign in with your password.'
-                            ),
-                        },
-                        status=status.HTTP_403_FORBIDDEN,
-                    )
-                if user is None:
-                    user = User.objects.create_user(
-                        email=email,
-                        password=None,
-                        role=serializer.validated_data['role'],
-                        first_name=claims['first_name'],
-                        last_name=claims['last_name'],
-                    )
-                elif not user.is_email_verified:
-                    # Linking an existing (unverified) email/password account
-                    # to a social provider that itself vouches for the email
-                    # (the email_verified check above already gated this
-                    # branch) — no reason to keep it locked out of password
-                    # login too now that ownership is independently proven.
-                    user.is_email_verified = True
-                    user.save(update_fields=['is_email_verified'])
-                SocialAccount.objects.create(
-                    user=user,
+                # No SocialAccount linked yet — phone is the unique login
+                # identifier, and there is nothing else on a User row that
+                # could reliably identify "the same person" (email was
+                # removed once the legacy email/password path was fully
+                # retired — see Task #18). A brand-new social sign-up always
+                # has to collect+verify a phone number first, below.
+                pending_token = _make_pending_social_token(
                     provider=provider,
                     provider_uid=claims['provider_uid'],
-                    email=email,
+                    email=claims['email'],
+                    first_name=claims['first_name'],
+                    last_name=claims['last_name'],
+                    role=serializer.validated_data['role'],
+                )
+                return Response(
+                    {
+                        'code': 'phone_required',
+                        'message': 'Enter and verify a phone number to finish creating your account.',
+                        'pending_social_token': pending_token,
+                    },
+                    status=status.HTTP_200_OK,
                 )
 
         if not user.is_active:
             return Response(
-                {'code': 'invalid_credentials', 'message': 'Invalid email or password.'},
+                {'code': 'invalid_credentials', 'message': 'Invalid phone number or password.'},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -360,6 +382,58 @@ class SocialLoginView(APIView):
         )
         _upsert_device(user, refresh, serializer.validated_data)
         return Response(data)
+
+
+class SocialCompleteView(APIView):
+    """Second step of a first-time social sign-up — see SocialLoginView's
+    `phone_required` branch and SocialCompleteSerializer. Creates the User
+    (unverified) and SocialAccount, sends a phone verification OTP, and
+    returns the same shape RegisterView does so the client drives the rest
+    through the exact same verify-phone screen/flow as a password sign-up."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [SocialLoginRateThrottle]
+
+    def post(self, request):
+        token = request.data.get('pending_social_token', '')
+        try:
+            claims = signing.loads(token, salt=_SOCIAL_PENDING_SALT, max_age=_SOCIAL_PENDING_MAX_AGE)
+        except signing.BadSignature:
+            return Response(
+                {'code': 'invalid_token', 'message': 'This sign-up has expired. Please sign in again.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = SocialCompleteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        phone = serializer.validated_data['phone']
+
+        with transaction.atomic():
+            user = User.objects.create_user(
+                phone=phone,
+                password=None,
+                role=claims['role'],
+                first_name=claims['first_name'],
+                last_name=claims['last_name'],
+                privacy_consent_accepted_at=timezone.now(),
+                is_phone_verified=False,
+            )
+            SocialAccount.objects.create(
+                user=user, provider=claims['provider'], provider_uid=claims['provider_uid'],
+                email=claims['email'],
+            )
+
+        _send_phone_otp(user, 'phone_verification_code_sms')
+
+        return Response(
+            {
+                'user_id': str(user.id),
+                'phone': user.phone,
+                'role': user.role,
+                'message': 'Registration successful',
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class DeviceListView(APIView):
@@ -460,17 +534,17 @@ class PasswordResetRequestView(APIView):
     def post(self, request):
         serializer = PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        email = serializer.validated_data['email']
 
         try:
-            user = User.objects.get(email=email)
+            phone = normalize_az_phone(serializer.validated_data['phone'])
+            user = User.objects.get(phone=phone)
 
             # Cooldown: skip creation if an OTP already exists that was issued
             # less than 60 s ago (expires_at > now + 9 min ⟺ created_at > now - 1 min).
             if not user.password_reset_otps.filter(
                 used=False,
                 expires_at__gt=timezone.now() + timedelta(minutes=9),
-            ).exists():
+            ).exists() and not _sms_daily_cap_exceeded(user.phone):
                 # Invalidate any previous unused OTPs for this user
                 user.password_reset_otps.filter(used=False).update(used=True)
 
@@ -482,16 +556,15 @@ class PasswordResetRequestView(APIView):
                 )
                 try:
                     tpl = render_template(
-                        'password_reset_code', recipient_language(user), code=otp_code
+                        'password_reset_code_sms', recipient_language(user), code=otp_code
                     )
-                    from apps.notifications.tasks import send_transactional_email
-                    send_transactional_email.delay(tpl['subject'], tpl['body'], user.email)
+                    send_transactional_sms.delay(user.phone, tpl['body'])
                 except Exception:
-                    logger.exception('Failed to enqueue password reset email')
-        except User.DoesNotExist:
+                    logger.exception('Failed to enqueue password reset SMS')
+        except (InvalidPhoneNumber, User.DoesNotExist):
             pass
 
-        return Response({'message': 'If that email exists, a reset code has been sent.'})
+        return Response({'message': 'If that phone number exists, a reset code has been sent.'})
 
 
 class PasswordResetConfirmView(APIView):
@@ -531,57 +604,44 @@ class PasswordResetConfirmView(APIView):
         return Response({'message': 'Password reset successful.'})
 
 
-class EmailVerifyRequestView(APIView):
-    """Resends the registration verification code — RegisterView already
-    sends one on signup, this covers "I didn't get it" / an expired code.
-    AllowAny + a generic response either way (mirrors
-    PasswordResetRequestView) since the caller isn't authenticated yet."""
+class PhoneVerifyRequestView(APIView):
+    """Resends the registration verification code — RegisterView/
+    SocialCompleteView already send one on signup, this covers "I didn't
+    get it" / an expired code. AllowAny + a generic response either way
+    (mirrors PasswordResetRequestView) since the caller isn't authenticated
+    yet."""
 
     permission_classes = [AllowAny]
-    throttle_classes = [EmailVerifyRateThrottle]
+    throttle_classes = [PhoneVerifyRateThrottle]
 
     def post(self, request):
-        serializer = EmailVerifyRequestSerializer(data=request.data)
+        serializer = PhoneVerifyRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        email = serializer.validated_data['email']
 
         try:
-            user = User.objects.get(email=email)
-            if not user.is_email_verified:
+            phone = normalize_az_phone(serializer.validated_data['phone'])
+            user = User.objects.get(phone=phone)
+            if not user.is_phone_verified:
                 # Cooldown: skip creation if a code already exists that was
                 # issued less than 60 s ago (same shape as PasswordResetRequestView).
-                if not user.email_verification_otps.filter(
+                if not user.phone_verification_otps.filter(
                     used=False,
                     expires_at__gt=timezone.now() + timedelta(minutes=9),
                 ).exists():
-                    user.email_verification_otps.filter(used=False).update(used=True)
-
-                    otp_code = f'{secrets.randbelow(1_000_000):06d}'
-                    EmailVerificationOTP.objects.create(
-                        user=user,
-                        code_hash=make_password(otp_code),
-                        expires_at=timezone.now() + _OTP_LIFETIME,
-                    )
-                    try:
-                        tpl = render_template(
-                            'email_verification_code', recipient_language(user), code=otp_code
-                        )
-                        from apps.notifications.tasks import send_transactional_email
-                        send_transactional_email.delay(tpl['subject'], tpl['body'], user.email)
-                    except Exception:
-                        logger.exception('Failed to enqueue email verification email')
-        except User.DoesNotExist:
+                    user.phone_verification_otps.filter(used=False).update(used=True)
+                    _send_phone_otp(user, 'phone_verification_code_sms')
+        except (InvalidPhoneNumber, User.DoesNotExist):
             pass
 
-        return Response({'message': 'If that email exists and is unverified, a code has been sent.'})
+        return Response({'message': 'If that phone number exists and is unverified, a code has been sent.'})
 
 
-class EmailVerifyConfirmView(APIView):
+class PhoneVerifyConfirmView(APIView):
     permission_classes = [AllowAny]
-    throttle_classes = [EmailVerifyRateThrottle]
+    throttle_classes = [PhoneVerifyRateThrottle]
 
     def post(self, request):
-        serializer = EmailVerifyConfirmSerializer(data=request.data)
+        serializer = PhoneVerifyConfirmSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         user = serializer.validated_data['user']
@@ -591,19 +651,19 @@ class EmailVerifyConfirmView(APIView):
             # Re-fetch with a row lock — same TOCTOU guard as PasswordResetConfirmView.
             try:
                 locked_otp = (
-                    EmailVerificationOTP.objects
+                    PhoneVerificationOTP.objects
                     .select_for_update()
                     .get(pk=otp.pk, used=False, expires_at__gt=timezone.now())
                 )
-            except EmailVerificationOTP.DoesNotExist:
+            except PhoneVerificationOTP.DoesNotExist:
                 return Response(
                     {'code': 'validation_error', 'errors': {'code': ['Invalid or expired code.']}},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             locked_otp.used = True
             locked_otp.save(update_fields=['used'])
-            user.is_email_verified = True
-            user.save(update_fields=['is_email_verified'])
+            user.is_phone_verified = True
+            user.save(update_fields=['is_phone_verified'])
 
         # Verifying is also proof of login intent — sign the user straight
         # in rather than sending them back to the login form, same as social
@@ -645,100 +705,99 @@ class AccountDeleteView(APIView):
         return Response({'message': 'Account permanently deleted.'})
 
 
-class EmailChangeRequestView(APIView):
+class PhoneChangeRequestView(APIView):
     permission_classes = [IsAuthenticated]
-    throttle_classes = [EmailChangeRateThrottle]
+    throttle_classes = [PhoneChangeRateThrottle]
 
     def post(self, request):
-        serializer = EmailChangeRequestSerializer(data=request.data, context={'request': request})
+        serializer = PhoneChangeRequestSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
-        new_email = serializer.validated_data['new_email']
+        new_phone = serializer.validated_data['new_phone']
 
         # Cooldown: skip creation if a code already exists that was issued
         # less than 60 s ago (expires_at > now + 9 min ⟺ created_at > now - 1 min).
-        if not request.user.email_change_requests.filter(
+        if not request.user.phone_change_requests.filter(
             used=False,
             expires_at__gt=timezone.now() + timedelta(minutes=9),
-        ).exists():
+        ).exists() and not _sms_daily_cap_exceeded(new_phone):
             # Invalidate any previous unused codes for this user
-            request.user.email_change_requests.filter(used=False).update(used=True)
+            request.user.phone_change_requests.filter(used=False).update(used=True)
 
             code = f'{secrets.randbelow(1_000_000):06d}'
-            EmailChangeRequest.objects.create(
+            PhoneChangeRequest.objects.create(
                 user=request.user,
-                new_email=new_email,
+                new_phone=new_phone,
                 code_hash=make_password(code),
                 expires_at=timezone.now() + _OTP_LIFETIME,
             )
             try:
-                # The code goes to the new address — receiving it proves
-                # ownership of that address. Same user, so their current
+                # The code goes to the new number — receiving it proves
+                # ownership of that number. Same user, so their current
                 # language preference applies.
                 tpl = render_template(
-                    'email_change_code', recipient_language(request.user), code=code
+                    'phone_change_code_sms', recipient_language(request.user), code=code
                 )
-                from apps.notifications.tasks import send_transactional_email
-                send_transactional_email.delay(tpl['subject'], tpl['body'], new_email)
+                send_transactional_sms.delay(new_phone, tpl['body'])
             except Exception:
-                logger.exception('Failed to enqueue email change code')
+                logger.exception('Failed to enqueue phone change code')
 
-        return Response({'message': 'A confirmation code has been sent to the new email address.'})
+        return Response({'message': 'A confirmation code has been sent to the new phone number.'})
 
 
-class EmailChangeConfirmView(APIView):
+class PhoneChangeConfirmView(APIView):
     permission_classes = [IsAuthenticated]
-    throttle_classes = [EmailChangeRateThrottle]
+    throttle_classes = [PhoneChangeRateThrottle]
 
     def post(self, request):
-        serializer = EmailChangeConfirmSerializer(data=request.data, context={'request': request})
+        serializer = PhoneChangeConfirmSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         change_request = serializer.validated_data['change_request']
 
-        old_email = request.user.email
+        old_phone = request.user.phone
         with transaction.atomic():
             # Re-fetch with a row lock to prevent two concurrent requests from
             # both consuming the same code (TOCTOU race condition).
             try:
                 locked = (
-                    EmailChangeRequest.objects
+                    PhoneChangeRequest.objects
                     .select_for_update()
                     .get(pk=change_request.pk, used=False, expires_at__gt=timezone.now())
                 )
-            except EmailChangeRequest.DoesNotExist:
+            except PhoneChangeRequest.DoesNotExist:
                 return Response(
                     {'code': 'validation_error', 'errors': {'code': ['Invalid or expired code.']}},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             locked.used = True
             locked.save(update_fields=['used'])
-            # The address may have been claimed by another account between
+            # The number may have been claimed by another account between
             # request and confirm — re-check before hitting the unique constraint.
-            if User.objects.exclude(pk=request.user.pk).filter(email=locked.new_email).exists():
+            if User.objects.exclude(pk=request.user.pk).filter(phone=locked.new_phone).exists():
                 return Response(
                     {
                         'code': 'validation_error',
-                        'errors': {'new_email': ['A user with this email already exists.']},
+                        'errors': {'new_phone': ['A user with this phone number already exists.']},
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            request.user.email = locked.new_email
-            request.user.save(update_fields=['email'])
-            # An email change is a credential change — terminate all sessions;
-            # the user signs in again with the new address.
+            request.user.phone = locked.new_phone
+            request.user.save(update_fields=['phone'])
+            # A phone change is a credential change — terminate all sessions;
+            # the user signs in again with the new number.
             _revoke_all_sessions(request.user)
 
-        try:
-            # Alert goes to the old address, but it is the same account owner —
-            # their language preference is unchanged by the email change.
-            tpl = render_template(
-                'email_changed', recipient_language(request.user), new_email=locked.new_email
-            )
-            from apps.notifications.tasks import send_transactional_email
-            send_transactional_email.delay(tpl['subject'], tpl['body'], old_email)
-        except Exception:
-            logger.exception('Failed to enqueue email change notification for user %s', request.user.pk)
+        if old_phone:
+            try:
+                # Alert goes to the old number, but it is the same account
+                # owner — their language preference is unchanged by the move.
+                tpl = render_template(
+                    'phone_changed_sms', recipient_language(request.user), new_phone=locked.new_phone
+                )
+                send_transactional_sms.delay(old_phone, tpl['body'])
+            except Exception:
+                logger.exception('Failed to enqueue phone change alert for user %s', request.user.pk)
 
-        return Response({'message': 'Email changed successfully.', 'email': request.user.email})
+        return Response({'message': 'Phone number changed successfully.', 'phone': request.user.phone})
 
 
 class AvatarUploadView(APIView):

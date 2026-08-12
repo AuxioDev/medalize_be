@@ -57,7 +57,7 @@ def custom_exception_handler(exc, context):
         detail = str(exc.detail).lower()
         if 'no active account' in detail or 'invalid' in detail or 'incorrect' in detail:
             return Response(
-                {'code': 'invalid_credentials', 'message': 'Invalid email or password.'},
+                {'code': 'invalid_credentials', 'message': 'Invalid phone number or password.'},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
         return Response(

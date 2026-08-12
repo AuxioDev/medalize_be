@@ -32,14 +32,14 @@ class HospitalInline(admin.StackedInline):
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    list_display = ['email', 'role', 'is_active', 'is_staff', 'created_at']
+    list_display = ['phone', 'role', 'is_active', 'is_staff', 'created_at']
     list_filter = ['role', 'is_active', 'is_staff']
-    search_fields = ['email', 'first_name', 'last_name']
+    search_fields = ['phone', 'first_name', 'last_name']
     ordering = ['-created_at']
     readonly_fields = ['id', 'created_at', 'updated_at']
 
     fieldsets = (
-        (None, {'fields': ('id', 'email', 'password')}),
+        (None, {'fields': ('id', 'phone', 'password')}),
         ('Personal info', {'fields': ('first_name', 'last_name', 'role')}),
         ('Permissions', {'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions')}),
         ('Timestamps', {'fields': ('created_at', 'updated_at', 'last_login')}),
@@ -47,7 +47,7 @@ class UserAdmin(BaseUserAdmin):
     add_fieldsets = (
         (None, {
             'classes': ('wide',),
-            'fields': ('email', 'role', 'first_name', 'last_name', 'password1', 'password2'),
+            'fields': ('phone', 'role', 'first_name', 'last_name', 'password1', 'password2'),
         }),
     )
 
@@ -67,7 +67,7 @@ class UserAdmin(BaseUserAdmin):
 class DoctorProfileAdmin(admin.ModelAdmin):
     list_display = ['user', 'specialization', 'is_verified', 'onboarding_complete', 'onboarding_step']
     list_filter = ['is_verified', 'onboarding_complete']
-    search_fields = ['user__email', 'specialization', 'license_number']
+    search_fields = ['user__phone', 'specialization', 'license_number']
     readonly_fields = ['user']
     actions = ['verify_doctors', 'unverify_doctors']
 
@@ -93,7 +93,7 @@ class DoctorProfileAdmin(admin.ModelAdmin):
 @admin.register(PatientProfile)
 class PatientProfileAdmin(admin.ModelAdmin):
     list_display = ['user', 'blood_type', 'date_of_birth']
-    search_fields = ['user__email']
+    search_fields = ['user__phone']
     readonly_fields = ['user']
 
 
@@ -101,7 +101,7 @@ class PatientProfileAdmin(admin.ModelAdmin):
 class SocialAccountAdmin(admin.ModelAdmin):
     list_display = ['user', 'provider', 'email', 'created_at']
     list_filter = ['provider']
-    search_fields = ['user__email', 'email', 'provider_uid']
+    search_fields = ['user__phone', 'email', 'provider_uid']
     readonly_fields = ['user', 'provider', 'provider_uid', 'email', 'created_at']
 
 
@@ -109,5 +109,5 @@ class SocialAccountAdmin(admin.ModelAdmin):
 class UserDeviceAdmin(admin.ModelAdmin):
     list_display = ['user', 'device_name', 'platform', 'last_seen_at', 'created_at']
     list_filter = ['platform']
-    search_fields = ['user__email', 'device_name', 'device_id']
+    search_fields = ['user__phone', 'device_name', 'device_id']
     readonly_fields = ['user', 'device_id', 'jti', 'created_at']
