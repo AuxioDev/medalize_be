@@ -74,7 +74,7 @@ class LinkRequestTests(HospitalDashboardTestBase):
         link = HospitalDoctorLink.objects.get(hospital=self.hospital, doctor=self.doctor)
 
         patient_token = _register_and_login(self.client, patient_payload())
-        patient = User.objects.get(email='patient@test.com')
+        patient = User.objects.get(phone='+994501234567')
         starts = timezone.now() + datetime.timedelta(days=5)
         appt = Appointment.objects.create(
             doctor=self.doctor, patient=patient, workplace=workplace,
@@ -124,7 +124,7 @@ class LinkRequestTests(HospitalDashboardTestBase):
         self.client.post(link_approve_url(link.id))
 
         patient_token = _register_and_login(self.client, patient_payload())
-        patient = User.objects.get(email='patient@test.com')
+        patient = User.objects.get(phone='+994501234567')
         starts = timezone.now() + datetime.timedelta(days=5)
         appt = Appointment.objects.create(
             doctor=self.doctor, patient=patient, workplace=workplace,
@@ -167,9 +167,9 @@ class LinkRequestTests(HospitalDashboardTestBase):
         link = HospitalDoctorLink.objects.get(hospital=self.hospital, doctor=self.doctor)
 
         other_token = _register_and_login(self.client, hospital_payload(
-            email='other_hospital@test.com', hospital_name='Other Hospital', hospital_city='ganja',
+            phone='+994991112233', hospital_name='Other Hospital', hospital_city='ganja',
         ))
-        other_user = User.objects.get(email='other_hospital@test.com')
+        other_user = User.objects.get(phone='+994991112233')
         other_hospital = Hospital.objects.get(owner=other_user)
         approve_hospital(other_hospital)
         activate_hospital_subscription(other_user)

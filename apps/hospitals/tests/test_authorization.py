@@ -90,9 +90,9 @@ class HoursEditingAuthorizationTests(HospitalDashboardTestBase):
         from apps.hospitals.models import Hospital
         from .base import activate_hospital_subscription, hospital_payload
         other_token = _register_and_login(self.client, hospital_payload(
-            email='other_hospital@test.com', hospital_name='Other Hospital', hospital_city='ganja',
+            phone='+994991112233', hospital_name='Other Hospital', hospital_city='ganja',
         ))
-        other_user = User.objects.get(email='other_hospital@test.com')
+        other_user = User.objects.get(phone='+994991112233')
         other_hospital = Hospital.objects.get(owner=other_user)
         approve_hospital(other_hospital)
         activate_hospital_subscription(other_user)
@@ -121,7 +121,7 @@ class AppointmentFeedAuthorizationTests(HospitalDashboardTestBase):
         self.client.post(link_approve_url(link.id))
 
         patient_token = _register_and_login(self.client, patient_payload())
-        patient = User.objects.get(email='patient@test.com')
+        patient = User.objects.get(phone='+994501234567')
         starts = timezone.now() + datetime.timedelta(days=5)
         appt = Appointment.objects.create(
             doctor=self.doctor, patient=patient, workplace=workplace,
@@ -152,7 +152,7 @@ class AppointmentFeedAuthorizationTests(HospitalDashboardTestBase):
         payload_str = str(res.data)
         self.assertNotIn('Chest pain', payload_str)
         self.assertNotIn('anxiety', payload_str)
-        self.assertNotIn('patient@test.com', payload_str)
+        self.assertNotIn('+994501234567', payload_str)
 
     def test_hospital_appointments_excludes_the_doctors_other_workplaces(self):
         _, hospital_appt = self._confirmed_workplace_and_appointment()
@@ -164,7 +164,7 @@ class AppointmentFeedAuthorizationTests(HospitalDashboardTestBase):
             doctor=self.doctor, name='Private Office', address='9 Side St',
             city='baku', region='baku', type='private',
         )
-        patient = User.objects.get(email='patient@test.com')
+        patient = User.objects.get(phone='+994501234567')
         starts = timezone.now() + datetime.timedelta(days=6)
         private_appt = Appointment.objects.create(
             doctor=self.doctor, patient=patient, workplace=private_wp,

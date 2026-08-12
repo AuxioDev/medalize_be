@@ -20,14 +20,14 @@ DOCTOR_APPOINTMENTS_URL = '/api/doctor/appointments/'
 
 
 def doctor_payload(**kwargs):
-    data = {'email': 'doctor@test.com', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
+    data = {'phone': '+994551234567', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
             'role': 'doctor', 'first_name': 'John', 'last_name': 'Smith', 'privacy_consent': True}
     data.update(kwargs)
     return data
 
 
 def patient_payload(**kwargs):
-    data = {'email': 'patient@test.com', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
+    data = {'phone': '+994501234567', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
             'role': 'patient', 'first_name': 'Jane', 'last_name': 'Doe', 'privacy_consent': True}
     data.update(kwargs)
     return data
@@ -38,14 +38,14 @@ def _register_and_login(client, payload):
     client.post(REGISTER_URL, payload, format='json')
     # Registration no longer leaves an account immediately loggable-in — see
     # RegisterSerializer.create()/CustomTokenObtainPairSerializer.validate()
-    # (B-H3, email verification gate). Every other app's tests go through
+    # (B-H3, phone verification gate). Every other app's tests go through
     # this one shared helper, so short-circuiting the verification step here
     # (rather than actually exercising the OTP flow, which
     # apps.users.tests.test_auth covers directly) keeps the rest of the
-    # suite testing its own domain instead of email verification.
-    User.objects.filter(email=payload['email']).update(is_email_verified=True)
+    # suite testing its own domain instead of phone verification.
+    User.objects.filter(phone=payload['phone']).update(is_phone_verified=True)
     cache.clear()
-    res = client.post(LOGIN_URL, {'email': payload['email'], 'password': payload['password']}, format='json')
+    res = client.post(LOGIN_URL, {'phone': payload['phone'], 'password': payload['password']}, format='json')
     cache.clear()
     return res.data['access']
 
@@ -55,12 +55,12 @@ class AppointmentTestBase(APITestCase):
 
     def setUp(self):
         self.doctor_token = _register_and_login(self.client, doctor_payload())
-        self.doctor = User.objects.get(email='doctor@test.com')
+        self.doctor = User.objects.get(phone='+994551234567')
         self.doctor.doctor_profile.is_verified = True
         self.doctor.doctor_profile.save(update_fields=['is_verified'])
 
         self.patient_token = _register_and_login(self.client, patient_payload())
-        self.patient = User.objects.get(email='patient@test.com')
+        self.patient = User.objects.get(phone='+994501234567')
 
         self.workplace = Workplace.objects.create(
             doctor=self.doctor, name='Test Clinic', address='123 Main St',
@@ -304,7 +304,7 @@ class DependentBookingTests(AppointmentTestBase):
         self.assertIsNone(res.data['dependent'])
 
     def test_booking_with_someone_elses_dependent_returns_400(self):
-        other_token = _register_and_login(self.client, patient_payload(email='dep-other@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112233'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.post(
             APPOINTMENTS_URL, self._booking_payload(dependent_id=str(self.dependent.id)), format='json',
@@ -360,7 +360,7 @@ class ConcurrencySafetyTests(AppointmentTestBase):
 class PatientAppointmentTests(AppointmentTestBase):
     def test_list_returns_only_own(self):
         other = User.objects.create_user(
-            email='p2@test.com', password='Pass1234', role='patient',
+            phone='+994501112233', password='Pass1234', role='patient',
             first_name='P', last_name='2',
         )
         self._make_appointment()
@@ -385,7 +385,7 @@ class PatientAppointmentTests(AppointmentTestBase):
 
     def test_cannot_view_other_patients_appointment(self):
         other = User.objects.create_user(
-            email='p2@test.com', password='Pass1234', role='patient',
+            phone='+994501112233', password='Pass1234', role='patient',
             first_name='P', last_name='2',
         )
         appt = self._make_appointment(patient=other)
@@ -627,7 +627,7 @@ class DoctorAppointmentTests(AppointmentTestBase):
 
     def test_doctor_cannot_touch_other_doctors_appointment(self):
         other = User.objects.create_user(
-            email='d2@test.com', password='Pass1234', role='doctor',
+            phone='+994551112233', password='Pass1234', role='doctor',
             first_name='D', last_name='2',
         )
         appt = self._make_appointment(doctor=other, status=Appointment.STATUS_PENDING)

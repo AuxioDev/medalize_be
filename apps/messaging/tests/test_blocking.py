@@ -84,8 +84,8 @@ class ThreadBlockTests(MessagingTestBase):
     def test_unblocked_thread_never_created_when_blocked_beforehand(self):
         from django.contrib.auth import get_user_model
         User = get_user_model()
-        other_token = _register_and_login(self.client, patient_payload(email='fresh-pat@test.com'))
-        other_patient = User.objects.get(email='fresh-pat@test.com')
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112301'))
+        other_patient = User.objects.get(phone='+994501112301')
         self._make_appointment(patient=other_patient, starts_at=self._future_dt(17))
 
         # Doctor blocks this patient before any thread exists between them.
@@ -112,7 +112,7 @@ class ThreadBlockTests(MessagingTestBase):
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_non_participant_cannot_block(self):
-        outsider_token = _register_and_login(self.client, patient_payload(email='outsider-block@test.com'))
+        outsider_token = _register_and_login(self.client, patient_payload(phone='+994501112302'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {outsider_token}')
         res = self.client.post(_block_url(self.thread_id), {}, format='json')
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)

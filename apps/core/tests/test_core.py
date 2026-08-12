@@ -84,7 +84,7 @@ class ReverseGeocodeHelperTests(SimpleTestCase):
 class ReverseGeocodeTests(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            email='doc@test.com', password='Pass1234', role='doctor',
+            phone='+994551234567', password='Pass1234', role='doctor',
         )
 
     def test_requires_auth(self):

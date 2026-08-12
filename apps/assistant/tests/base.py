@@ -32,11 +32,11 @@ class AssistantTestCase(APITestCase):
     def setUp(self):
         cache.clear()
         self.patient = User.objects.create_user(
-            email='patient@test.com', password='Pass1234', role='patient',
+            phone='+994501234567', password='Pass1234', role='patient',
             first_name='Jane', last_name='Doe',
         )
         self.other_patient = User.objects.create_user(
-            email='other@test.com', password='Pass1234', role='patient',
+            phone='+994501112233', password='Pass1234', role='patient',
             first_name='Olga', last_name='Ivanova',
         )
         self.client.force_authenticate(self.patient)

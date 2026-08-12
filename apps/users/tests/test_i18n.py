@@ -1,5 +1,6 @@
 import datetime
 import string
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -105,7 +106,7 @@ class UserLanguageFieldTests(APITestCase):
     def setUp(self):
         cache.clear()
         self.user = User.objects.create_user(
-            email='patient@test.com', password='Pass1234', role='patient',
+            phone='+994501234567', password='Pass1234', role='patient',
             first_name='Jane', last_name='Doe',
         )
         self.client.force_authenticate(self.user)
@@ -134,7 +135,7 @@ class LocalizedSpecializationDisplayTests(APITestCase):
     def setUp(self):
         cache.clear()
         self.doctor = User.objects.create_user(
-            email='doctor@test.com', password='Pass1234', role='doctor',
+            phone='+994551234567', password='Pass1234', role='doctor',
             first_name='John', last_name='Smith', language='tr',
         )
         profile = self.doctor.doctor_profile
@@ -143,7 +144,7 @@ class LocalizedSpecializationDisplayTests(APITestCase):
         profile.save(update_fields=['specialization', 'is_verified'])
 
         self.patient = User.objects.create_user(
-            email='patient@test.com', password='Pass1234', role='patient',
+            phone='+994501234567', password='Pass1234', role='patient',
             first_name='Jane', last_name='Doe', language='ru',
         )
 
@@ -202,7 +203,7 @@ class PatientProfileLocationTests(APITestCase):
     def setUp(self):
         cache.clear()
         self.patient = User.objects.create_user(
-            email='patient@test.com', password='Pass1234', role='patient',
+            phone='+994501234567', password='Pass1234', role='patient',
             first_name='Jane', last_name='Doe', language='ru',
         )
         self.client.force_authenticate(self.patient)
@@ -230,11 +231,11 @@ class LocalizedNotificationTests(APITestCase):
     def setUp(self):
         cache.clear()
         self.doctor = User.objects.create_user(
-            email='doctor@test.com', password='Pass1234', role='doctor',
+            phone='+994551234567', password='Pass1234', role='doctor',
             first_name='John', last_name='Smith', language='en',
         )
         self.patient = User.objects.create_user(
-            email='patient@test.com', password='Pass1234', role='patient',
+            phone='+994501234567', password='Pass1234', role='patient',
             first_name='Jane', last_name='Doe', language='ru',
         )
         self.workplace = Workplace.objects.create(
@@ -253,8 +254,7 @@ class LocalizedNotificationTests(APITestCase):
         self.assertEqual(notif.title, 'Приём подтверждён')
         self.assertIn('John Smith', notif.message)
         self.assertNotIn('Dr. John Smith', notif.message)  # ru text has no 'Dr.' prefix
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].subject, 'Приём подтверждён — DocLine')
+        self.assertEqual(len(mail.outbox), 0)  # _send_email no-ops (User.email removed, Task #18)
         # Numeric date format, no English month name.
         date_str = self.appointment.starts_at.strftime('%d.%m.%Y %H:%M')
         self.assertIn(date_str, notif.message)
@@ -277,11 +277,13 @@ class LocalizedNotificationTests(APITestCase):
             notif.message,
             f'Your appointment with Dr. John Smith on {date_str} has been confirmed.',
         )
-        self.assertEqual(mail.outbox[0].subject, 'Appointment Confirmed — DocLine')
+        self.assertEqual(len(mail.outbox), 0)  # _send_email no-ops (User.email removed, Task #18)
 
-    def test_password_reset_email_in_users_language(self):
-        res = self.client.post(PASSWORD_RESET_URL, {'email': 'patient@test.com'}, format='json')
+    def test_password_reset_sms_in_users_language(self):
+        with patch('apps.users.views.send_transactional_sms.delay') as mock_send:
+            res = self.client.post(PASSWORD_RESET_URL, {'phone': '+994501234567'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].subject, 'Код сброса пароля — DocLine')
-        self.assertIn('Ваш код для сброса пароля', mail.outbox[0].body)
+        mock_send.assert_called_once()
+        sent_phone, sent_body = mock_send.call_args[0]
+        self.assertEqual(sent_phone, '+994501234567')
+        self.assertIn('Код сброса пароля Medoro', sent_body)

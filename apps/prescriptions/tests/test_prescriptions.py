@@ -116,13 +116,13 @@ class IssuePrescriptionTests(PrescriptionTestBase):
         from django.contrib.auth import get_user_model
         other_doctor_token = _register_and_login(
             self.client, {
-                'email': 'other-doc@test.com', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
+                'phone': '+994551112701', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
                 'role': 'doctor', 'first_name': 'Other', 'last_name': 'Doc', 'privacy_consent': True,
             },
         )
         # Must be verified too, or IsDoctorVerified (403) would mask the 404
         # ownership check this test is actually exercising.
-        other_doctor = get_user_model().objects.get(email='other-doc@test.com')
+        other_doctor = get_user_model().objects.get(phone='+994551112701')
         other_doctor.doctor_profile.is_verified = True
         other_doctor.doctor_profile.save(update_fields=['is_verified'])
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_doctor_token}')
@@ -213,7 +213,7 @@ class GetPrescriptionTests(PrescriptionTestBase):
 
     def test_unrelated_user_gets_404_not_403(self):
         self._issue()
-        other_token = _register_and_login(self.client, patient_payload(email='unrelated@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112702'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.get(_prescription_url(self.completed_appointment.id))
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
@@ -224,7 +224,7 @@ class GetPrescriptionTests(PrescriptionTestBase):
         res = self.client.get(_detail_url(prescription_id))
         self.assertEqual(res.status_code, status.HTTP_200_OK)
 
-        other_token = _register_and_login(self.client, patient_payload(email='unrelated2@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112703'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.get(_detail_url(prescription_id))
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
@@ -235,7 +235,7 @@ class GetPrescriptionTests(PrescriptionTestBase):
             status=Appointment.STATUS_COMPLETED, starts_at=self._future_dt(14),
             ends_at=self._future_dt(14, 30),
         )
-        other_patient_token = _register_and_login(self.client, patient_payload(email='list-other@test.com'))
+        other_patient_token = _register_and_login(self.client, patient_payload(phone='+994501112704'))
 
         self.as_doctor()
         # Issue a second prescription tied to the *original* patient for a
@@ -294,7 +294,7 @@ class PrescriptionAccessLogTests(PrescriptionTestBase):
         from apps.core.models import RecordAccessLog
 
         self._issue()
-        other_token = _register_and_login(self.client, patient_payload(email='no-rx-access@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112705'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
 
         res = self.client.get(_prescription_url(self.completed_appointment.id))
@@ -353,7 +353,7 @@ class ApplyPrescriptionTests(PrescriptionTestBase):
 
     def test_apply_requires_owner_patient(self):
         prescription_id = self._issue()
-        other_token = _register_and_login(self.client, patient_payload(email='apply-other@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112706'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.post(_apply_url(prescription_id))
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)

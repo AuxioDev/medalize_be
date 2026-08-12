@@ -18,10 +18,10 @@ from .base import AssistantTestCase, messages_url
 User = get_user_model()
 
 
-def create_verified_doctor(email, first_name, last_name, specialization='cardiology',
+def create_verified_doctor(phone, first_name, last_name, specialization='cardiology',
                            city='baku', verified=True):
     doctor = User.objects.create_user(
-        email=email, password='Pass1234', role='doctor',
+        phone=phone, password='Pass1234', role='doctor',
         first_name=first_name, last_name=last_name,
     )
     profile = doctor.doctor_profile
@@ -219,7 +219,7 @@ class TemplateMatchingTests(AssistantTestCase):
 
     def test_template_with_specialization_triggers_doctor_search(self):
         cardiologist = create_verified_doctor(
-            'cardio2@test.com', 'Aysel', 'Aliyeva', specialization='cardiology'
+            '+994551000001', 'Aysel', 'Aliyeva', specialization='cardiology'
         )
         ResponseTemplate.objects.create(
             triggers={'en': ['irregular heartbeat']},
@@ -273,21 +273,21 @@ class SearchDoctorsQueryTests(AssistantTestCase):
     def setUp(self):
         super().setUp()
         self.cardio_high = create_verified_doctor(
-            'high@test.com', 'Zara', 'High', specialization='cardiology'
+            '+994551000002', 'Zara', 'High', specialization='cardiology'
         )
         add_review(self.cardio_high, self.patient, 5, slot_index=0)
         self.cardio_low = create_verified_doctor(
-            'low@test.com', 'Bob', 'Low', specialization='cardiology'
+            '+994551000003', 'Bob', 'Low', specialization='cardiology'
         )
         add_review(self.cardio_low, self.patient, 3, slot_index=1)
         self.cardio_ganja = create_verified_doctor(
-            'ganja@test.com', 'Gunel', 'Ganja', specialization='cardiology', city='ganja'
+            '+994551000004', 'Gunel', 'Ganja', specialization='cardiology', city='ganja'
         )
         self.unverified = create_verified_doctor(
-            'unverified@test.com', 'Uma', 'Hidden', specialization='cardiology', verified=False
+            '+994551000005', 'Uma', 'Hidden', specialization='cardiology', verified=False
         )
         self.dermatologist = create_verified_doctor(
-            'derm@test.com', 'Dana', 'Skin', specialization='dermatology'
+            '+994551000006', 'Dana', 'Skin', specialization='dermatology'
         )
 
     def test_filters_by_specialization_and_verified_only(self):
@@ -326,7 +326,7 @@ class SearchDoctorsQueryTests(AssistantTestCase):
     def test_capped_at_five(self):
         for i in range(6):
             create_verified_doctor(
-                f'extra{i}@test.com', f'Extra{i}', 'Doc', specialization='neurology'
+                f'+99455{2000000 + i}', f'Extra{i}', 'Doc', specialization='neurology'
             )
         self.assertEqual(len(search_doctors('neurology')), 5)
 

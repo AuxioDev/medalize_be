@@ -27,7 +27,7 @@ def _pdf_file(name='diploma.pdf'):
 
 def doctor_payload(**kwargs):
     data = {
-        'email': 'doctor@test.com',
+        'phone': '+994551234567',
         'password': 'Pass1234',
         'password_confirm': 'Pass1234',
         'role': 'doctor',
@@ -41,7 +41,7 @@ def doctor_payload(**kwargs):
 
 def patient_payload(**kwargs):
     data = {
-        'email': 'patient@test.com',
+        'phone': '+994501234567',
         'password': 'Pass1234',
         'password_confirm': 'Pass1234',
         'role': 'patient',
@@ -68,12 +68,12 @@ class DoctorAuthTestCase(APITestCase):
     def setUp(self):
         cache.clear()
         self.client.post(REGISTER_URL, doctor_payload(), format='json')
-        User.objects.filter(email='doctor@test.com').update(is_email_verified=True)
+        User.objects.filter(phone='+994551234567').update(is_phone_verified=True)
         cache.clear()
-        res = self.client.post(LOGIN_URL, {'email': 'doctor@test.com', 'password': 'Pass1234'}, format='json')
+        res = self.client.post(LOGIN_URL, {'phone': '+994551234567', 'password': 'Pass1234'}, format='json')
         cache.clear()
         self.doctor_token = res.data['access']
-        self.doctor = User.objects.get(email='doctor@test.com')
+        self.doctor = User.objects.get(phone='+994551234567')
         self.doctor.doctor_profile.is_verified = True
         self.doctor.doctor_profile.save(update_fields=['is_verified'])
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {self.doctor_token}')
@@ -96,9 +96,9 @@ class WorkplaceTests(DoctorAuthTestCase):
     def test_list_only_returns_own_workplaces(self):
         cache.clear()
         self.client.credentials()
-        self.client.post(REGISTER_URL, doctor_payload(email='other@test.com'), format='json')
+        self.client.post(REGISTER_URL, doctor_payload(phone='+994551112233'), format='json')
         cache.clear()
-        other = User.objects.get(email='other@test.com')
+        other = User.objects.get(phone='+994551112233')
         Workplace.objects.create(doctor=other, **workplace_payload(name='Other Clinic'))
         Workplace.objects.create(doctor=self.doctor, **workplace_payload(name='Mine'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {self.doctor_token}')
@@ -217,9 +217,9 @@ class WorkplaceTests(DoctorAuthTestCase):
     def test_patient_cannot_list_workplaces(self):
         cache.clear()
         self.client.post(REGISTER_URL, patient_payload(), format='json')
-        User.objects.filter(email='patient@test.com').update(is_email_verified=True)
+        User.objects.filter(phone='+994501234567').update(is_phone_verified=True)
         cache.clear()
-        res = self.client.post(LOGIN_URL, {'email': 'patient@test.com', 'password': 'Pass1234'}, format='json')
+        res = self.client.post(LOGIN_URL, {'phone': '+994501234567', 'password': 'Pass1234'}, format='json')
         cache.clear()
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {res.data["access"]}')
         res = self.client.get(WORKPLACES_URL)
@@ -291,9 +291,9 @@ class WorkplaceTests(DoctorAuthTestCase):
     def test_doctor_cannot_patch_other_doctors_workplace(self):
         cache.clear()
         self.client.credentials()
-        self.client.post(REGISTER_URL, doctor_payload(email='other@test.com'), format='json')
+        self.client.post(REGISTER_URL, doctor_payload(phone='+994551112233'), format='json')
         cache.clear()
-        other = User.objects.get(email='other@test.com')
+        other = User.objects.get(phone='+994551112233')
         wp = Workplace.objects.create(doctor=other, **workplace_payload())
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {self.doctor_token}')
         res = self.client.patch(f'{WORKPLACES_URL}{wp.pk}/', {'name': 'Hacked'}, format='json')
@@ -421,9 +421,9 @@ class BlockedPeriodTests(DoctorAuthTestCase):
     def test_create_blocked_period_with_other_doctors_workplace_returns_400(self):
         cache.clear()
         self.client.credentials()
-        self.client.post(REGISTER_URL, doctor_payload(email='other@test.com'), format='json')
+        self.client.post(REGISTER_URL, doctor_payload(phone='+994551112233'), format='json')
         cache.clear()
-        other = User.objects.get(email='other@test.com')
+        other = User.objects.get(phone='+994551112233')
         other_wp = Workplace.objects.create(doctor=other, **workplace_payload())
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {self.doctor_token}')
         res = self.client.post(
@@ -500,9 +500,9 @@ class BlockedPeriodTests(DoctorAuthTestCase):
     def test_doctor_cannot_patch_other_doctors_period(self):
         cache.clear()
         self.client.credentials()
-        self.client.post(REGISTER_URL, doctor_payload(email='other@test.com'), format='json')
+        self.client.post(REGISTER_URL, doctor_payload(phone='+994551112233'), format='json')
         cache.clear()
-        other = User.objects.get(email='other@test.com')
+        other = User.objects.get(phone='+994551112233')
         period = BlockedPeriod.objects.create(
             doctor=other,
             starts_at='2026-07-01T09:00:00Z',
@@ -587,7 +587,7 @@ class VerificationResetOnCredentialChangeTests(DoctorAuthTestCase):
         license-number typo would surprise-cancel and refund every patient's
         upcoming booking."""
         patient = User.objects.create_user(
-            email='cancel-patient@test.com', password='Pass1234', role='patient',
+            phone='+994501001001', password='Pass1234', role='patient',
             first_name='Pat', last_name='Ient',
         )
         workplace = Workplace.objects.create(
@@ -613,7 +613,7 @@ class VerificationResetOnCredentialChangeTests(DoctorAuthTestCase):
         pending/confirmed appointments, unlike the credential-edit path
         tested above."""
         patient = User.objects.create_user(
-            email='admin-unverify-patient@test.com', password='Pass1234', role='patient',
+            phone='+994501001002', password='Pass1234', role='patient',
             first_name='Pat', last_name='Ient',
         )
         workplace = Workplace.objects.create(

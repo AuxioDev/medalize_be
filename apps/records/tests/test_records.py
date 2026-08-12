@@ -51,7 +51,7 @@ class MedicalRecordTestBase(APITestCase):
         self.patient_token = _register_and_login(self.client, patient_payload())
         self.doctor_token = _register_and_login(
             self.client, {
-                'email': 'doctor@test.com', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
+                'phone': '+994551234567', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
                 'role': 'doctor', 'first_name': 'John', 'last_name': 'Smith', 'privacy_consent': True,
             },
         )
@@ -145,7 +145,7 @@ class DependentRecordTests(MedicalRecordTestBase):
 
     def _patient(self):
         from django.contrib.auth import get_user_model
-        return get_user_model().objects.get(email='patient@test.com')
+        return get_user_model().objects.get(phone='+994501234567')
 
     def setUp(self):
         super().setUp()
@@ -167,7 +167,7 @@ class DependentRecordTests(MedicalRecordTestBase):
         self.assertIsNone(res.data['dependent'])
 
     def test_upload_with_someone_elses_dependent_returns_400(self):
-        other_token = _register_and_login(self.client, patient_payload(email='dep-other@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112601'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self._upload(_pdf_file(), dependent_id=str(self.dependent.id))
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
@@ -190,7 +190,7 @@ class DependentRecordTests(MedicalRecordTestBase):
 class RecordListDetailTests(MedicalRecordTestBase):
     def test_list_returns_only_own_records(self):
         self._upload(_pdf_file())
-        other_token = _register_and_login(self.client, patient_payload(email='other@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112602'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         self._upload(_png_file())
 
@@ -230,7 +230,7 @@ class RecordListDetailTests(MedicalRecordTestBase):
 
     def test_get_other_patients_record_returns_404(self):
         create_res = self._upload(_pdf_file())
-        other_token = _register_and_login(self.client, patient_payload(email='other2@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112603'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.get(_detail_url(create_res.data['id']))
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
@@ -243,7 +243,7 @@ class RecordListDetailTests(MedicalRecordTestBase):
 
     def test_delete_other_patients_record_returns_404(self):
         create_res = self._upload(_pdf_file())
-        other_token = _register_and_login(self.client, patient_payload(email='other3@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112604'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.delete(_detail_url(create_res.data['id']))
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
@@ -265,7 +265,7 @@ class RecordAccessLogTests(MedicalRecordTestBase):
         self.client.get(_detail_url(record_id))
 
         log = RecordAccessLog.objects.get()
-        self.assertEqual(log.accessed_by, get_user_model().objects.get(email='patient@test.com'))
+        self.assertEqual(log.accessed_by, get_user_model().objects.get(phone='+994501234567'))
         self.assertEqual(log.content_type, ContentType.objects.get_for_model(MedicalRecord))
         self.assertEqual(str(log.object_id), record_id)
         self.assertEqual(log.action, RecordAccessLog.ACTION_VIEW)
@@ -274,7 +274,7 @@ class RecordAccessLogTests(MedicalRecordTestBase):
         from apps.core.models import RecordAccessLog
 
         create_res = self._upload(_pdf_file())
-        other_token = _register_and_login(self.client, patient_payload(email='no-access@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112605'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
 
         res = self.client.get(_detail_url(create_res.data['id']))

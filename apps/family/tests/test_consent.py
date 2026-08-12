@@ -67,7 +67,7 @@ class ConsentTestBase(APITestCase):
 
     def _patient(self):
         from django.contrib.auth import get_user_model
-        return get_user_model().objects.get(email='patient@test.com')
+        return get_user_model().objects.get(phone='+994501234567')
 
 
 class DateOfBirthRequiredTests(ConsentTestBase):

@@ -63,7 +63,7 @@ class MedicationListDetailTests(MedicationTestBase):
 
     def _patient(self):
         from django.contrib.auth import get_user_model
-        return get_user_model().objects.get(email='patient@test.com')
+        return get_user_model().objects.get(phone='+994501234567')
 
     def test_list_orders_active_first(self):
         res = self.client.get(MEDICATIONS_URL)
@@ -78,7 +78,7 @@ class MedicationListDetailTests(MedicationTestBase):
         self.assertEqual(res.data['name'], 'Active Med')
 
     def test_other_patients_medication_returns_404(self):
-        other_token = _register_and_login(self.client, patient_payload(email='other@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112201'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.get(_detail_url(self.active.id))
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
@@ -138,7 +138,7 @@ class MedicationListDetailTests(MedicationTestBase):
         self.assertIsNone(self.active.dependent_id)
 
     def test_patch_other_patients_medication_returns_404(self):
-        other_token = _register_and_login(self.client, patient_payload(email='other-patch@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112202'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.patch(
             _detail_url(self.active.id), {'schedules': []}, format='json',
@@ -153,7 +153,7 @@ class MedicationListDetailTests(MedicationTestBase):
         self.assertTrue(Medication.objects.filter(pk=self.active.pk).exists())
 
     def test_delete_other_patients_medication_returns_404(self):
-        other_token = _register_and_login(self.client, patient_payload(email='other2@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112203'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.delete(_detail_url(self.active.id))
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
@@ -163,7 +163,7 @@ class DoseLogTests(MedicationTestBase):
     def setUp(self):
         super().setUp()
         from django.contrib.auth import get_user_model
-        self.patient = get_user_model().objects.get(email='patient@test.com')
+        self.patient = get_user_model().objects.get(phone='+994501234567')
         self.medication = Medication.objects.create(patient=self.patient, name='Metformin')
         self.schedule = MedicationSchedule.objects.create(
             medication=self.medication, times=['08:00'], days_of_week=[],
@@ -193,7 +193,7 @@ class DoseLogTests(MedicationTestBase):
         self.assertEqual(log.status, 'skipped')
 
     def test_dose_log_for_other_patients_schedule_returns_404(self):
-        other_token = _register_and_login(self.client, patient_payload(email='dose-other@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112204'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.post(DOSE_LOGS_URL, self._log_payload(), format='json')
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)

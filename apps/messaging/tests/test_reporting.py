@@ -72,7 +72,7 @@ class ThreadReportTests(MessagingTestBase):
         self.assertEqual(report.reporter, self.patient)  # the actual requester, not the spoofed value
 
     def test_non_participant_cannot_report_thread(self):
-        outsider_token = _register_and_login(self.client, patient_payload(email='outsider-report@test.com'))
+        outsider_token = _register_and_login(self.client, patient_payload(phone='+994501112401'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {outsider_token}')
         res = self.client.post(_thread_report_url(self.thread_id), {'reason': 'spam'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
@@ -115,7 +115,7 @@ class MessageReportTests(MessagingTestBase):
         self.assertEqual(report.reporter, self.doctor)
 
     def test_non_participant_cannot_report_message(self):
-        outsider_token = _register_and_login(self.client, patient_payload(email='outsider-msg@test.com'))
+        outsider_token = _register_and_login(self.client, patient_payload(phone='+994501112402'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {outsider_token}')
         res = self.client.post(_message_report_url(self.message_id), {'reason': 'spam'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)

@@ -84,8 +84,8 @@ class WrongRolePlanTests(HospitalTestBase):
         # Reuse a verified doctor via the shared fixture pattern rather than
         # standing up a second TestCase — just register+verify inline here.
         from apps.appointments.tests.test_appointments import _register_and_login, doctor_payload
-        token = _register_and_login(self.client, doctor_payload(email='plaindoc@test.com'))
-        doc = User.objects.get(email='plaindoc@test.com')
+        token = _register_and_login(self.client, doctor_payload(phone='+994551000401'))
+        doc = User.objects.get(phone='+994551000401')
         doc.doctor_profile.is_verified = True
         doc.doctor_profile.save(update_fields=['is_verified'])
 
@@ -138,7 +138,7 @@ class DoctorCapTests(HospitalDashboardTestBase):
     def _confirmed_filler_doctors(self, count):
         for i in range(count):
             doc = User.objects.create_user(
-                email=f'capdoctor{i}@test.com', password='Pass1234', role=User.ROLE_DOCTOR,
+                phone=f'+994551{100000 + i}', password='Pass1234', role=User.ROLE_DOCTOR,
                 first_name='Doc', last_name=str(i),
             )
             HospitalDoctorLink.objects.create(

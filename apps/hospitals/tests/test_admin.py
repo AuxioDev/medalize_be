@@ -17,11 +17,11 @@ class MergeTests(TestCase):
             name='Duplicate Hospital', city='baku', status=Hospital.STATUS_PENDING_REVIEW,
         )
         self.doctor1 = User.objects.create_user(
-            email='d1@test.com', password='Pass1234', role=User.ROLE_DOCTOR,
+            phone='+994551000101', password='Pass1234', role=User.ROLE_DOCTOR,
             first_name='Doc', last_name='One',
         )
         self.doctor2 = User.objects.create_user(
-            email='d2@test.com', password='Pass1234', role=User.ROLE_DOCTOR,
+            phone='+994551000102', password='Pass1234', role=User.ROLE_DOCTOR,
             first_name='Doc', last_name='Two',
         )
 
@@ -97,7 +97,7 @@ class MergeTests(TestCase):
 class ApproveClaimNotificationTests(TestCase):
     def test_approve_claim_fires_hospital_approved_notification(self):
         owner = User.objects.create_user(
-            email='owner@test.com', password='Pass1234', role=User.ROLE_HOSPITAL,
+            phone='+994991000101', password='Pass1234', role=User.ROLE_HOSPITAL,
             first_name='Own', last_name='Er',
         )
         hospital = Hospital.objects.create(
@@ -121,7 +121,7 @@ class ApproveClaimNotificationTests(TestCase):
 
     def test_reject_claim_fires_hospital_rejected_notification(self):
         owner = User.objects.create_user(
-            email='owner2@test.com', password='Pass1234', role=User.ROLE_HOSPITAL,
+            phone='+994991000102', password='Pass1234', role=User.ROLE_HOSPITAL,
             first_name='Own', last_name='Er',
         )
         hospital = Hospital.objects.create(
@@ -137,7 +137,7 @@ class ApproveClaimNotificationTests(TestCase):
 
     def test_unrelated_field_change_does_not_fire_a_notification(self):
         owner = User.objects.create_user(
-            email='owner3@test.com', password='Pass1234', role=User.ROLE_HOSPITAL,
+            phone='+994991000103', password='Pass1234', role=User.ROLE_HOSPITAL,
             first_name='Own', last_name='Er',
         )
         hospital = Hospital.objects.create(
@@ -155,7 +155,7 @@ class ApproveClaimNotificationTests(TestCase):
 class OwnerDeletionTests(TestCase):
     def test_deleting_owner_resets_claim_status_and_keeps_the_registry_entry(self):
         owner = User.objects.create_user(
-            email='doomed@test.com', password='Pass1234', role=User.ROLE_HOSPITAL,
+            phone='+994991000104', password='Pass1234', role=User.ROLE_HOSPITAL,
             first_name='Doomed', last_name='Owner',
         )
         hospital = Hospital.objects.create(

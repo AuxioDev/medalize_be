@@ -1,7 +1,7 @@
+import re
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.core import mail
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase
@@ -14,11 +14,20 @@ from apps.users.social import SocialTokenError
 User = get_user_model()
 
 SOCIAL_URL = '/api/auth/social/{provider}/'
+SOCIAL_COMPLETE_URL = '/api/auth/social/complete/'
+PHONE_VERIFY_CONFIRM_URL = '/api/auth/phone/verify/confirm/'
 DEVICES_URL = '/api/auth/devices/'
 REVOKE_ALL_URL = '/api/auth/devices/revoke-all/'
 LOGIN_URL = '/api/auth/login/'
 REFRESH_URL = '/api/auth/token/refresh/'
 REGISTER_URL = '/api/auth/register/'
+
+PATIENT_PHONE = '+994501234567'
+OTHER_PHONE = '+994551234567'
+
+
+def _extract_code(sms_body):
+    return re.search(r'\b(\d{6})\b', sms_body).group(1)
 
 
 def google_claims(**kwargs):
@@ -46,63 +55,81 @@ class SocialAuthTestCase(APITestCase):
 
 class SocialLoginTests(SocialAuthTestCase):
     @patch('apps.users.views.verify_id_token', return_value=google_claims())
-    def test_new_user_created_with_tokens_and_social_account(self, mock_verify):
+    def test_new_social_login_returns_pending_token_not_tokens(self, mock_verify):
+        # No matching SocialAccount — phone is the unique identifier now, so
+        # a brand new social sign-up can't create a User row in one round
+        # trip (see SocialCompleteView). No account/session is created here.
         res = self.social_login()
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertIn('access', res.data)
-        self.assertIn('refresh', res.data)
-        self.assertEqual(res.data['role'], 'patient')
-
-        user = User.objects.get(email='social@test.com')
-        self.assertFalse(user.has_usable_password())
-        self.assertEqual(user.first_name, 'Sol')
-        account = SocialAccount.objects.get(provider='google', provider_uid='google-uid-123')
-        self.assertEqual(account.user, user)
+        self.assertEqual(res.data['code'], 'phone_required')
+        self.assertIn('pending_social_token', res.data)
+        self.assertNotIn('access', res.data)
+        self.assertFalse(User.objects.exists())
         mock_verify.assert_called_once_with('google', 'fake-token')
 
     @patch('apps.users.views.verify_id_token', return_value=google_claims())
-    def test_repeat_login_reuses_same_user(self, mock_verify):
-        res1 = self.social_login()
+    def test_social_complete_then_verify_creates_user_with_tokens(self, mock_verify):
+        res = self.social_login()
+        token = res.data['pending_social_token']
+
+        with patch('apps.users.views.send_transactional_sms.delay') as mock_send:
+            complete_res = self.client.post(SOCIAL_COMPLETE_URL, {
+                'pending_social_token': token, 'phone': PATIENT_PHONE,
+            }, format='json')
+        self.assertEqual(complete_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(complete_res.data['phone'], PATIENT_PHONE)
+        self.assertNotIn('access', complete_res.data)
+
+        user = User.objects.get(phone=PATIENT_PHONE)
+        self.assertFalse(user.has_usable_password())
+        self.assertEqual(user.first_name, 'Sol')
+        self.assertFalse(user.is_phone_verified)
+        account = SocialAccount.objects.get(provider='google', provider_uid='google-uid-123')
+        self.assertEqual(account.user, user)
+        self.assertEqual(account.email, 'social@test.com')
+
+        code = _extract_code(mock_send.call_args[0][1])
+        cache.clear()
+        verify_res = self.client.post(PHONE_VERIFY_CONFIRM_URL, {
+            'phone': PATIENT_PHONE, 'code': code,
+        }, format='json')
+        self.assertEqual(verify_res.status_code, status.HTTP_200_OK)
+        self.assertIn('access', verify_res.data)
+        user.refresh_from_db()
+        self.assertTrue(user.is_phone_verified)
+
+    @patch('apps.users.views.verify_id_token', return_value=google_claims())
+    def test_expired_or_tampered_pending_token_is_rejected(self, mock_verify):
+        res = self.client.post(SOCIAL_COMPLETE_URL, {
+            'pending_social_token': 'not-a-real-token', 'phone': PATIENT_PHONE,
+        }, format='json')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(res.data['code'], 'invalid_token')
+
+    @patch('apps.users.views.verify_id_token', return_value=google_claims())
+    def test_repeat_login_after_completion_reuses_same_user(self, mock_verify):
+        res = self.social_login()
+        token = res.data['pending_social_token']
+        with patch('apps.users.views.send_transactional_sms.delay'):
+            self.client.post(SOCIAL_COMPLETE_URL, {
+                'pending_social_token': token, 'phone': PATIENT_PHONE,
+            }, format='json')
+        user_id = str(User.objects.get(phone=PATIENT_PHONE).id)
+
         cache.clear()
         res2 = self.social_login()
         self.assertEqual(res2.status_code, status.HTTP_200_OK)
-        self.assertEqual(res1.data['user_id'], res2.data['user_id'])
-        self.assertEqual(User.objects.filter(email='social@test.com').count(), 1)
+        self.assertEqual(res2.data['user_id'], user_id)
+        self.assertEqual(User.objects.filter(phone=PATIENT_PHONE).count(), 1)
         self.assertEqual(SocialAccount.objects.count(), 1)
 
-    @patch('apps.users.views.verify_id_token', return_value=google_claims())
-    def test_existing_verified_email_account_is_auto_linked(self, mock_verify):
-        existing = User.objects.create_user(
-            email='social@test.com', password='Pass1234', role='patient',
-            first_name='Old', last_name='Name',
-        )
+    @patch('apps.users.views.verify_id_token', return_value=google_claims(email=''))
+    def test_missing_email_from_provider_still_allows_phone_signup(self, mock_verify):
+        # Email is never required to create a phone+OTP account — a provider
+        # that shares no email still falls straight to the phone_required step.
         res = self.social_login()
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(res.data['user_id'], str(existing.id))
-        account = SocialAccount.objects.get(provider='google', provider_uid='google-uid-123')
-        self.assertEqual(account.user, existing)
-        # Linking must not clobber the existing profile
-        existing.refresh_from_db()
-        self.assertEqual(existing.first_name, 'Old')
-        self.assertTrue(existing.has_usable_password())
-
-    @patch('apps.users.views.verify_id_token',
-           return_value=google_claims(email_verified=False))
-    def test_existing_account_with_unverified_provider_email_is_rejected(self, mock_verify):
-        User.objects.create_user(
-            email='social@test.com', password='Pass1234', role='patient',
-            first_name='Old', last_name='Name',
-        )
-        res = self.social_login()
-        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(res.data['code'], 'social_email_unverified')
-        self.assertFalse(SocialAccount.objects.exists())
-
-    @patch('apps.users.views.verify_id_token', return_value=google_claims(email=''))
-    def test_missing_email_from_provider_is_rejected(self, mock_verify):
-        res = self.social_login()
-        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(res.data['code'], 'social_email_missing')
+        self.assertEqual(res.data['code'], 'phone_required')
 
     @patch('apps.users.views.verify_id_token',
            side_effect=SocialTokenError('Invalid or expired Google token.'))
@@ -117,20 +144,41 @@ class SocialLoginTests(SocialAuthTestCase):
 
     @patch('apps.users.views.verify_id_token', return_value=google_claims())
     def test_inactive_account_cannot_social_login(self, mock_verify):
-        User.objects.create_user(
-            email='social@test.com', password='Pass1234', role='patient',
+        # Needs an already-linked SocialAccount to reach the is_active
+        # check at all — a brand new social sign-up (no matching
+        # SocialAccount) always dead-ends into phone_required first.
+        user = User.objects.create_user(
+            phone=PATIENT_PHONE, password=None, role='patient',
             first_name='Old', last_name='Name', is_active=False,
+        )
+        SocialAccount.objects.create(
+            user=user, provider='google', provider_uid='google-uid-123', email='social@test.com',
         )
         res = self.social_login()
         self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertEqual(res.data['code'], 'invalid_credentials')
 
     @patch('apps.users.views.verify_id_token', return_value=google_claims())
-    def test_social_login_creates_user_device(self, mock_verify):
+    def test_social_login_creates_user_device_on_verify_confirm(self, mock_verify):
+        # Device registration happens where a session is actually issued —
+        # phone/verify/confirm/, not social/complete/ (which, like
+        # RegisterView, returns 201 with no tokens). See _upsert_device.
         res = self.social_login()
-        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        token = res.data['pending_social_token']
+        with patch('apps.users.views.send_transactional_sms.delay') as mock_send:
+            self.client.post(SOCIAL_COMPLETE_URL, {
+                'pending_social_token': token, 'phone': PATIENT_PHONE,
+            }, format='json')
+        code = _extract_code(mock_send.call_args[0][1])
+
+        cache.clear()
+        verify_res = self.client.post(PHONE_VERIFY_CONFIRM_URL, {
+            'phone': PATIENT_PHONE, 'code': code,
+            'device_id': 'device-abc', 'device_name': 'Pixel 9', 'platform': 'android',
+        }, format='json')
+        self.assertEqual(verify_res.status_code, status.HTTP_200_OK)
         device = UserDevice.objects.get(device_id='device-abc')
-        self.assertEqual(device.user.email, 'social@test.com')
+        self.assertEqual(device.user.phone, PATIENT_PHONE)
         self.assertEqual(device.platform, 'android')
         self.assertTrue(device.jti)
 
@@ -139,45 +187,47 @@ class UserDeviceTests(SocialAuthTestCase):
     def setUp(self):
         super().setUp()
         self.client.post(REGISTER_URL, {
-            'email': 'patient@test.com', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
+            'phone': PATIENT_PHONE, 'password': 'Pass1234', 'password_confirm': 'Pass1234',
             'role': 'patient', 'first_name': 'Jane', 'last_name': 'Doe', 'privacy_consent': True,
         }, format='json')
-        # Not what this test class is exercising — see EmailVerificationTests
+        # Not what this test class is exercising — see PhoneVerificationTests
         # in test_auth.py for the gate itself.
-        User.objects.filter(email='patient@test.com').update(is_email_verified=True)
+        User.objects.filter(phone=PATIENT_PHONE).update(is_phone_verified=True)
         cache.clear()
-        mail.outbox = []
 
     def _login(self, device_id='device-1', device_name='iPhone 16', platform='ios'):
         cache.clear()
         res = self.client.post(LOGIN_URL, {
-            'email': 'patient@test.com', 'password': 'Pass1234',
+            'phone': PATIENT_PHONE, 'password': 'Pass1234',
             'device_id': device_id, 'device_name': device_name, 'platform': platform,
         }, format='json')
         cache.clear()
         return res
 
-    def test_login_with_device_id_creates_device_and_sends_alert_email(self):
+    def test_login_with_device_id_creates_device(self):
         res = self._login()
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         device = UserDevice.objects.get(device_id='device-1')
         self.assertEqual(device.device_name, 'iPhone 16')
         self.assertEqual(device.platform, 'ios')
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertIn('new device', mail.outbox[0].body.lower())
-        self.assertIn('iPhone 16', mail.outbox[0].body)
 
-    def test_second_login_same_device_updates_without_duplicate_or_email(self):
+    def test_new_device_login_sends_no_alert(self):
+        # No new-device alert channel exists at all since User.email was
+        # removed (Task #18) — see _upsert_device.
+        with patch('apps.notifications.tasks.send_transactional_email.delay') as mock_send:
+            res = self._login()
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        mock_send.assert_not_called()
+
+    def test_second_login_same_device_updates_without_duplicate(self):
         self._login()
-        mail.outbox = []
         res = self._login()
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(UserDevice.objects.filter(device_id='device-1').count(), 1)
-        self.assertEqual(len(mail.outbox), 0)
 
     def test_login_without_device_id_creates_no_device(self):
         cache.clear()
-        res = self.client.post(LOGIN_URL, {'email': 'patient@test.com', 'password': 'Pass1234'}, format='json')
+        res = self.client.post(LOGIN_URL, {'phone': PATIENT_PHONE, 'password': 'Pass1234'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertFalse(UserDevice.objects.exists())
 
@@ -215,12 +265,12 @@ class UserDeviceTests(SocialAuthTestCase):
         self._login(device_id='device-1')
         device = UserDevice.objects.get(device_id='device-1')
         self.client.post(REGISTER_URL, {
-            'email': 'other@test.com', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
+            'phone': OTHER_PHONE, 'password': 'Pass1234', 'password_confirm': 'Pass1234',
             'role': 'patient', 'first_name': 'Other', 'last_name': 'User', 'privacy_consent': True,
         }, format='json')
-        User.objects.filter(email='other@test.com').update(is_email_verified=True)
+        User.objects.filter(phone=OTHER_PHONE).update(is_phone_verified=True)
         cache.clear()
-        other = self.client.post(LOGIN_URL, {'email': 'other@test.com', 'password': 'Pass1234'}, format='json')
+        other = self.client.post(LOGIN_URL, {'phone': OTHER_PHONE, 'password': 'Pass1234'}, format='json')
         cache.clear()
 
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other.data["access"]}')

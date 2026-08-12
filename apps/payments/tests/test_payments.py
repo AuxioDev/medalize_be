@@ -129,7 +129,7 @@ class CreatePaymentTests(PaymentTestBase):
         self.assertEqual(Payment.objects.filter(appointment=self.appointment).count(), 1)
 
     def test_other_patients_appointment_returns_404(self):
-        other_token = _register_and_login(self.client, patient_payload(email='other-payer@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112901'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         with patch(CREATE_PATCH) as mock_create:
             res = self.client.post(payment_url(self.appointment.id))
@@ -247,7 +247,7 @@ class GetPaymentTests(PaymentTestBase):
 
     def test_get_is_owner_only_other_patient_gets_404(self):
         self._create_payment('order-1')
-        other_token = _register_and_login(self.client, patient_payload(email='other-viewer@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112902'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.get(payment_url(self.appointment.id))
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
@@ -264,7 +264,7 @@ class GetPaymentTests(PaymentTestBase):
 
     def test_get_is_not_open_to_an_unrelated_doctor(self):
         self._create_payment('order-1')
-        other_doctor_token = _register_and_login(self.client, doctor_payload(email='other-doctor@test.com'))
+        other_doctor_token = _register_and_login(self.client, doctor_payload(phone='+994551112903'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_doctor_token}')
         res = self.client.get(payment_url(self.appointment.id))
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)

@@ -79,7 +79,7 @@ class FavoriteTests(AppointmentTestBase):
         self._add()
 
         other_token = _register_and_login(
-            self.client, patient_payload(email='patient2@test.com')
+            self.client, patient_payload(phone='+994501112233')
         )
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.get(FAVORITES_URL)

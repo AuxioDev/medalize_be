@@ -23,46 +23,46 @@ class HospitalRegistrationTests(HospitalTestBase):
 
     def test_registration_requires_hospital_name_and_city_or_claim(self):
         res = self.client.post(REGISTER_URL, hospital_payload(
-            email='incomplete@test.com', hospital_name='', hospital_city='',
+            phone='+994991000201', hospital_name='', hospital_city='',
         ), format='json')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertFalse(User.objects.filter(email='incomplete@test.com').exists())
+        self.assertFalse(User.objects.filter(phone='+994991000201').exists())
 
     def test_claiming_existing_entry_sets_claim_pending_not_approved(self):
         existing = Hospital.objects.create(
             name='Existing Hospital', city='ganja', status=Hospital.STATUS_CONFIRMED,
         )
         res = self.client.post(REGISTER_URL, hospital_payload(
-            email='claimer@test.com', hospital_name='', hospital_city='',
+            phone='+994991000202', hospital_name='', hospital_city='',
             hospital_id=str(existing.id),
         ), format='json')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
 
         existing.refresh_from_db()
         self.assertEqual(existing.claim_status, Hospital.CLAIM_PENDING)
-        self.assertEqual(existing.owner.email, 'claimer@test.com')
+        self.assertEqual(existing.owner.phone, '+994991000202')
         # Claiming a pre-existing, already-vetted entry must not touch its
         # registry status.
         self.assertEqual(existing.status, Hospital.STATUS_CONFIRMED)
 
     def test_cannot_claim_an_already_owned_entry(self):
         res = self.client.post(REGISTER_URL, hospital_payload(
-            email='second_claimer@test.com', hospital_name='', hospital_city='',
+            phone='+994991000203', hospital_name='', hospital_city='',
             hospital_id=str(self.hospital.id),
         ), format='json')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
         # The whole registration must roll back — a 'hospital' User must
         # never exist without a Hospital attached.
-        self.assertFalse(User.objects.filter(email='second_claimer@test.com').exists())
+        self.assertFalse(User.objects.filter(phone='+994991000203').exists())
 
     def test_cannot_claim_a_rejected_entry(self):
         rejected = Hospital.objects.create(name='Junk', city='baku', status=Hospital.STATUS_REJECTED)
         res = self.client.post(REGISTER_URL, hospital_payload(
-            email='claimer2@test.com', hospital_name='', hospital_city='',
+            phone='+994991000204', hospital_name='', hospital_city='',
             hospital_id=str(rejected.id),
         ), format='json')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertFalse(User.objects.filter(email='claimer2@test.com').exists())
+        self.assertFalse(User.objects.filter(phone='+994991000204').exists())
 
     def test_unapproved_hospital_gets_403_with_hospital_not_approved_code(self):
         self.as_hospital()
@@ -83,7 +83,7 @@ class HospitalRegistrationTests(HospitalTestBase):
         build_login_payload/MeSerializer accidentally running for a plain
         doctor registration."""
         from apps.appointments.tests.test_appointments import _register_and_login, doctor_payload
-        token = _register_and_login(self.client, doctor_payload(email='plain_doctor@test.com'))
+        token = _register_and_login(self.client, doctor_payload(phone='+994551000201'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
         res = self.client.get(ME_URL)
         self.assertEqual(res.status_code, status.HTTP_200_OK)

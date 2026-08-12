@@ -73,7 +73,7 @@ class ReviewEditDeleteTests(AppointmentTestBase):
     def test_patch_someone_elses_review_returns_404(self):
         self._create_review()
         other_token = _register_and_login(
-            self.client, patient_payload(email='other@test.com')
+            self.client, patient_payload(phone='+994501112233')
         )
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.patch(
@@ -120,7 +120,7 @@ class ReviewEditDeleteTests(AppointmentTestBase):
     def test_delete_someone_elses_review_returns_404(self):
         review = self._create_review()
         other_token = _register_and_login(
-            self.client, patient_payload(email='other@test.com')
+            self.client, patient_payload(phone='+994501112233')
         )
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.delete(_review_url(self.appointment.id))

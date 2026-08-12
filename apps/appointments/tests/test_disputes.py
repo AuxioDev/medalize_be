@@ -54,7 +54,7 @@ class AppointmentDisputeTests(AppointmentTestBase):
     def test_cannot_dispute_someone_elses_appointment(self):
         from .test_appointments import _register_and_login, patient_payload
         other_token = _register_and_login(
-            self.client, patient_payload(email='other-patient@test.com'),
+            self.client, patient_payload(phone='+994501112233'),
         )
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.post(_dispute_url(self.appointment.id), {'reason': 'x'}, format='json')

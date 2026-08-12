@@ -18,7 +18,7 @@ PREFERENCES_URL = '/api/notifications/preferences/'
 
 
 def patient_payload(**kwargs):
-    data = {'email': 'patient@test.com', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
+    data = {'phone': '+994501234567', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
             'role': 'patient', 'first_name': 'Jane', 'last_name': 'Doe', 'privacy_consent': True}
     data.update(kwargs)
     return data
@@ -30,14 +30,14 @@ class NotificationAuthTestCase(APITestCase):
     def setUp(self):
         cache.clear()
         self.client.post(REGISTER_URL, patient_payload(), format='json')
-        User.objects.filter(email='patient@test.com').update(is_email_verified=True)
+        User.objects.filter(phone='+994501234567').update(is_phone_verified=True)
         cache.clear()
         res = self.client.post(
-            LOGIN_URL, {'email': 'patient@test.com', 'password': 'Pass1234'}, format='json'
+            LOGIN_URL, {'phone': '+994501234567', 'password': 'Pass1234'}, format='json'
         )
         cache.clear()
         self.token = res.data['access']
-        self.user = User.objects.get(email='patient@test.com')
+        self.user = User.objects.get(phone='+994501234567')
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {self.token}')
 
 
@@ -102,27 +102,22 @@ class NotificationGatingTests(APITestCase):
 
     def setUp(self):
         self.user = User.objects.create_user(
-            email='gated@test.com', password='Pass1234', role='patient',
+            phone='+994501112299', password='Pass1234', role='patient',
             first_name='G', last_name='T',
         )
 
-    def test_send_email_skipped_when_disabled(self):
-        NotificationPreference.objects.create(user=self.user, email_enabled=False)
+    def test_send_email_is_a_permanent_noop(self):
+        # _send_email no-ops unconditionally since User.email was removed
+        # (Task #18) — there's no address left to deliver to, regardless of
+        # stored preference state.
+        NotificationPreference.objects.create(user=self.user, email_enabled=True)
         _send_email('Subject', 'Body', self.user)
         self.assertEqual(len(mail.outbox), 0)
 
-    def test_send_email_sent_when_enabled(self):
-        NotificationPreference.objects.create(user=self.user, email_enabled=True)
+    def test_send_email_noop_without_existing_preference_row(self):
         _send_email('Subject', 'Body', self.user)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, [self.user.email])
-
-    def test_send_email_defaults_to_enabled_without_existing_row(self):
-        # No NotificationPreference row yet — _send_email must create one via
-        # get_or_create rather than crash, defaulting to enabled.
-        _send_email('Subject', 'Body', self.user)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertTrue(NotificationPreference.objects.get(user=self.user).email_enabled)
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertFalse(NotificationPreference.objects.filter(user=self.user).exists())
 
     def test_send_push_skipped_when_disabled(self):
         # push_enabled=False must short-circuit before any Firebase call is
@@ -167,7 +162,7 @@ class PushCategoryMappingTests(APITestCase):
 class QuietHoursWindowTests(APITestCase):
     def _prefs(self, start, end):
         user = User.objects.create_user(
-            email=f'qh-{start}-{end}@test.com', password='Pass1234', role='patient',
+            phone='+994551234599', password='Pass1234', role='patient',
             first_name='Q', last_name='H',
         )
         return NotificationPreference.objects.create(

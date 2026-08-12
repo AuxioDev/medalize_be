@@ -38,7 +38,7 @@ class DependentTestBase(APITestCase):
 
     def _patient(self):
         from django.contrib.auth import get_user_model
-        return get_user_model().objects.get(email='patient@test.com')
+        return get_user_model().objects.get(phone='+994501234567')
 
 
 class DependentCreateTests(DependentTestBase):
@@ -97,7 +97,7 @@ class DependentListDetailTests(DependentTestBase):
         self.assertEqual(names, sorted(names))
 
     def test_list_returns_only_own_dependents(self):
-        other_token = _register_and_login(self.client, patient_payload(email='other@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112201'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.get(DEPENDENTS_URL)
         self.assertEqual(res.status_code, status.HTTP_200_OK)
@@ -115,7 +115,7 @@ class DependentListDetailTests(DependentTestBase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
 
     def test_other_patients_dependent_returns_404(self):
-        other_token = _register_and_login(self.client, patient_payload(email='other2@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112202'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.get(_detail_url(self.active.id))
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
@@ -127,7 +127,7 @@ class DependentListDetailTests(DependentTestBase):
         self.assertEqual(self.active.allergies, 'Shellfish')
 
     def test_patch_other_patients_dependent_returns_404(self):
-        other_token = _register_and_login(self.client, patient_payload(email='other3@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112203'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.patch(_detail_url(self.active.id), {'allergies': 'Nope'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
@@ -146,7 +146,7 @@ class DependentListDetailTests(DependentTestBase):
         self.assertNotIn('Bob', names)
 
     def test_delete_other_patients_dependent_returns_404(self):
-        other_token = _register_and_login(self.client, patient_payload(email='other4@test.com'))
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112204'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.delete(_detail_url(self.active.id))
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)

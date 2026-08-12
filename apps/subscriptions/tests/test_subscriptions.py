@@ -57,9 +57,9 @@ class TrialStartTests(AppointmentTestBase):
         self.assertLess(abs((sub.trial_ends_at - expected).total_seconds()), 5)
 
     def test_registration_alone_leaves_subscription_pending(self):
-        token = _register_and_login(self.client, doctor_payload(email='fresh@test.com'))
+        token = _register_and_login(self.client, doctor_payload(phone='+994551112801'))
         from apps.users.models import User
-        fresh = User.objects.get(email='fresh@test.com')
+        fresh = User.objects.get(phone='+994551112801')
         sub = Subscription.objects.get(user=fresh)
         self.assertEqual(sub.status, Subscription.STATUS_PENDING)
         self.assertIsNone(sub.trial_ends_at)
@@ -185,9 +185,9 @@ class PromotedRankingTests(AppointmentTestBase):
         super().setUp()
         from apps.users.models import User
         self.basic_token = _register_and_login(self.client, doctor_payload(
-            email='basic-doctor@test.com', first_name='Zzz', last_name='Basic',
+            phone='+994551112802', first_name='Zzz', last_name='Basic',
         ))
-        self.basic_doctor = User.objects.get(email='basic-doctor@test.com')
+        self.basic_doctor = User.objects.get(phone='+994551112802')
         self.basic_doctor.doctor_profile.is_verified = True
         self.basic_doctor.doctor_profile.save(update_fields=['is_verified'])
         Subscription.objects.filter(user=self.basic_doctor).update(
@@ -492,7 +492,7 @@ class SubscriptionStatusEndpointTests(AppointmentTestBase):
 class LoginPayloadTests(AppointmentTestBase):
     def test_login_response_includes_subscription_block(self):
         res = self.client.post('/api/auth/login/', {
-            'email': 'doctor@test.com', 'password': 'Pass1234',
+            'phone': '+994551234567', 'password': 'Pass1234',
         }, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertIn('subscription', res.data)

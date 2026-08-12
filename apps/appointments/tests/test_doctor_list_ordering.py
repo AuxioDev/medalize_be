@@ -12,9 +12,9 @@ from .test_appointments import AppointmentTestBase, DOCTORS_URL
 User = get_user_model()
 
 
-def _create_verified_doctor(email, first_name, last_name):
+def _create_verified_doctor(phone, first_name, last_name):
     doctor = User.objects.create_user(
-        email=email, password='Pass1234', role='doctor',
+        phone=phone, password='Pass1234', role='doctor',
         first_name=first_name, last_name=last_name,
     )
     doctor.doctor_profile.is_verified = True
@@ -49,12 +49,12 @@ class RatingOrderingTests(OrderingTestBase):
     def setUp(self):
         super().setUp()
         # Base doctor John has no reviews. Zara: 5.0, Bob: 3.0.
-        self.zara = _create_verified_doctor('zara@test.com', 'Zara', 'High')
+        self.zara = _create_verified_doctor('+994501000001', 'Zara', 'High')
         zara_wp = self._create_workplace(self.zara)
         self._add_review(self.zara, zara_wp, 5, 0)
         self._add_review(self.zara, zara_wp, 5, 1)
 
-        self.bob = _create_verified_doctor('bob@test.com', 'Bob', 'Low')
+        self.bob = _create_verified_doctor('+994501000002', 'Bob', 'Low')
         bob_wp = self._create_workplace(self.bob)
         self._add_review(self.bob, bob_wp, 3, 0)
 
@@ -91,7 +91,7 @@ class NextSlotOrderingTests(OrderingTestBase):
         today = timezone.now().date()
 
         # Alice's first working day inside the window is today+5.
-        self.alice = _create_verified_doctor('alice@test.com', 'Alice', 'Later')
+        self.alice = _create_verified_doctor('+994501000003', 'Alice', 'Later')
         alice_wp = self._create_workplace(self.alice)
         WorkingHours.objects.create(
             workplace=alice_wp, weekday=(today + datetime.timedelta(days=5)).weekday(),
@@ -99,7 +99,7 @@ class NextSlotOrderingTests(OrderingTestBase):
         )
 
         # Aaron has no working hours at all — no slot in the window.
-        self.aaron = _create_verified_doctor('aaron@test.com', 'Aaron', 'Empty')
+        self.aaron = _create_verified_doctor('+994501000004', 'Aaron', 'Empty')
         self._create_workplace(self.aaron)
 
     def test_ordering_next_slot(self):
@@ -134,11 +134,11 @@ class DistanceOrderingTests(OrderingTestBase):
     def setUp(self):
         super().setUp()
         # Base doctor John's workplace has no coordinates.
-        self.near = _create_verified_doctor('near@test.com', 'Nigar', 'Near')
+        self.near = _create_verified_doctor('+994501000005', 'Nigar', 'Near')
         self._create_workplace(
             self.near, latitude=Decimal('40.410000'), longitude=Decimal('49.870000')
         )
-        self.far = _create_verified_doctor('far@test.com', 'Farid', 'Far')
+        self.far = _create_verified_doctor('+994501000006', 'Farid', 'Far')
         self._create_workplace(
             self.far, latitude=Decimal('40.682800'), longitude=Decimal('46.360600')
         )

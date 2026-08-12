@@ -44,8 +44,8 @@ class RegistryCreateTests(AppointmentTestBase):
         create_res = self.client.post(HOSPITALS_URL, {'name': 'Fresh Clinic', 'city': 'baku'}, format='json')
         self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
 
-        token2 = _register_and_login(self.client, doctor_payload(email='doctor2@test.com'))
-        doc2 = User.objects.get(email='doctor2@test.com')
+        token2 = _register_and_login(self.client, doctor_payload(phone='+994551000301'))
+        doc2 = User.objects.get(phone='+994551000301')
         doc2.doctor_profile.is_verified = True
         doc2.doctor_profile.save(update_fields=['is_verified'])
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {token2}')
@@ -77,7 +77,7 @@ class RegistryCreateTests(AppointmentTestBase):
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_unverified_doctor_cannot_create_registry_entry(self):
-        token = _register_and_login(self.client, doctor_payload(email='unverified@test.com'))
+        token = _register_and_login(self.client, doctor_payload(phone='+994551000302'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
         res = self.client.post(HOSPITALS_URL, {'name': 'X', 'city': 'baku'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)

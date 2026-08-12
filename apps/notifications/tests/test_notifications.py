@@ -15,7 +15,7 @@ NOTIFICATIONS_URL = '/api/notifications/'
 
 
 def patient_payload(**kwargs):
-    data = {'email': 'patient@test.com', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
+    data = {'phone': '+994501234567', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
             'role': 'patient', 'first_name': 'Jane', 'last_name': 'Doe', 'privacy_consent': True}
     data.update(kwargs)
     return data
@@ -27,14 +27,14 @@ class NotificationAuthTestCase(APITestCase):
     def setUp(self):
         cache.clear()
         self.client.post(REGISTER_URL, patient_payload(), format='json')
-        User.objects.filter(email='patient@test.com').update(is_email_verified=True)
+        User.objects.filter(phone='+994501234567').update(is_phone_verified=True)
         cache.clear()
         res = self.client.post(
-            LOGIN_URL, {'email': 'patient@test.com', 'password': 'Pass1234'}, format='json'
+            LOGIN_URL, {'phone': '+994501234567', 'password': 'Pass1234'}, format='json'
         )
         cache.clear()
         self.token = res.data['access']
-        self.user = User.objects.get(email='patient@test.com')
+        self.user = User.objects.get(phone='+994501234567')
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {self.token}')
 
 
@@ -48,7 +48,7 @@ class SerializerSanityTests(APITestCase):
 
     def test_serializer_serializes_instance(self):
         user = User.objects.create_user(
-            email='s@test.com', password='Pass1234', role='patient',
+            phone='+994501112501', password='Pass1234', role='patient',
             first_name='S', last_name='T',
         )
         notif = Notification.objects.create(
@@ -86,7 +86,7 @@ class FCMTokenTests(NotificationAuthTestCase):
         # device / account switch). Must reassign ownership, not 500 on the
         # global unique constraint.
         other = User.objects.create_user(
-            email='other@test.com', password='Pass1234', role='patient',
+            phone='+994501112502', password='Pass1234', role='patient',
             first_name='O', last_name='T',
         )
         FCMToken.objects.create(user=other, token='shared-device-token')
@@ -106,7 +106,7 @@ class FCMTokenTests(NotificationAuthTestCase):
 class NotificationListTests(NotificationAuthTestCase):
     def test_list_returns_200_and_only_own(self):
         other = User.objects.create_user(
-            email='other@test.com', password='Pass1234', role='patient',
+            phone='+994501112502', password='Pass1234', role='patient',
             first_name='O', last_name='T',
         )
         Notification.objects.create(user=self.user, title='Mine', message='m')
@@ -143,7 +143,7 @@ class NotificationReadTests(NotificationAuthTestCase):
 
     def test_cannot_mark_other_users_notification_read(self):
         other = User.objects.create_user(
-            email='other@test.com', password='Pass1234', role='patient',
+            phone='+994501112502', password='Pass1234', role='patient',
             first_name='O', last_name='T',
         )
         notif = Notification.objects.create(user=other, title='T', message='m')

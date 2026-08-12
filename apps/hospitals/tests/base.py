@@ -64,7 +64,7 @@ def doctor_link_decline_url(link_id):
 
 def hospital_payload(**kwargs):
     data = {
-        'email': 'hospital@test.com', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
+        'phone': '+994991234567', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
         'role': 'hospital', 'first_name': 'Admin', 'last_name': 'User', 'privacy_consent': True,
         'hospital_name': 'City Central Hospital', 'hospital_city': 'baku',
     }
@@ -98,7 +98,7 @@ class HospitalTestBase(APITestCase):
 
     def setUp(self):
         self.hospital_token = _register_and_login(self.client, hospital_payload())
-        self.hospital_user = User.objects.get(email='hospital@test.com')
+        self.hospital_user = User.objects.get(phone='+994991234567')
         self.hospital = Hospital.objects.get(owner=self.hospital_user)
 
     def as_hospital(self):
@@ -115,7 +115,7 @@ class HospitalDashboardTestBase(HospitalTestBase):
         activate_hospital_subscription(self.hospital_user)
 
         self.doctor_token = _register_and_login(self.client, doctor_payload())
-        self.doctor = User.objects.get(email='doctor@test.com')
+        self.doctor = User.objects.get(phone='+994551234567')
         self.doctor.doctor_profile.is_verified = True
         self.doctor.doctor_profile.save(update_fields=['is_verified'])
 

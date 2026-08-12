@@ -55,8 +55,8 @@ class ThreadCreateTests(MessagingTestBase):
         self.assertEqual(Thread.objects.count(), 1)
 
     def test_rejects_creation_without_shared_appointment_history(self):
-        _register_and_login(self.client, doctor_payload(email='other-doc@test.com'))
-        other_doctor = User.objects.get(email='other-doc@test.com')
+        _register_and_login(self.client, doctor_payload(phone='+994551112501'))
+        other_doctor = User.objects.get(phone='+994551112501')
         other_doctor.doctor_profile.is_verified = True
         other_doctor.doctor_profile.save(update_fields=['is_verified'])
 
@@ -67,15 +67,15 @@ class ThreadCreateTests(MessagingTestBase):
         self.assertFalse(Thread.objects.filter(patient=self.patient, doctor=other_doctor).exists())
 
     def test_patient_targeting_a_patient_returns_400(self):
-        _register_and_login(self.client, patient_payload(email='other-pat@test.com'))
-        other_patient = User.objects.get(email='other-pat@test.com')
+        _register_and_login(self.client, patient_payload(phone='+994501112502'))
+        other_patient = User.objects.get(phone='+994501112502')
         self.as_patient()
         res = self.client.post(THREADS_URL, {'participant_id': str(other_patient.id)}, format='json')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_doctor_targeting_a_doctor_returns_400(self):
-        _register_and_login(self.client, doctor_payload(email='other-doc2@test.com'))
-        other_doctor = User.objects.get(email='other-doc2@test.com')
+        _register_and_login(self.client, doctor_payload(phone='+994551112503'))
+        other_doctor = User.objects.get(phone='+994551112503')
         self.as_doctor()
         res = self.client.post(THREADS_URL, {'participant_id': str(other_doctor.id)}, format='json')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
@@ -162,8 +162,8 @@ class ThreadListTests(MessagingTestBase):
         self.as_patient()
         self.client.post(THREADS_URL, {'participant_id': str(self.doctor.id)}, format='json')
 
-        _register_and_login(self.client, patient_payload(email='outsider@test.com'))
-        outsider_token = _register_and_login(self.client, patient_payload(email='outsider2@test.com'))
+        _register_and_login(self.client, patient_payload(phone='+994501112504'))
+        outsider_token = _register_and_login(self.client, patient_payload(phone='+994501112505'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {outsider_token}')
         res = self.client.get(THREADS_URL)
         self.assertEqual(res.status_code, status.HTTP_200_OK)
@@ -228,9 +228,9 @@ class ThreadListPaginationAndFieldsTests(MessagingTestBase):
         self.as_patient()
         for i in range(4):
             other_patient_token = _register_and_login(
-                self.client, patient_payload(email=f'msg-patient{i}@test.com'),
+                self.client, patient_payload(phone=f'+99450199{i:04d}'),
             )
-            other_patient = User.objects.get(email=f'msg-patient{i}@test.com')
+            other_patient = User.objects.get(phone=f'+99450199{i:04d}')
             self._make_appointment(patient=other_patient, starts_at=self._future_dt(13 + i))
 
             self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_patient_token}')
@@ -261,7 +261,7 @@ class ThreadListPaginationAndFieldsTests(MessagingTestBase):
         base = self._future_dt(10) + datetime.timedelta(days=5)
         for i in range(25):
             other = User.objects.create_user(
-                email=f'thread-patient-{i}@test.com', password='Pass1234', role='patient',
+                phone=f'+99450198{i:04d}', password='Pass1234', role='patient',
                 first_name='Patient', last_name=str(i),
             )
             Appointment.objects.create(
@@ -327,13 +327,13 @@ class ThreadMessageTests(MessagingTestBase):
         self.assertGreater(after, before)
 
     def test_non_participant_gets_404_not_403(self):
-        outsider_token = _register_and_login(self.client, patient_payload(email='outsider@test.com'))
+        outsider_token = _register_and_login(self.client, patient_payload(phone='+994501112504'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {outsider_token}')
         res = self.client.get(messages_url(self.thread_id))
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_non_participant_cannot_post_either(self):
-        outsider_token = _register_and_login(self.client, patient_payload(email='outsider3@test.com'))
+        outsider_token = _register_and_login(self.client, patient_payload(phone='+994501112506'))
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {outsider_token}')
         res = self.client.post(messages_url(self.thread_id), {'body': 'sneaky'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)

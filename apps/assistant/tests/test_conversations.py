@@ -75,7 +75,7 @@ class ConversationCrudTests(AssistantTestCase):
 
     def test_doctor_role_gets_403(self):
         doctor = User.objects.create_user(
-            email='doc@test.com', password='Pass1234', role='doctor'
+            phone='+994551234567', password='Pass1234', role='doctor'
         )
         self.client.force_authenticate(doctor)
         res = self.client.get(CONVERSATIONS_URL)
@@ -133,7 +133,7 @@ class TemplateOptionListTests(AssistantTestCase):
         self.assertTrue(by_id[str(self.cardio.id)]['specialization_display'])
 
     def test_doctor_role_gets_403(self):
-        doctor = User.objects.create_user(email='doc2@test.com', password='Pass1234', role='doctor')
+        doctor = User.objects.create_user(phone='+994551112233', password='Pass1234', role='doctor')
         self.client.force_authenticate(doctor)
         res = self.client.get(TEMPLATES_URL)
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)

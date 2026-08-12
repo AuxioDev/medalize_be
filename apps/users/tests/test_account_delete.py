@@ -32,9 +32,9 @@ REFRESH_URL = '/api/auth/token/refresh/'
 REFUND_PATCH = 'apps.payments.providers.payriff.PayriffProvider.refund_order'
 
 
-def _login(client, email, password='Pass1234'):
+def _login(client, phone, password='Pass1234'):
     cache.clear()
-    res = client.post(LOGIN_URL, {'email': email, 'password': password}, format='json')
+    res = client.post(LOGIN_URL, {'phone': phone, 'password': password}, format='json')
     cache.clear()
     return res
 
@@ -86,7 +86,6 @@ class AuthenticationTests(AccountDeleteTestBase):
 
 class PatientDeletionPIITests(AccountDeleteTestBase):
     def test_scrubs_pii_and_sets_deleted_flags(self):
-        original_email = self.patient.email
         self.as_patient()
         res = self._delete()
         self.assertEqual(res.status_code, status.HTTP_200_OK)
@@ -97,8 +96,10 @@ class PatientDeletionPIITests(AccountDeleteTestBase):
         self.assertIsNotNone(self.patient.deleted_at)
         self.assertEqual(self.patient.first_name, '')
         self.assertEqual(self.patient.last_name, '')
-        self.assertEqual(self.patient.phone, '')
-        self.assertNotEqual(self.patient.email, original_email)
+        # phone is USERNAME_FIELD/unique=True — cleared to NULL rather than
+        # a synthetic placeholder, since Postgres allows any number of NULLs
+        # under a unique constraint (see apps.users.services._scrub_user).
+        self.assertIsNone(self.patient.phone)
         self.assertFalse(self.patient.has_usable_password())
 
     def test_clears_patient_profile_fields(self):
@@ -120,7 +121,7 @@ class PatientDeletionPIITests(AccountDeleteTestBase):
     def test_login_fails_after_deletion(self):
         self.as_patient()
         self._delete()
-        res = _login(self.client, 'patient@test.com')
+        res = _login(self.client, '+994501234567')
         self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_revokes_all_sessions_including_other_devices(self):
@@ -137,7 +138,7 @@ class PatientDeletionPIITests(AccountDeleteTestBase):
         self.assertEqual(refresh_res.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def _login2(self):
-        return _login(self.client, 'patient@test.com').data
+        return _login(self.client, '+994501234567').data
 
     def test_devices_and_fcm_tokens_are_deleted(self):
         UserDevice.objects.create(
@@ -375,11 +376,11 @@ class HospitalDeletionTests(APITestCase):
     def setUp(self):
         cache.clear()
         self.hospital_token = _register_and_login(self.client, {
-            'email': 'hospital@test.com', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
+            'phone': '+994991234567', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
             'role': 'hospital', 'first_name': 'City', 'last_name': 'Hospital',
             'privacy_consent': True, 'hospital_name': 'City Hospital', 'hospital_city': 'baku',
         })
-        self.hospital_user = User.objects.get(email='hospital@test.com')
+        self.hospital_user = User.objects.get(phone='+994991234567')
 
     def test_cancels_subscription(self):
         # Auto-created at registration (see

@@ -85,8 +85,8 @@ class ReviewNeedsManualReviewTests(AppointmentTestBase):
         from django.contrib.auth import get_user_model
         User = get_user_model()
 
-        other_token = _register_and_login(self.client, doctor_payload(email='other-doc@test.com'))
-        other_doctor = User.objects.get(email='other-doc@test.com')
+        other_token = _register_and_login(self.client, doctor_payload(phone='+994551112233'))
+        other_doctor = User.objects.get(phone='+994551112233')
         thread = Thread.objects.create(patient=self.patient, doctor=other_doctor)
         msg = Message.objects.create(thread=thread, sender=self.patient, body='Hi')
         Message.objects.filter(pk=msg.pk).update(
@@ -149,8 +149,8 @@ class ReviewCreateThrottleTests(AppointmentTestBase):
         from django.contrib.auth import get_user_model
         User = get_user_model()
 
-        other_token = _register_and_login(self.client, patient_payload(email='sixth-patient@test.com'))
-        other_patient = User.objects.get(email='sixth-patient@test.com')
+        other_token = _register_and_login(self.client, patient_payload(phone='+994501112233'))
+        other_patient = User.objects.get(phone='+994501112233')
 
         self.as_patient()
         for hour in (8, 9, 10, 11, 12):

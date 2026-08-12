@@ -122,7 +122,7 @@ class LocationsEndpointTests(APITestCase):
 
     def test_locations_endpoint_localizes_by_viewer_language(self):
         user = User.objects.create_user(
-            email='ru-speaker@test.com', password='Pass1234', role='patient', language='ru',
+            phone='+994501234567', password='Pass1234', role='patient', language='ru',
         )
         self.client.force_authenticate(user)
         res = self.client.get(LOCATIONS_URL)
