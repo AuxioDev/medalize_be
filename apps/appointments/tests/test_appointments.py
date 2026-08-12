@@ -158,6 +158,44 @@ class DoctorDiscoveryTests(AppointmentTestBase):
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
 
 
+class PublicDoctorShareTests(AppointmentTestBase):
+    """Anonymous share-link/QR-code preview — see QR_SHARE_PROFILE_PLAN.md
+    Phase 0. No self.as_patient()/self.as_doctor() call in these tests: the
+    whole point of this endpoint is that it works with no credentials."""
+
+    def _url(self, doctor_id):
+        return f'{DOCTORS_URL}{doctor_id}/public/'
+
+    def test_returns_200_without_auth(self):
+        res = self.client.get(self._url(self.doctor.pk))
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIn('workplaces', res.data)
+        self.assertEqual(res.data['id'], str(self.doctor.pk))
+
+    def test_omits_booking_fields(self):
+        res = self.client.get(self._url(self.doctor.pk))
+        self.assertNotIn('consultation_fee', res.data)
+        self.assertNotIn('next_slot_at', res.data)
+        self.assertNotIn('distance_km', res.data)
+        self.assertNotIn('is_promoted', res.data)
+
+    def test_unknown_id_returns_404(self):
+        res = self.client.get(self._url(uuid.uuid4()))
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_unverified_doctor_returns_404(self):
+        self.doctor.doctor_profile.is_verified = False
+        self.doctor.doctor_profile.save(update_fields=['is_verified'])
+        res = self.client.get(self._url(self.doctor.pk))
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_lang_query_param_localizes_specialization(self):
+        self.doctor.doctor_profile.specialization = 'cardiology'
+        self.doctor.doctor_profile.save(update_fields=['specialization'])
+        res = self.client.get(f'{self._url(self.doctor.pk)}?lang=ru')
+        self.assertEqual(res.data['specialization_display'], 'Кардиология')
+
+
 class SlotTests(AppointmentTestBase):
     def _slots_url(self, date=None, workplace=None):
         date = date or self.future_date.isoformat()

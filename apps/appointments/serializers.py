@@ -518,3 +518,29 @@ class DoctorDetailSerializer(DoctorPublicSerializer):
         return WorkplaceSerializer(
             obj.workplaces.prefetch_related('working_hours'), many=True, context=self.context
         ).data
+
+
+class DoctorShareSerializer(DoctorDetailSerializer):
+    """Anonymous share-link/QR-code preview (see PublicDoctorDetailView).
+    Reuses DoctorDetailSerializer's field logic but drops consultation_fee,
+    next_slot_at, distance_km and is_promoted — booking/ranking details that
+    don't belong in a link a stranger without an app session can open."""
+
+    class Meta(DoctorDetailSerializer.Meta):
+        fields = [
+            'id', 'first_name', 'last_name', 'specialization', 'specialization_display',
+            'avatar_url', 'bio', 'primary_workplace', 'average_rating', 'review_count', 'workplaces',
+        ]
+
+
+class DoctorRosterSerializer(DoctorShareSerializer):
+    """One row of a hospital's public doctor roster (see
+    PublicHospitalDoctorsView) — trims DoctorShareSerializer further still:
+    bio/workplaces would just repeat the hospital the caller already knows
+    it's looking at."""
+
+    class Meta(DoctorShareSerializer.Meta):
+        fields = [
+            'id', 'first_name', 'last_name', 'specialization', 'specialization_display',
+            'avatar_url', 'average_rating', 'review_count',
+        ]

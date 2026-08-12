@@ -18,7 +18,7 @@ class HospitalRegistrySerializer(serializers.ModelSerializer):
         model = Hospital
         fields = [
             'id', 'name', 'address', 'city', 'city_display', 'region',
-            'region_display', 'latitude', 'longitude', 'status',
+            'region_display', 'latitude', 'longitude', 'status', 'logo',
         ]
         read_only_fields = fields
 

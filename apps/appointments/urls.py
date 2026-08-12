@@ -6,6 +6,7 @@ urlpatterns = [
     # Public doctor endpoints
     path('doctors/', views.DoctorListView.as_view(), name='doctor-list'),
     path('doctors/<uuid:pk>/', views.DoctorDetailView.as_view(), name='doctor-detail'),
+    path('doctors/<uuid:pk>/public/', views.PublicDoctorDetailView.as_view(), name='doctor-public-detail'),
     path('doctors/<uuid:pk>/slots/', views.SlotListView.as_view(), name='doctor-slots'),
     # Patient appointment endpoints
     path('appointments/', views.PatientAppointmentListCreateView.as_view(), name='appointment-list-create'),

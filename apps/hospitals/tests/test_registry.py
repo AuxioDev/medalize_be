@@ -1,6 +1,7 @@
 from rest_framework import status
 
 from apps.appointments.tests.test_appointments import AppointmentTestBase, _register_and_login, doctor_payload
+from apps.doctors.models import Workplace
 from apps.hospitals.models import Hospital
 from apps.users.models import User
 
@@ -96,3 +97,70 @@ class RegistryCreateTests(AppointmentTestBase):
         self.client.credentials()
         res = self.client.post(HOSPITALS_URL, {'name': 'X', 'city': 'baku'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_anonymous_can_view_hospital_detail_including_logo_field(self):
+        # HospitalDetailView is AllowAny (same posture as the list above) —
+        # exercised here since no other test hits it directly. `logo` is
+        # asserted for the QR_SHARE_PROFILE_PLAN.md share-preview page.
+        hospital = Hospital.objects.create(name='Vetted Hospital', city='baku', status=Hospital.STATUS_CONFIRMED)
+        self.client.credentials()
+        res = self.client.get(f'{HOSPITALS_URL}{hospital.id}/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIn('logo', res.data)
+        self.assertIsNone(res.data['logo'])
+
+
+class PublicHospitalDoctorsTests(AppointmentTestBase):
+    """GET /api/hospitals/<id>/doctors/ — the public roster (Phase 4).
+    AppointmentTestBase gives a verified, entitled doctor (self.doctor) and
+    a workplace (self.workplace) with no hospital link yet."""
+
+    def _url(self, hospital_id):
+        return f'{HOSPITALS_URL}{hospital_id}/doctors/'
+
+    def setUp(self):
+        super().setUp()
+        self.hospital = Hospital.objects.create(
+            name='Roster Hospital', city='baku', status=Hospital.STATUS_CONFIRMED,
+        )
+        self.workplace.hospital = self.hospital
+        self.workplace.save(update_fields=['hospital'])
+
+    def test_returns_doctors_linked_to_this_hospital_without_auth(self):
+        self.client.credentials()
+        res = self.client.get(self._url(self.hospital.id))
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res.data), 1)
+        self.assertEqual(res.data[0]['id'], str(self.doctor.id))
+        # A roster row is intentionally lighter than the full share preview.
+        self.assertNotIn('workplaces', res.data[0])
+        self.assertNotIn('bio', res.data[0])
+
+    def test_excludes_doctors_at_other_hospitals(self):
+        other_hospital = Hospital.objects.create(
+            name='Other Hospital', city='baku', status=Hospital.STATUS_CONFIRMED,
+        )
+        self.client.credentials()
+        res = self.client.get(self._url(other_hospital.id))
+        self.assertEqual(res.data, [])
+
+    def test_excludes_unverified_doctors(self):
+        self.doctor.doctor_profile.is_verified = False
+        self.doctor.doctor_profile.save(update_fields=['is_verified'])
+        self.client.credentials()
+        res = self.client.get(self._url(self.hospital.id))
+        self.assertEqual(res.data, [])
+
+    def test_unknown_hospital_returns_404(self):
+        self.client.credentials()
+        res = self.client.get(self._url('00000000-0000-0000-0000-000000000000'))
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_a_doctor_with_multiple_workplaces_at_the_same_hospital_is_not_duplicated(self):
+        Workplace.objects.create(
+            doctor=self.doctor, hospital=self.hospital, name='Second wing',
+            address='456 Side St', city='baku', region='baku', type='clinic',
+        )
+        self.client.credentials()
+        res = self.client.get(self._url(self.hospital.id))
+        self.assertEqual(len(res.data), 1)

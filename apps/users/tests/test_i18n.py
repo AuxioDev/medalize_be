@@ -101,6 +101,23 @@ class TemplateRegistryTests(SimpleTestCase):
         self.assertEqual(viewer_language({}), 'en')
         self.assertEqual(viewer_language(None), 'en')
 
+    def test_viewer_language_falls_back_to_lang_query_param(self):
+        class FakeAnonymousRequest:
+            user = None
+            query_params = {'lang': 'ru'}
+
+        self.assertEqual(viewer_language({'request': FakeAnonymousRequest()}), 'ru')
+
+    def test_viewer_language_prefers_authenticated_user_over_query_param(self):
+        class FakeUser:
+            language = 'tr'
+
+        class FakeRequest:
+            user = FakeUser()
+            query_params = {'lang': 'ru'}
+
+        self.assertEqual(viewer_language({'request': FakeRequest()}), 'tr')
+
 
 class UserLanguageFieldTests(APITestCase):
     def setUp(self):

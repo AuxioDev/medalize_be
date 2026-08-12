@@ -24,7 +24,15 @@ def specialization_label(code, lang):
 
 def viewer_language(context):
     """Language of the user viewing a serialized response. Defensive against
-    a missing ``request`` in the serializer context and AnonymousUser."""
+    a missing ``request`` in the serializer context and AnonymousUser.
+
+    An AnonymousUser has no ``.language`` (there's no account to hold a
+    preference), so anonymous callers — the public doctor/hospital share
+    endpoints chief among them — may pass a ``?lang=`` query param instead.
+    An authenticated user's own saved preference always wins over it."""
     request = context.get('request') if context else None
     user = getattr(request, 'user', None)
-    return getattr(user, 'language', '') or _DEFAULT_LANG
+    lang = getattr(user, 'language', '')
+    if not lang and request is not None:
+        lang = request.query_params.get('lang', '')
+    return lang or _DEFAULT_LANG

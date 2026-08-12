@@ -6,6 +6,7 @@ urlpatterns = [
     # Registry — shared by the doctor's workplace-hospital picker.
     path('hospitals/', views.HospitalListCreateView.as_view(), name='hospital-list-create'),
     path('hospitals/<uuid:pk>/', views.HospitalDetailView.as_view(), name='hospital-detail'),
+    path('hospitals/<uuid:pk>/doctors/', views.PublicHospitalDoctorsView.as_view(), name='hospital-public-doctors'),
 
     # Hospital's own account.
     path('hospital/profile/', views.HospitalProfileView.as_view(), name='hospital-profile'),

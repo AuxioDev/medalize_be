@@ -12,7 +12,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -34,6 +34,7 @@ from .serializers import (
     DoctorDetailSerializer,
     DoctorNotesSerializer,
     DoctorPublicSerializer,
+    DoctorShareSerializer,
     RescheduleSerializer,
     ReviewCreateSerializer,
     ReviewSerializer,
@@ -257,6 +258,7 @@ class DoctorListView(APIView):
 
 class DoctorDetailView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = DoctorDetailSerializer
 
     def get(self, request, pk):
         try:
@@ -270,7 +272,17 @@ class DoctorDetailView(APIView):
             )
         except User.DoesNotExist:
             raise NotFound()
-        return Response(DoctorDetailSerializer(doctor, context={'request': request}).data)
+        return Response(self.serializer_class(doctor, context={'request': request}).data)
+
+
+class PublicDoctorDetailView(DoctorDetailView):
+    """Anonymous preview for a share link/QR code (QR_SHARE_PROFILE_PLAN.md
+    Phase 0) — same doctor-visibility rules as DoctorDetailView (verified +
+    entitled), but AllowAny and DoctorShareSerializer's narrower, booking-free
+    field set, since the viewer may have no account or app session at all."""
+
+    permission_classes = [AllowAny]
+    serializer_class = DoctorShareSerializer
 
 
 class SlotListView(APIView):

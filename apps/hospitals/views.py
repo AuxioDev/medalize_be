@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.appointments.models import Appointment
+from apps.appointments.serializers import DoctorRosterSerializer
 from apps.doctors.models import Workplace
 from apps.doctors.serializers import WorkplaceSerializer
 from apps.doctors.services import (
@@ -20,6 +21,7 @@ from apps.doctors.services import (
     replace_working_hours,
     validated_hours_items,
 )
+from apps.subscriptions.entitlements import entitled_doctor_filter
 from apps.users.models import User
 from apps.users.permissions import IsDoctorVerified
 
@@ -177,6 +179,36 @@ class HospitalDetailView(APIView):
         except (Hospital.DoesNotExist, DjangoValidationError, ValueError):
             raise NotFound()
         return Response(HospitalRegistrySerializer(hospital, context={'request': request}).data)
+
+
+class PublicHospitalDoctorsView(APIView):
+    """GET /api/hospitals/<uuid>/doctors/ — this hospital's public doctor
+    roster (QR_SHARE_PROFILE_PLAN.md Phase 4), for the share-preview page and
+    the in-app public hospital profile. Same AllowAny posture and the same
+    verified+entitled visibility rules as every other public doctor listing
+    (see PublicDoctorDetailView)."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        try:
+            hospital = Hospital.objects.get(pk=pk, status__in=Hospital.VISIBLE_STATUSES)
+        except (Hospital.DoesNotExist, DjangoValidationError, ValueError):
+            raise NotFound()
+        doctors = (
+            User.objects
+            .filter(
+                role='doctor', is_active=True, doctor_profile__is_verified=True,
+                workplaces__hospital=hospital,
+            )
+            .filter(**entitled_doctor_filter())
+            .select_related('doctor_profile', 'subscription')
+            .distinct()
+            .order_by('first_name', 'last_name')
+        )
+        return Response(
+            DoctorRosterSerializer(doctors, many=True, context={'request': request}).data
+        )
 
 
 # ─── Account ────────────────────────────────────────────────────────────
