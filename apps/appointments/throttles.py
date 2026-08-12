@@ -3,7 +3,7 @@ from rest_framework.throttling import SimpleRateThrottle
 
 class ReviewCreateRateThrottle(SimpleRateThrottle):
     """Caps review creation per request IP, deliberately keyed by IP rather
-    than by user (unlike apps.users.throttles.EmailChangeRateThrottle's
+    than by user (unlike apps.users.throttles.PhoneChangeRateThrottle's
     UserRateThrottle) — a doctor gaming their own rating with several
     patient accounts they control would defeat a per-user limit, but those
     accounts typically share one IP. Complements the needs_manual_review

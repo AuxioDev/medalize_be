@@ -65,13 +65,12 @@ class Dependent(models.Model):
     chronic_conditions = models.TextField(blank=True)
     medications = models.TextField(blank=True)
     # Contact channel for an adult (18+) dependent's own consent notice —
-    # same field shapes as apps.users.models.User.email/phone and
-    # apps.hospitals.models.Hospital.phone for consistency. Only
-    # contact_email is actually required/used to deliver the notice (see
-    # DependentCreateSerializer.validate) — there is no SMS/phone-delivery
-    # infrastructure anywhere in this codebase, only email (apps.
-    # notifications.tasks.send_transactional_email), so a phone number
-    # alone cannot satisfy the "positively informed" requirement. Kept
+    # same field shape as apps.hospitals.models.Hospital.phone for
+    # consistency. Only contact_email is actually required/used to deliver
+    # the notice (see DependentCreateSerializer.validate) — the consent
+    # notice itself is still email-only (apps.notifications.tasks.
+    # send_transactional_email); the SMS channel added for phone+OTP auth
+    # (apps.notifications.sms) was never wired up to this flow. Kept
     # anyway as an optional, freeform supplementary field for the account
     # holder's own records, matching Hospital.phone (also unvalidated
     # free text).

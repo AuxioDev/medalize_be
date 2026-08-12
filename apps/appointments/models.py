@@ -271,4 +271,4 @@ class AppointmentDispute(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f'{self.filed_by.email} disputed appointment {self.appointment_id} ({self.status})'
+        return f'{self.filed_by.phone} disputed appointment {self.appointment_id} ({self.status})'

@@ -112,7 +112,7 @@ def _invalid_page(lang):
 
 
 def _display_name(user):
-    return f'{user.first_name} {user.last_name}'.strip() or user.email
+    return f'{user.first_name} {user.last_name}'.strip() or user.phone
 
 
 class DependentConsentRejectView(APIView):

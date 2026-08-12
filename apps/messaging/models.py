@@ -32,7 +32,7 @@ class Thread(models.Model):
         ]
 
     def __str__(self):
-        return f'Thread {self.id} ({self.patient.email} <-> {self.doctor.email})'
+        return f'Thread {self.id} ({self.patient.phone} <-> {self.doctor.phone})'
 
 
 class Message(models.Model):
@@ -81,7 +81,7 @@ class Block(models.Model):
         ]
 
     def __str__(self):
-        return f'{self.blocker.email} blocked {self.blocked.email}'
+        return f'{self.blocker.phone} blocked {self.blocked.phone}'
 
 
 class Report(models.Model):
@@ -127,4 +127,4 @@ class Report(models.Model):
 
     def __str__(self):
         target = f'message {self.message_id}' if self.message_id else f'thread {self.thread_id}'
-        return f'{self.reporter.email} reported {target} ({self.reason})'
+        return f'{self.reporter.phone} reported {target} ({self.reason})'

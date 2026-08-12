@@ -27,7 +27,7 @@ class Conversation(models.Model):
         ordering = ['-updated_at']
 
     def __str__(self):
-        return f'Conversation {self.id} ({self.patient.email})'
+        return f'Conversation {self.id} ({self.patient.phone})'
 
 
 class Message(models.Model):

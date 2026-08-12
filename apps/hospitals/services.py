@@ -90,7 +90,7 @@ def _notify(user_id, template_key, **kwargs):
 
 
 def _display_name(user):
-    return f'{user.first_name} {user.last_name}'.strip() or user.email
+    return f'{user.first_name} {user.last_name}'.strip() or user.phone
 
 
 def _unlink_workplaces(hospital, doctor):

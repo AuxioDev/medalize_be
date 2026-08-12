@@ -321,7 +321,12 @@ class ReviewSerializer(serializers.ModelSerializer):
         # label when this is blank.
         if obj.patient is None:
             return ''
-        return f'{obj.patient.first_name} {obj.patient.last_name}'.strip() or obj.patient.email
+        # No email/phone fallback here (unlike the internal display-name
+        # helpers elsewhere) — this is a public-facing label on a doctor's
+        # review, and first/last name is a required registration field, so
+        # falling through to contact info would only ever leak PII for
+        # pre-migration edge cases, never provide a meaningfully better label.
+        return f'{obj.patient.first_name} {obj.patient.last_name}'.strip()
 
 
 class ReviewCreateSerializer(serializers.Serializer):

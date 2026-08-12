@@ -49,7 +49,7 @@ def get_provider():
 
 
 def _doctor_display_name(doctor):
-    return f'{doctor.first_name} {doctor.last_name}'.strip() or doctor.email
+    return f'{doctor.first_name} {doctor.last_name}'.strip() or doctor.phone
 
 
 def _return_url(result, lang):

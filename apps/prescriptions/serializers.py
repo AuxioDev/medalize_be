@@ -28,10 +28,10 @@ class PrescriptionSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_doctor_name(self, obj):
-        return f'{obj.doctor.first_name} {obj.doctor.last_name}'.strip() or obj.doctor.email
+        return f'{obj.doctor.first_name} {obj.doctor.last_name}'.strip() or obj.doctor.phone
 
     def get_patient_name(self, obj):
-        return f'{obj.patient.first_name} {obj.patient.last_name}'.strip() or obj.patient.email
+        return f'{obj.patient.first_name} {obj.patient.last_name}'.strip() or obj.patient.phone
 
 
 class PrescriptionCreateSerializer(serializers.Serializer):

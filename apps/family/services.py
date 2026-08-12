@@ -46,10 +46,10 @@ def is_adult(date_of_birth):
 
 
 def _display_name(user):
-    """Bare full name, falling back to the email — same idiom as
+    """Bare full name, falling back to the phone number — same idiom as
     apps.notifications.tasks._display_name, duplicated here rather than
     imported since that one is a module-private helper of a different app."""
-    return f'{user.first_name} {user.last_name}'.strip() or user.email
+    return f'{user.first_name} {user.last_name}'.strip() or user.phone
 
 
 def issue_consent_notice(dependent):

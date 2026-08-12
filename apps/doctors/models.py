@@ -115,4 +115,4 @@ class BlockedPeriod(models.Model):
         ordering = ['starts_at']
 
     def __str__(self):
-        return f'{self.doctor.email}: {self.starts_at:%Y-%m-%d} – {self.ends_at:%Y-%m-%d}'
+        return f'{self.doctor.phone}: {self.starts_at:%Y-%m-%d} – {self.ends_at:%Y-%m-%d}'

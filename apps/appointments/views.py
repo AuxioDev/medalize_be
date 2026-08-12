@@ -1026,7 +1026,7 @@ class WaitlistView(APIView):
             {
                 'id': str(e.id),
                 'doctor_id': str(e.doctor_id),
-                'doctor_name': f'{e.doctor.first_name} {e.doctor.last_name}'.strip() or e.doctor.email,
+                'doctor_name': f'{e.doctor.first_name} {e.doctor.last_name}'.strip() or e.doctor.phone,
                 'joined_at': e.created_at.isoformat(),
             }
             for e in entries

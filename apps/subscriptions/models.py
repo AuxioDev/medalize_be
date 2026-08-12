@@ -88,7 +88,7 @@ class Subscription(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f'{self.user.email} — {self.status} ({self.plan or "no plan"})'
+        return f'{self.user.phone} — {self.status} ({self.plan or "no plan"})'
 
 
 class SubscriptionPayment(models.Model):
@@ -146,6 +146,6 @@ class SubscriptionPayment(models.Model):
 
     def __str__(self):
         return (
-            f'{self.subscription.user.email} — {self.plan}: '
+            f'{self.subscription.user.phone} — {self.plan}: '
             f'{self.amount} {self.currency} ({self.status})'
         )
