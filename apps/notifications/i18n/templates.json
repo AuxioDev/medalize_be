@@ -1172,5 +1172,85 @@
       "heading": "链接已失效",
       "body": "此链接已被使用、无效或已过期。"
     }
+  },
+  "phone_verification_code_sms": {
+    "en": {
+      "body": "Medoro verification code: {code}. Valid 10 min. Do not share it."
+    },
+    "ru": {
+      "body": "Код подтверждения Medoro: {code}. Действителен 10 мин. Никому не сообщайте."
+    },
+    "az": {
+      "body": "Medoro təsdiq kodu: {code}. 10 dəq etibarlıdır. Heç kimə bildirməyin."
+    },
+    "tr": {
+      "body": "Medoro doğrulama kodu: {code}. 10 dk geçerli. Kimseyle paylaşmayın."
+    },
+    "fr": {
+      "body": "Code de vérification Medoro : {code}. Valable 10 min. Ne le partagez pas."
+    },
+    "zh": {
+      "body": "Medoro 验证码：{code}，10分钟内有效。请勿泄露给他人。"
+    }
+  },
+  "password_reset_code_sms": {
+    "en": {
+      "body": "Medoro password reset code: {code}. Valid 10 min. Do not share it."
+    },
+    "ru": {
+      "body": "Код сброса пароля Medoro: {code}. Действителен 10 мин. Никому не сообщайте."
+    },
+    "az": {
+      "body": "Medoro parol sıfırlama kodu: {code}. 10 dəq etibarlıdır. Heç kimə bildirməyin."
+    },
+    "tr": {
+      "body": "Medoro şifre sıfırlama kodu: {code}. 10 dk geçerli. Kimseyle paylaşmayın."
+    },
+    "fr": {
+      "body": "Code de réinitialisation Medoro : {code}. Valable 10 min. Ne le partagez pas."
+    },
+    "zh": {
+      "body": "Medoro 密码重置验证码：{code}，10分钟内有效。请勿泄露给他人。"
+    }
+  },
+  "phone_change_code_sms": {
+    "en": {
+      "body": "Medoro phone change code: {code}. Valid 10 min. Do not share it."
+    },
+    "ru": {
+      "body": "Код смены номера Medoro: {code}. Действителен 10 мин. Никому не сообщайте."
+    },
+    "az": {
+      "body": "Medoro nömrə dəyişmə kodu: {code}. 10 dəq etibarlıdır. Heç kimə bildirməyin."
+    },
+    "tr": {
+      "body": "Medoro numara değiştirme kodu: {code}. 10 dk geçerli. Kimseyle paylaşmayın."
+    },
+    "fr": {
+      "body": "Code de changement de numéro Medoro : {code}. Valable 10 min. Ne le partagez pas."
+    },
+    "zh": {
+      "body": "Medoro 更改手机号验证码：{code}，10分钟内有效。请勿泄露给他人。"
+    }
+  },
+  "phone_changed_sms": {
+    "en": {
+      "body": "Your Medoro account phone number was changed to {new_phone}. If this wasn't you, contact support immediately."
+    },
+    "ru": {
+      "body": "Номер телефона вашего аккаунта Medoro изменён на {new_phone}. Если это были не вы, срочно свяжитесь со службой поддержки."
+    },
+    "az": {
+      "body": "Medoro hesabınızın telefon nömrəsi {new_phone} olaraq dəyişdirildi. Bu siz deyildinizsə, dərhal dəstək xidməti ilə əlaqə saxlayın."
+    },
+    "tr": {
+      "body": "Medoro hesabınızın telefon numarası {new_phone} olarak değiştirildi. Bu siz değilseniz, hemen destek ekibiyle iletişime geçin."
+    },
+    "fr": {
+      "body": "Le numéro de téléphone de votre compte Medoro a été changé en {new_phone}. Si ce n'était pas vous, contactez le support immédiatement."
+    },
+    "zh": {
+      "body": "您的 Medoro 账户手机号已更改为 {new_phone}。如果这不是您本人的操作，请立即联系客服。"
+    }
   }
 }

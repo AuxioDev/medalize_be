@@ -15,7 +15,7 @@ class FCMToken(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f'{self.user.email} — {self.token[:20]}...'
+        return f'{self.user.phone} — {self.token[:20]}...'
 
 
 class Notification(models.Model):
@@ -59,7 +59,7 @@ class Notification(models.Model):
         ordering = ['-sent_at']
 
     def __str__(self):
-        return f'{self.user.email} — {self.title}'
+        return f'{self.user.phone} — {self.title}'
 
 
 class NotificationPreference(models.Model):
@@ -94,4 +94,4 @@ class NotificationPreference(models.Model):
     quiet_hours_end = models.TimeField(default=datetime.time(8, 0))
 
     def __str__(self):
-        return f'{self.user.email} preferences'
+        return f'{self.user.phone} preferences'

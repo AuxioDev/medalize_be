@@ -18,8 +18,9 @@ DATE_FORMAT = '%d.%m.%Y %H:%M'
 
 def _display_name(user):
     """Bare full name (no honorific prefix — 'Dr.' etc. lives in the
-    translated template text), falling back to the email address."""
-    return f'{user.first_name} {user.last_name}'.strip() or user.email
+    translated template text), falling back to the phone number (the
+    account identifier)."""
+    return f'{user.first_name} {user.last_name}'.strip() or user.phone or str(user.id)
 
 
 def _prefs_for(user):
@@ -51,18 +52,14 @@ def _within_quiet_hours(prefs):
 
 
 def _send_email(subject, message, user):
-    if not _prefs_for(user).email_enabled:
-        return
-    try:
-        send_mail(
-            subject=subject,
-            message=message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[user.email],
-            fail_silently=False,
-        )
-    except Exception:
-        logger.exception('Failed to send email to %s', user.email)
+    """No-op: User.email was removed once the phone+OTP migration's legacy
+    bridge was retired (Task #18) — the app has no email address to send
+    to for any account anymore. Kept as a function (rather than deleting
+    every one of its ~15 call sites across this file) so a future email
+    channel — or the still-live send_transactional_email, which takes a
+    raw address rather than a User and is unaffected — has exactly one
+    place to be rewired back in."""
+    return
 
 
 def _send_push(user, title, body, data=None):
