@@ -1,5 +1,6 @@
 import datetime
 import logging
+import uuid
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -574,6 +575,43 @@ class DoctorNextSlotView(APIView):
             'next_available_date':
                 timezone.localtime(next_slot).date().isoformat() if next_slot else None,
         })
+
+
+class DoctorNextSlotsBatchView(APIView):
+    """Same data as DoctorNextSlotView, batched — lets a doctor-list screen
+    make one request instead of one per card. Capped at 20 ids (the doctor
+    list's own page size, DoctorListView.get) so this can't be used to warm
+    find_next_slot_at's cache for the whole table. Unknown, inactive, or
+    unverified ids are silently dropped from the response rather than
+    erroring, mirroring DoctorListView's soft-fail filters (city, min_rating)
+    above."""
+    permission_classes = [IsAuthenticated]
+
+    MAX_IDS = 20
+
+    def get(self, request):
+        raw_ids = request.query_params.get('ids', '').strip()
+        if not raw_ids:
+            return Response({})
+
+        ids = []
+        for raw_id in raw_ids.split(',')[:self.MAX_IDS]:
+            try:
+                ids.append(uuid.UUID(raw_id.strip()))
+            except ValueError:
+                continue
+
+        doctors = User.objects.select_related('doctor_profile').filter(
+            pk__in=ids, role='doctor', is_active=True, doctor_profile__is_verified=True,
+            **entitled_doctor_filter(),
+        )
+        result = {}
+        for doctor in doctors:
+            next_slot = find_next_slot_at(doctor)
+            result[str(doctor.pk)] = (
+                timezone.localtime(next_slot).date().isoformat() if next_slot else None
+            )
+        return Response(result)
 
 
 class PatientAppointmentRescheduleView(APIView):

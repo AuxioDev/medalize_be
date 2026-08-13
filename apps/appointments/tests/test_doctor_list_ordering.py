@@ -1,4 +1,5 @@
 import datetime
+import uuid
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -125,6 +126,67 @@ class NextSlotOrderingTests(OrderingTestBase):
         self.as_patient()
         res = self.client.get(DOCTORS_URL)
         self.assertTrue(all(d['next_slot_at'] is None for d in res.data['results']))
+
+
+class NextSlotBatchTests(OrderingTestBase):
+    """DoctorNextSlotsBatchView — the single batched request the doctor-search
+    screen makes instead of one GET .../next-slot/ per card."""
+
+    def setUp(self):
+        super().setUp()
+        today = timezone.now().date()
+        self.alice = _create_verified_doctor('+994501000003', 'Alice', 'Later')
+        alice_wp = self._create_workplace(self.alice)
+        WorkingHours.objects.create(
+            workplace=alice_wp, weekday=(today + datetime.timedelta(days=5)).weekday(),
+            start_time='09:00', end_time='17:00', is_active=True,
+        )
+        # No working hours at all — no slot in the 14-day window.
+        self.aaron = _create_verified_doctor('+994501000004', 'Aaron', 'Empty')
+        self._create_workplace(self.aaron)
+        # Never verified — must not appear in the batch response at all.
+        self.unverified = User.objects.create_user(
+            phone='+994501000005', password='Pass1234', role='doctor',
+            first_name='Nora', last_name='Pending',
+        )
+
+    def test_batch_happy_path(self):
+        self.as_patient()
+        ids = f'{self.doctor.pk},{self.alice.pk},{self.aaron.pk}'
+        res = self.client.get(f'{DOCTORS_URL}next-slots/?ids={ids}')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIsNotNone(res.data[str(self.doctor.pk)])
+        self.assertIsNotNone(res.data[str(self.alice.pk)])
+        self.assertIsNone(res.data[str(self.aaron.pk)])
+
+    def test_unverified_doctor_omitted(self):
+        self.as_patient()
+        res = self.client.get(f'{DOCTORS_URL}next-slots/?ids={self.unverified.pk}')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertNotIn(str(self.unverified.pk), res.data)
+
+    def test_empty_ids_returns_empty_object(self):
+        self.as_patient()
+        res = self.client.get(f'{DOCTORS_URL}next-slots/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data, {})
+
+    def test_malformed_id_is_skipped_not_a_500(self):
+        self.as_patient()
+        res = self.client.get(f'{DOCTORS_URL}next-slots/?ids=not-a-uuid,{self.doctor.pk}')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIsNotNone(res.data[str(self.doctor.pk)])
+
+    def test_ids_beyond_the_cap_are_ignored(self):
+        self.as_patient()
+        filler = ','.join(str(uuid.uuid4()) for _ in range(20))
+        # John and Alice land at positions 21-22, past MAX_IDS=20, so neither
+        # should make it into the response even though both are real.
+        ids = f'{filler},{self.doctor.pk},{self.alice.pk}'
+        res = self.client.get(f'{DOCTORS_URL}next-slots/?ids={ids}')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertNotIn(str(self.doctor.pk), res.data)
+        self.assertNotIn(str(self.alice.pk), res.data)
 
 
 BAKU = {'lat': '40.409300', 'lng': '49.867100'}
