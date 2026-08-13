@@ -1072,6 +1072,9 @@ class WaitlistView(APIView):
 
     def get(self, request):
         entries = Waitlist.objects.filter(patient=request.user).select_related('doctor')
+        doctor_id = request.query_params.get('doctor_id')
+        if doctor_id:
+            entries = entries.filter(doctor_id=doctor_id)
         data = [
             {
                 'id': str(e.id),
