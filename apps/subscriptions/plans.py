@@ -32,7 +32,7 @@ PLAN_NAMES = {
 }
 
 PERIOD_DAYS = 30
-TRIAL_DAYS = 7
+TRIAL_DAYS = 30
 GRACE_DAYS = 14
 
 # Plain role strings ('doctor'/'hospital'), not apps.users.models.User.ROLE_*

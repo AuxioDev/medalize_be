@@ -677,32 +677,32 @@
     "en": {
       "subject": "Your Trial Is Ending Soon — DocLine",
       "title": "Trial Ending Soon",
-      "body": "Your free 7-day trial is ending soon. Subscribe now to keep your profile visible to patients without interruption."
+      "body": "Your free 30-day trial is ending soon. Subscribe now to keep your profile visible to patients without interruption."
     },
     "ru": {
       "subject": "Ваш пробный период скоро закончится — DocLine",
       "title": "Пробный период скоро закончится",
-      "body": "Ваш бесплатный 7-дневный пробный период скоро закончится. Оформите подписку, чтобы ваш профиль оставался видимым для пациентов без перерыва."
+      "body": "Ваш бесплатный 30-дневный пробный период скоро закончится. Оформите подписку, чтобы ваш профиль оставался видимым для пациентов без перерыва."
     },
     "az": {
       "subject": "Sınaq müddətiniz bitir — DocLine",
       "title": "Sınaq müddəti bitir",
-      "body": "Pulsuz 7 günlük sınaq müddətiniz tezliklə başa çatır. Profilinizin pasiyentlər üçün fasiləsiz görünməsi üçün indi abunə olun."
+      "body": "Pulsuz 30 günlük sınaq müddətiniz tezliklə başa çatır. Profilinizin pasiyentlər üçün fasiləsiz görünməsi üçün indi abunə olun."
     },
     "tr": {
       "subject": "Deneme Süreniz Yakında Sona Eriyor — DocLine",
       "title": "Deneme Süresi Sona Eriyor",
-      "body": "Ücretsiz 7 günlük deneme süreniz yakında sona eriyor. Profilinizin hastalar tarafından kesintisiz görünmeye devam etmesi için hemen abone olun."
+      "body": "Ücretsiz 30 günlük deneme süreniz yakında sona eriyor. Profilinizin hastalar tarafından kesintisiz görünmeye devam etmesi için hemen abone olun."
     },
     "fr": {
       "subject": "Votre essai gratuit se termine bientôt — DocLine",
       "title": "Fin de l'essai gratuit",
-      "body": "Votre essai gratuit de 7 jours se termine bientôt. Abonnez-vous dès maintenant pour que votre profil reste visible aux patients sans interruption."
+      "body": "Votre essai gratuit de 30 jours se termine bientôt. Abonnez-vous dès maintenant pour que votre profil reste visible aux patients sans interruption."
     },
     "zh": {
       "subject": "您的试用期即将结束 — DocLine",
       "title": "试用期即将结束",
-      "body": "您的7天免费试用期即将结束。请立即订阅，以确保您的资料对患者持续可见。"
+      "body": "您的30天免费试用期即将结束。请立即订阅，以确保您的资料对患者持续可见。"
     }
   },
   "trial_ended": {
