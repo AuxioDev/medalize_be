@@ -244,15 +244,24 @@ EMAIL_USE_TLS = env.bool('EMAIL_USE_TLS', default=True)
 DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='noreply@medalize.az')
 
 # ── SMS (phone+OTP auth: verification/reset/change codes) ────────────────────
-# Generic JSON-over-HTTP gateway config (apps.notifications.sms.HttpSmsProvider)
-# — fits the request shape most Azerbaijan-focused SMS aggregators expose
-# (direct-connect to Azercell/Bakcell/Nar). Left blank in dev/test/CI, which
+# Generic JSON-over-HTTP gateway config. Left blank in dev/test/CI, which
 # falls back to ConsoleSmsProvider (logs instead of sending — see
 # apps.notifications.sms.get_sms_provider) the same way EMAIL_BACKEND is
 # swapped to locmem in config.test_settings.
+# SMS_PROVIDER selects which apps.notifications.sms.SmsProvider subclass
+# get_sms_provider() returns (ignored while SMS_API_URL/SMS_API_KEY are
+# blank — ConsoleSmsProvider always wins then):
+#   generic — (default) HttpSmsProvider, POST {to, text, from} — fits the
+#             request shape most Azerbaijan-focused SMS aggregators expose
+#             (direct-connect to Azercell/Bakcell/Nar).
+#   onesms  — OneSmsProvider for 1sms.az (JOINUP MMC). See its docstring in
+#             apps.notifications.sms — the field shape is an unverified
+#             guess pending confirmation from 1sms.az support; do not use
+#             in production until confirmed.
+SMS_PROVIDER = env('SMS_PROVIDER', default='generic')
 SMS_API_URL = env('SMS_API_URL', default='')
 SMS_API_KEY = env('SMS_API_KEY', default='')
-SMS_SENDER_ID = env('SMS_SENDER_ID', default='Medoro')
+SMS_SENDER_ID = env('SMS_SENDER_ID', default='DocLine')
 
 # ── Social login (Google / Apple id_token verification) ──────────────────────
 # Comma-separated OAuth client ids accepted as `aud` in Google id_tokens
