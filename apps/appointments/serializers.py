@@ -151,6 +151,15 @@ class AppointmentSerializer(serializers.ModelSerializer):
         return timezone.now() - review.created_at <= timedelta(days=REVIEW_EDIT_WINDOW_DAYS)
 
     def get_has_open_dispute(self, obj):
+        # Reuses the prefetched, already-status-filtered list set by
+        # _with_appointment_list_prefetches (views.py) when present — a
+        # plain .filter() on a reverse manager always bypasses the
+        # prefetch_related cache, so that view builds this to_attr instead.
+        # Falls back to a direct query for the single-object views that
+        # don't need the prefetch (one appointment, not a list — no N+1).
+        prefetched = getattr(obj, 'prefetched_open_disputes', None)
+        if prefetched is not None:
+            return bool(prefetched)
         return obj.disputes.filter(status=AppointmentDispute.STATUS_OPEN).exists()
 
 

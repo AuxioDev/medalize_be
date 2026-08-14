@@ -54,8 +54,8 @@ class FavoriteTests(AppointmentTestBase):
         self._add()
         res = self.client.get(FAVORITES_URL)
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(res.data), 1)
-        card = res.data[0]
+        self.assertEqual(res.data['count'], 1)
+        card = res.data['results'][0]
         self.assertEqual(card['id'], str(self.doctor.pk))
         self.assertEqual(card['first_name'], 'John')
         for field in ('specialization', 'primary_workplace', 'average_rating', 'review_count'):
@@ -67,7 +67,7 @@ class FavoriteTests(AppointmentTestBase):
         res = self.client.delete(f'{FAVORITES_URL}{self.doctor.pk}/')
         self.assertEqual(res.status_code, status.HTTP_204_NO_CONTENT)
         self.assertEqual(Favorite.objects.count(), 0)
-        self.assertEqual(self.client.get(FAVORITES_URL).data, [])
+        self.assertEqual(self.client.get(FAVORITES_URL).data['results'], [])
 
     def test_remove_missing_favorite_returns_404(self):
         self.as_patient()
@@ -83,7 +83,7 @@ class FavoriteTests(AppointmentTestBase):
         )
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {other_token}')
         res = self.client.get(FAVORITES_URL)
-        self.assertEqual(res.data, [])
+        self.assertEqual(res.data['results'], [])
         res = self.client.delete(f'{FAVORITES_URL}{self.doctor.pk}/')
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
 

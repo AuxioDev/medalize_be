@@ -6,7 +6,8 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.db.models import (
-    Avg, Case, Count, ExpressionWrapper, F, FloatField, Max, OuterRef, Q, Subquery, Value, When,
+    Avg, Case, Count, ExpressionWrapper, F, FloatField, Max, OuterRef, Prefetch, Q, Subquery, Value,
+    When,
 )
 from django.db.models.functions import ACos, Cos, Greatest, Least, Radians, Sin
 from django.utils import timezone
@@ -382,6 +383,28 @@ class SlotListView(APIView):
         return Response({'slots': free})
 
 
+def _with_appointment_list_prefetches(qs):
+    """select_related('review') turns AppointmentSerializer.get_review/
+    get_has_review/get_can_edit_review's obj.review access into a JOIN
+    instead of one query per row. prefetch_related(..., to_attr=) does the
+    same for get_has_open_dispute's obj.disputes.filter(...).exists() — a
+    plain prefetch_related('disputes') wouldn't help there, since a fresh
+    .filter() call on a reverse manager always bypasses the prefetch cache;
+    to_attr stores the already-filtered list instead, which
+    get_has_open_dispute reads directly. Used by the two paginated list
+    endpoints (patient's and doctor's own appointments) — the ~20
+    single-object call sites elsewhere in this file don't need it, and
+    AppointmentSerializer falls back to the unprefetched query path when
+    the to_attr isn't present."""
+    return qs.select_related('review').prefetch_related(
+        Prefetch(
+            'disputes',
+            queryset=AppointmentDispute.objects.filter(status=AppointmentDispute.STATUS_OPEN),
+            to_attr='prefetched_open_disputes',
+        ),
+    )
+
+
 class PatientAppointmentListCreateView(APIView):
     permission_classes = [IsPatient]
 
@@ -394,7 +417,7 @@ class PatientAppointmentListCreateView(APIView):
         return super().get_throttles()
 
     def get(self, request):
-        qs = (
+        qs = _with_appointment_list_prefetches(
             Appointment.objects
             .filter(patient=request.user)
             .select_related('doctor', 'doctor__doctor_profile', 'patient', 'dependent', 'workplace')
@@ -742,7 +765,7 @@ class DoctorAppointmentListView(APIView):
     permission_classes = [IsDoctor]
 
     def get(self, request):
-        qs = (
+        qs = _with_appointment_list_prefetches(
             Appointment.objects
             .filter(doctor=request.user)
             .select_related('doctor', 'doctor__doctor_profile', 'patient', 'dependent', 'workplace')
@@ -1132,8 +1155,11 @@ class FavoriteListCreateView(APIView):
             )
             .order_by('-favorited_at')
         )
-        return Response(
-            DoctorPublicSerializer(doctors, many=True, context={'request': request}).data
+        paginator = PageNumberPagination()
+        paginator.page_size = 20
+        page = paginator.paginate_queryset(doctors, request)
+        return paginator.get_paginated_response(
+            DoctorPublicSerializer(page, many=True, context={'request': request}).data
         )
 
     def post(self, request):
