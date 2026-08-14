@@ -2,15 +2,19 @@
 
 Chat flow per user message (``handle_user_message``):
 
-1. Emergency keyword check — deterministic, checked against all supported
+1. Self-harm keyword check — deterministic, all supported languages, ahead
+   of the general emergency check below since it needs a different
+   (crisis-line, non-clinical) tone. Highest priority; skips everything
+   else.
+2. Emergency keyword check — deterministic, checked against all supported
    languages (not just the patient's) since a patient may type in a
-   different language than their profile setting. Highest priority; skips
-   template matching entirely.
-2. Template match — fuzzy match against the active ``ResponseTemplate``
+   different language than their profile setting. Skips template matching
+   entirely.
+3. Template match — fuzzy match against the active ``ResponseTemplate``
    bank, patient's language only.
-3. Off-topic keyword match — canned ``not_medical_refusal`` for clearly
+4. Off-topic keyword match — canned ``not_medical_refusal`` for clearly
    non-medical topics (weather, sports, finance, ...).
-4. Otherwise — canned ``assistant_unclear`` ("I don't understand").
+5. Otherwise — canned ``assistant_unclear`` ("I don't understand").
 """
 from django.db.models import Avg, Count, F
 from rapidfuzz import fuzz
@@ -52,6 +56,32 @@ _EMERGENCY_KEYWORDS = {
            '一侧突然无力', '大出血', '出血不止', '失去意识', '昏迷', '严重过敏反应', '喉咙肿胀'],
 }
 
+# Draft — same "MUST be reviewed" status as _EMERGENCY_KEYWORDS above (see
+# EMERGENCY_KEYWORDS_REVIEW.md section A for the full writeup, sourcing, and
+# reviewer checklist). Confidence is high for en/ru/fr, medium for zh, and
+# medium-low for az/tr specifically — colloquial self-harm disclosure is a
+# subtler register than the other 5 categories, and these two have not been
+# checked by a native speaker. Checked separately from and BEFORE
+# _EMERGENCY_KEYWORDS in handle_user_message: self_harm_warning uses a
+# warm, non-clinical tone (crisis-line numbers) rather than emergency_
+# warning's "call an ambulance" framing, which is the wrong register for
+# someone disclosing suicidal ideation.
+_SELF_HARM_KEYWORDS = {
+    'en': ['want to die', 'want to kill myself', 'kill myself', 'suicide', 'suicidal',
+           'end my life', "don't want to live", 'not worth living', 'hurting myself',
+           'self-harm', 'cutting myself'],
+    'ru': ['хочу умереть', 'хочу покончить с собой', 'покончить с собой', 'самоубийство',
+           'суицид', 'не хочу жить', 'не хочу больше жить', 'причиняю себе боль',
+           'режу себя', 'хочу себя убить'],
+    'az': ['ölmək istəyirəm', 'özümü öldürmək istəyirəm', 'intihar', 'özümə zərər vermək',
+           'yaşamaq istəmirəm', 'artıq yaşamaq istəmirəm'],
+    'tr': ['ölmek istiyorum', 'kendimi öldürmek istiyorum', 'intihar', 'kendime zarar vermek',
+           'yaşamak istemiyorum', 'artık yaşamak istemiyorum'],
+    'fr': ['je veux mourir', 'je veux me suicider', 'me suicider', 'suicide',
+           'je ne veux plus vivre', 'envie de mourir', 'me faire du mal', "m'automutiler"],
+    'zh': ['我想死', '自杀', '想自杀', '不想活了', '伤害自己', '想结束生命'],
+}
+
 # Lighter-stakes draft list — only decides which of two fallback messages to
 # show, so tone/coverage can be improved over time without a safety review.
 _OFF_TOPIC_KEYWORDS = {
@@ -78,6 +108,16 @@ def _is_emergency(text):
     return any(
         kw.lower() in lowered
         for keywords in _EMERGENCY_KEYWORDS.values()
+        for kw in keywords
+    )
+
+
+def _is_self_harm(text):
+    """Same all-languages matching rationale as _is_emergency above."""
+    lowered = text.lower()
+    return any(
+        kw.lower() in lowered
+        for keywords in _SELF_HARM_KEYWORDS.values()
         for kw in keywords
     )
 
@@ -169,6 +209,15 @@ def handle_user_message(conversation, patient, text):
     Message.objects.create(
         conversation=conversation, role=Message.ROLE_USER, content=text
     )
+
+    if _is_self_harm(text):
+        reply = Message.objects.create(
+            conversation=conversation,
+            role=Message.ROLE_ASSISTANT,
+            content=assistant_message('self_harm_warning', lang),
+        )
+        _touch_conversation(conversation)
+        return reply
 
     if _is_emergency(text):
         reply = Message.objects.create(

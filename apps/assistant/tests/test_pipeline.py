@@ -107,6 +107,77 @@ class EmergencyDetectionTests(AssistantTestCase):
         self.assertEqual(self.conversation.messages.count(), 2)
 
 
+class SelfHarmDetectionTests(AssistantTestCase):
+    """Draft category, checked ahead of the general emergency check — see
+    EMERGENCY_KEYWORDS_REVIEW.md section A for sourcing/review status. Not
+    yet confirmed by a native speaker for az/tr specifically; these tests
+    only pin down the engineering behavior (priority, all-languages
+    matching, no suggested doctors), not linguistic correctness."""
+
+    def setUp(self):
+        super().setUp()
+        self.conversation = Conversation.objects.create(patient=self.patient)
+
+    def _post(self, content):
+        return self.client.post(messages_url(self.conversation.pk), {'content': content}, format='json')
+
+    def test_self_harm_keyword_in_english(self):
+        res = self._post('I want to kill myself')
+        self.assertEqual(res.data['content'], assistant_message('self_harm_warning', 'en'))
+
+    def test_self_harm_keyword_in_russian(self):
+        self.patient.language = 'ru'
+        self.patient.save(update_fields=['language'])
+        res = self._post('я хочу покончить с собой')
+        self.assertEqual(res.data['content'], assistant_message('self_harm_warning', 'ru'))
+
+    def test_self_harm_keyword_in_azerbaijani(self):
+        res = self._post('özümü öldürmək istəyirəm')
+        self.assertEqual(res.data['content'], assistant_message('self_harm_warning', 'en'))
+
+    def test_self_harm_keyword_in_turkish(self):
+        res = self._post('kendimi öldürmek istiyorum')
+        self.assertEqual(res.data['content'], assistant_message('self_harm_warning', 'en'))
+
+    def test_self_harm_keyword_in_french(self):
+        res = self._post('je veux me suicider')
+        self.assertEqual(res.data['content'], assistant_message('self_harm_warning', 'en'))
+
+    def test_self_harm_keyword_in_chinese(self):
+        res = self._post('我想自杀')
+        self.assertEqual(res.data['content'], assistant_message('self_harm_warning', 'en'))
+
+    def test_detected_regardless_of_patient_profile_language(self):
+        # patient.language stays the 'en' default but the patient types in Russian.
+        res = self._post('не хочу больше жить')
+        self.assertEqual(res.data['content'], assistant_message('self_harm_warning', 'en'))
+
+    def test_takes_priority_over_emergency_keyword_match(self):
+        # Deliberately contains both an _EMERGENCY_KEYWORDS phrase ("can't
+        # breathe") and a _SELF_HARM_KEYWORDS phrase ("kill myself") — the
+        # crisis-line response must win, not the "call an ambulance" one
+        # (see the module docstring/comment above _SELF_HARM_KEYWORDS for
+        # why the tone difference matters).
+        res = self._post("I can't breathe and I want to kill myself")
+        self.assertEqual(res.data['content'], assistant_message('self_harm_warning', 'en'))
+
+    def test_takes_priority_over_a_matching_template(self):
+        ResponseTemplate.objects.create(
+            triggers={'en': ['want to die']},
+            answers={'en': 'That sounds hard.'},
+        )
+        res = self._post('I want to die')
+        self.assertEqual(res.data['content'], assistant_message('self_harm_warning', 'en'))
+
+    def test_response_does_not_query_doctors(self):
+        res = self._post('I have been hurting myself')
+        self.assertEqual(res.data['suggested_doctors'], [])
+
+    def test_conversation_has_two_messages(self):
+        self._post('I want to kill myself')
+        self.assertEqual(self.conversation.messages.count(), 2)
+
+
 class NotMedicalTests(AssistantTestCase):
     """Two distinct fallbacks for a message that doesn't match any template:
     a lightweight off-topic keyword list -> not_medical_refusal, anything

@@ -38,5 +38,13 @@
     "tr": "Ne sormak istediğinizi anlamadım. Lütfen semptomlarınız, hastalığınız veya doktor bulma ile ilgili sorunuzu farklı şekilde ifade eder misiniz?",
     "fr": "Je ne comprends pas votre question. Pourriez-vous reformuler votre question sur vos symptômes, une maladie ou la recherche d'un médecin ?",
     "zh": "我不明白您在问什么。能否换一种方式描述您的症状、病情或寻找医生的问题？"
+  },
+  "self_harm_warning": {
+    "en": "It sounds like you might be going through something really difficult right now. You're not alone, and help is available — you can talk to someone right now, for free and confidentially, by calling the Republican Mental Health Center's helpline: 012 409 39 28 (24/7) or 012 566 50 61. If you or someone else is in immediate danger, call 103 (ambulance) or 112 (emergency services).",
+    "ru": "Похоже, вам сейчас очень тяжело. Вы не одни, и помощь доступна — вы можете бесплатно и конфиденциально поговорить с кем-то прямо сейчас по телефону горячей линии Республиканского центра психического здоровья: 012 409 39 28 (круглосуточно) или 012 566 50 61. Если вам или кому-то рядом угрожает непосредственная опасность, позвоните 103 (скорая помощь) или 112 (служба спасения).",
+    "az": "Deyəsən, hazırda çox çətin bir dövr yaşayırsınız. Siz tək deyilsiniz və kömək mövcuddur — Respublika Psixi Sağlamlıq Mərkəzinin qaynar xətti ilə pulsuz və məxfi şəkildə indi danışa bilərsiniz: 012 409 39 28 (24 saat) və ya 012 566 50 61. Əgər siz və ya başqası dərhal təhlükə altındadırsa, 103 (təcili yardım) və ya 112 (xilasetmə xidməti) nömrəsinə zəng edin.",
+    "tr": "Şu anda gerçekten zor bir dönemden geçiyor gibisiniz. Yalnız değilsiniz ve yardım mevcut — Respublika Ruh Sağlığı Merkezi'nin hattını arayarak ücretsiz ve gizli şekilde hemen biriyle konuşabilirsiniz: 012 409 39 28 (7/24) veya 012 566 50 61. Siz ya da bir başkası acil tehlikedeyse 103 (ambulans) veya 112 (acil durum hattı) arayın.",
+    "fr": "On dirait que vous traversez un moment très difficile. Vous n'êtes pas seul(e), de l'aide est disponible — vous pouvez parler à quelqu'un dès maintenant, gratuitement et en toute confidentialité, en appelant la ligne d'assistance du Centre républicain de santé mentale : 012 409 39 28 (24h/24) ou 012 566 50 61. Si vous ou une autre personne êtes en danger immédiat, appelez le 103 (ambulance) ou le 112 (services d'urgence).",
+    "zh": "听起来您现在可能正经历一段非常艰难的时期。您并不孤单，现在就可以获得帮助——您可以拨打共和国心理健康中心的热线，免费、保密地与人交谈：012 409 39 28（24小时）或 012 566 50 61。如果您或他人正处于紧急危险中，请拨打103（救护车）或112（紧急服务）。"
   }
 }
