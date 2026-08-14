@@ -10,7 +10,7 @@ class DependentAdmin(admin.ModelAdmin):
         'consent_notice_sent_at', 'consent_objected_at', 'is_active', 'created_at',
     ]
     list_filter = ['relationship', 'is_active']
-    search_fields = ['first_name', 'last_name', 'managed_by__email', 'contact_email']
+    search_fields = ['first_name', 'last_name', 'managed_by__phone', 'contact_email']
     raw_id_fields = ['managed_by']
     # Token hash/expiry are set exclusively by apps.family.services — never
     # hand-edited from admin.

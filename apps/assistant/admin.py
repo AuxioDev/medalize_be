@@ -6,7 +6,7 @@ from .models import Conversation, Message, ResponseTemplate
 @admin.register(Conversation)
 class ConversationAdmin(admin.ModelAdmin):
     list_display = ['id', 'patient', 'created_at', 'updated_at']
-    search_fields = ['patient__email']
+    search_fields = ['patient__phone']
     ordering = ['-updated_at']
 
 
@@ -16,7 +16,7 @@ class MessageAdmin(admin.ModelAdmin):
     list_filter = ['flagged', 'role']
     # content is encrypted at rest so it cannot be searched; flag_reason and
     # the owner's email are the moderation entry points.
-    search_fields = ['conversation__patient__email', 'flag_reason']
+    search_fields = ['conversation__patient__phone', 'flag_reason']
     ordering = ['-created_at']
 
 

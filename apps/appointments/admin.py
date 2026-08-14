@@ -9,14 +9,14 @@ class AppointmentAdmin(admin.ModelAdmin):
         'id', 'doctor', 'patient', 'workplace', 'starts_at', 'status', 'doctor_cancelled_late',
     ]
     list_filter = ['status', 'doctor_cancelled_late']
-    search_fields = ['doctor__email', 'patient__email']
+    search_fields = ['doctor__phone', 'patient__phone']
     ordering = ['-starts_at']
 
 
 @admin.register(Favorite)
 class FavoriteAdmin(admin.ModelAdmin):
     list_display = ['patient', 'doctor', 'created_at']
-    search_fields = ['doctor__email', 'patient__email']
+    search_fields = ['doctor__phone', 'patient__phone']
     ordering = ['-created_at']
 
 
@@ -24,7 +24,7 @@ class FavoriteAdmin(admin.ModelAdmin):
 class AppointmentDisputeAdmin(admin.ModelAdmin):
     list_display = ['id', 'appointment', 'filed_by', 'status', 'created_at', 'resolved_at']
     list_filter = ['status']
-    search_fields = ['appointment__id', 'filed_by__email']
+    search_fields = ['appointment__id', 'filed_by__phone']
     ordering = ['-created_at']
 
 
@@ -32,5 +32,5 @@ class AppointmentDisputeAdmin(admin.ModelAdmin):
 class ReviewAdmin(admin.ModelAdmin):
     list_display = ['doctor', 'patient', 'rating', 'needs_manual_review', 'created_at']
     list_filter = ['rating', 'needs_manual_review']
-    search_fields = ['doctor__email', 'patient__email']
+    search_fields = ['doctor__phone', 'patient__phone']
     ordering = ['-created_at']

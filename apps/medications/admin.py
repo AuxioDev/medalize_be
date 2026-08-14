@@ -7,7 +7,7 @@ from .models import DoseLog, Medication, MedicationSchedule
 class MedicationAdmin(admin.ModelAdmin):
     list_display = ['name', 'patient', 'source', 'is_active', 'created_at']
     list_filter = ['source', 'is_active']
-    search_fields = ['name', 'patient__email']
+    search_fields = ['name', 'patient__phone']
     raw_id_fields = ['patient']
 
 

@@ -11,6 +11,6 @@ class PrescriptionItemInline(admin.TabularInline):
 @admin.register(Prescription)
 class PrescriptionAdmin(admin.ModelAdmin):
     list_display = ['id', 'doctor', 'patient', 'appointment', 'issued_at']
-    search_fields = ['doctor__email', 'patient__email']
+    search_fields = ['doctor__phone', 'patient__phone']
     raw_id_fields = ['appointment', 'doctor', 'patient']
     inlines = [PrescriptionItemInline]

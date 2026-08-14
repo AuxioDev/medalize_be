@@ -14,5 +14,5 @@ class PaymentAdmin(admin.ModelAdmin):
         'created_at', 'refunded_at',
     ]
     list_filter = ['status', 'provider', 'currency']
-    search_fields = ['doctor__email', 'patient__email', 'provider_order_id']
+    search_fields = ['doctor__phone', 'patient__phone', 'provider_order_id']
     raw_id_fields = ['appointment', 'doctor', 'patient']

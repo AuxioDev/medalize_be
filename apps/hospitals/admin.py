@@ -22,7 +22,7 @@ class HospitalAdmin(admin.ModelAdmin):
 
     list_display = ['name', 'city', 'status', 'claim_status', 'owner', 'created_at']
     list_filter = ['status', 'claim_status', 'city']
-    search_fields = ['name', 'owner__email', 'address']
+    search_fields = ['name', 'owner__phone', 'address']
     readonly_fields = [
         'id', 'normalized_name', 'region', 'created_at', 'updated_at',
         'claim_requested_at', 'claim_reviewed_at',
@@ -99,6 +99,6 @@ class HospitalDoctorLinkAdmin(admin.ModelAdmin):
 
     list_display = ['hospital', 'doctor', 'status', 'requested_by', 'updated_at']
     list_filter = ['status', 'requested_by']
-    search_fields = ['hospital__name', 'doctor__email']
+    search_fields = ['hospital__name', 'doctor__phone']
     raw_id_fields = ['hospital', 'doctor', 'decided_by']
     readonly_fields = ['id', 'created_at', 'updated_at', 'decided_at']
