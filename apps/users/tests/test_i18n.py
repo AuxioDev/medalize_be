@@ -303,4 +303,4 @@ class LocalizedNotificationTests(APITestCase):
         mock_send.assert_called_once()
         sent_phone, sent_body = mock_send.call_args[0]
         self.assertEqual(sent_phone, '+994501234567')
-        self.assertIn('Код сброса пароля Medoro', sent_body)
+        self.assertIn('Код сброса пароля DocLine', sent_body)

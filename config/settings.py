@@ -138,7 +138,7 @@ LANGUAGE_CODE = 'en-us'
 # which uses this setting as the "current timezone" — so this value must
 # match where doctors actually practice, not UTC, or a doctor entering
 # "09:00" has it silently stored/interpreted as 09:00 in the wrong zone. If
-# Medoro ever expands to doctors/hospitals in genuinely different
+# DocLine ever expands to doctors/hospitals in genuinely different
 # timezones, this needs to become a per-workplace field instead.
 TIME_ZONE = env('TIME_ZONE', default='Asia/Baku')
 USE_I18N = True
