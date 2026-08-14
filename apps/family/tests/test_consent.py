@@ -2,7 +2,6 @@ import re
 from datetime import date, timedelta
 from unittest import mock
 
-from django.core import mail
 from django.core.cache import cache
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -12,6 +11,8 @@ from apps.family.models import Dependent
 from apps.family.throttles import DependentConsentRateThrottle
 
 DEPENDENTS_URL = '/api/dependents/'
+
+SMS_PATCH_TARGET = 'apps.notifications.sms.send_transactional_sms.delay'
 
 
 def _detail_url(pk):
@@ -44,7 +45,7 @@ def _adult_dob():
 
 def _extract_token(body):
     m = re.search(r'token=([^&\s]+)', body)
-    assert m, f'no token found in email body: {body!r}'
+    assert m, f'no token found in SMS body: {body!r}'
     return m.group(1)
 
 
@@ -63,11 +64,20 @@ class ConsentTestBase(APITestCase):
         cache.clear()
         self.patient_token = _register_and_login(self.client, patient_payload())
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {self.patient_token}')
-        mail.outbox.clear()
+
+        sms_patcher = mock.patch(SMS_PATCH_TARGET)
+        self.mock_sms = sms_patcher.start()
+        self.addCleanup(sms_patcher.stop)
 
     def _patient(self):
         from django.contrib.auth import get_user_model
         return get_user_model().objects.get(phone='+994501234567')
+
+    def _sms_body(self, call_index=0):
+        return self.mock_sms.call_args_list[call_index][0][1]
+
+    def _sms_phone(self, call_index=0):
+        return self.mock_sms.call_args_list[call_index][0][0]
 
 
 class DateOfBirthRequiredTests(ConsentTestBase):
@@ -116,121 +126,132 @@ class DateOfBirthRequiredTests(ConsentTestBase):
 
 
 class AdultConsentNoticeTests(ConsentTestBase):
-    def test_minor_dependent_does_not_require_contact_email(self):
+    def test_minor_dependent_does_not_require_contact_phone(self):
         res = self.client.post(DEPENDENTS_URL, _dependent_payload(date_of_birth=_child_dob()), format='json')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(len(mail.outbox), 0)
+        self.mock_sms.assert_not_called()
         self.assertIsNone(res.data['consent_notice_sent_at'])
 
-    def test_adult_dependent_without_contact_email_returns_400(self):
+    def test_adult_dependent_without_contact_phone_returns_400(self):
         res = self.client.post(
             DEPENDENTS_URL,
             _dependent_payload(relationship='spouse', date_of_birth=_adult_dob()),
             format='json',
         )
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('contact_email', res.data['errors'])
+        self.assertIn('contact_phone', res.data['errors'])
 
-    def test_adult_dependent_with_only_contact_phone_returns_400(self):
-        # Phone alone is deliberately not enough — see Dependent's docstring
-        # and DependentCreateSerializer.validate: there is no SMS delivery
-        # path in this codebase, only email, so the notice can only be
-        # guaranteed to reach the dependent via contact_email.
-        res = self.client.post(
-            DEPENDENTS_URL,
-            _dependent_payload(
-                relationship='spouse', date_of_birth=_adult_dob(), contact_phone='+994501234567',
-            ),
-            format='json',
-        )
-        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('contact_email', res.data['errors'])
-
-    def test_adult_dependent_with_contact_email_sends_notice(self):
+    def test_adult_dependent_with_only_contact_email_returns_400(self):
+        # Email alone is deliberately not enough — see Dependent's model
+        # comment and DependentCreateSerializer.validate: the notice is
+        # SMS-only now (email delivery was retired along with
+        # apps.notifications.tasks._send_email becoming a no-op).
         res = self.client.post(
             DEPENDENTS_URL,
             _dependent_payload(
                 relationship='spouse', date_of_birth=_adult_dob(), contact_email='spouse@test.com',
+            ),
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('contact_phone', res.data['errors'])
+
+    def test_invalid_contact_phone_returns_400(self):
+        res = self.client.post(
+            DEPENDENTS_URL,
+            _dependent_payload(
+                relationship='spouse', date_of_birth=_adult_dob(), contact_phone='not-a-phone',
+            ),
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('contact_phone', res.data['errors'])
+
+    def test_adult_dependent_with_contact_phone_sends_notice(self):
+        res = self.client.post(
+            DEPENDENTS_URL,
+            _dependent_payload(
+                relationship='spouse', date_of_birth=_adult_dob(), contact_phone='+994501112233',
             ),
             format='json',
         )
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.assertIsNotNone(res.data['consent_notice_sent_at'])
 
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ['spouse@test.com'])
-        self.assertIn('Jane Doe', mail.outbox[0].body)
-        self.assertIn('reject', mail.outbox[0].body)
+        self.mock_sms.assert_called_once()
+        self.assertEqual(self._sms_phone(), '+994501112233')
+        self.assertIn('Jane Doe', self._sms_body())
+        self.assertIn('reject', self._sms_body())
 
         dependent = Dependent.objects.get(pk=res.data['id'])
         self.assertTrue(dependent.consent_token_hash)
         self.assertIsNotNone(dependent.consent_token_expires_at)
 
-    def test_editing_a_minor_to_adult_without_contact_email_returns_400(self):
+    def test_editing_a_minor_to_adult_without_contact_phone_returns_400(self):
         res = self.client.post(DEPENDENTS_URL, _dependent_payload(), format='json')
         dependent_id = res.data['id']
         res = self.client.patch(
             _detail_url(dependent_id), {'date_of_birth': _adult_dob()}, format='json',
         )
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('contact_email', res.data['errors'])
+        self.assertIn('contact_phone', res.data['errors'])
 
-    def test_editing_a_minor_to_adult_with_contact_email_sends_notice(self):
+    def test_editing_a_minor_to_adult_with_contact_phone_sends_notice(self):
         res = self.client.post(DEPENDENTS_URL, _dependent_payload(), format='json')
         dependent_id = res.data['id']
-        mail.outbox.clear()
+        self.mock_sms.reset_mock()
         res = self.client.patch(
             _detail_url(dependent_id),
-            {'date_of_birth': _adult_dob(), 'contact_email': 'grownup@test.com'},
+            {'date_of_birth': _adult_dob(), 'contact_phone': '+994501112244'},
             format='json',
         )
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ['grownup@test.com'])
+        self.mock_sms.assert_called_once()
+        self.assertEqual(self._sms_phone(), '+994501112244')
 
     def test_unrelated_edit_of_already_adult_dependent_does_not_resend_notice(self):
         res = self.client.post(
             DEPENDENTS_URL,
             _dependent_payload(
-                relationship='spouse', date_of_birth=_adult_dob(), contact_email='spouse@test.com',
+                relationship='spouse', date_of_birth=_adult_dob(), contact_phone='+994501112233',
             ),
             format='json',
         )
         dependent_id = res.data['id']
-        mail.outbox.clear()
+        self.mock_sms.reset_mock()
         res = self.client.patch(_detail_url(dependent_id), {'allergies': 'Shellfish'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mail.outbox), 0)
+        self.mock_sms.assert_not_called()
 
-    def test_changing_contact_email_of_adult_dependent_resends_notice_to_new_address(self):
+    def test_changing_contact_phone_of_adult_dependent_resends_notice_to_new_number(self):
         res = self.client.post(
             DEPENDENTS_URL,
             _dependent_payload(
-                relationship='spouse', date_of_birth=_adult_dob(), contact_email='old@test.com',
+                relationship='spouse', date_of_birth=_adult_dob(), contact_phone='+994501112233',
             ),
             format='json',
         )
         dependent_id = res.data['id']
-        mail.outbox.clear()
+        self.mock_sms.reset_mock()
         res = self.client.patch(
-            _detail_url(dependent_id), {'contact_email': 'new@test.com'}, format='json',
+            _detail_url(dependent_id), {'contact_phone': '+994501112255'}, format='json',
         )
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ['new@test.com'])
+        self.mock_sms.assert_called_once()
+        self.assertEqual(self._sms_phone(), '+994501112255')
 
-    def test_clearing_contact_email_of_adult_dependent_returns_400(self):
+    def test_clearing_contact_phone_of_adult_dependent_returns_400(self):
         res = self.client.post(
             DEPENDENTS_URL,
             _dependent_payload(
-                relationship='spouse', date_of_birth=_adult_dob(), contact_email='spouse@test.com',
+                relationship='spouse', date_of_birth=_adult_dob(), contact_phone='+994501112233',
             ),
             format='json',
         )
         dependent_id = res.data['id']
-        res = self.client.patch(_detail_url(dependent_id), {'contact_email': ''}, format='json')
+        res = self.client.patch(_detail_url(dependent_id), {'contact_phone': ''}, format='json')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('contact_email', res.data['errors'])
+        self.assertIn('contact_phone', res.data['errors'])
 
 
 class SweepDependentConsentNoticesTests(ConsentTestBase):
@@ -243,13 +264,13 @@ class SweepDependentConsentNoticesTests(ConsentTestBase):
         res = self.client.post(
             DEPENDENTS_URL,
             _dependent_payload(
-                relationship='child', date_of_birth=_child_dob(), contact_email='future-adult@test.com',
+                relationship='child', date_of_birth=_child_dob(), contact_phone='+994501112266',
             ),
             format='json',
         )
         dependent_id = res.data['id']
         self.assertIsNone(res.data['consent_notice_sent_at'])
-        mail.outbox.clear()
+        self.mock_sms.reset_mock()
 
         # Simulate the birthday passing with no profile edit in between —
         # a direct DB write, bypassing the serializer entirely, same as
@@ -263,59 +284,59 @@ class SweepDependentConsentNoticesTests(ConsentTestBase):
         dependent = Dependent.objects.get(pk=dependent_id)
         self.assertIsNotNone(dependent.consent_notice_sent_at)
         self.assertTrue(dependent.consent_token_hash)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ['future-adult@test.com'])
+        self.mock_sms.assert_called_once()
+        self.assertEqual(self._sms_phone(), '+994501112266')
 
     def test_already_notified_adult_dependent_is_not_renotified(self):
         res = self.client.post(
             DEPENDENTS_URL,
             _dependent_payload(
-                relationship='spouse', date_of_birth=_adult_dob(), contact_email='spouse@test.com',
+                relationship='spouse', date_of_birth=_adult_dob(), contact_phone='+994501112233',
             ),
             format='json',
         )
         dependent_id = res.data['id']
         self.assertIsNotNone(res.data['consent_notice_sent_at'])
-        mail.outbox.clear()
+        self.mock_sms.reset_mock()
 
         from apps.family.tasks import sweep_dependent_consent_notices
         sweep_dependent_consent_notices()
 
-        self.assertEqual(len(mail.outbox), 0)
+        self.mock_sms.assert_not_called()
 
     def test_minor_dependent_is_untouched_by_sweep(self):
         res = self.client.post(DEPENDENTS_URL, _dependent_payload(date_of_birth=_child_dob()), format='json')
         dependent_id = res.data['id']
-        mail.outbox.clear()
+        self.mock_sms.reset_mock()
 
         from apps.family.tasks import sweep_dependent_consent_notices
         sweep_dependent_consent_notices()
 
         dependent = Dependent.objects.get(pk=dependent_id)
         self.assertIsNone(dependent.consent_notice_sent_at)
-        self.assertEqual(len(mail.outbox), 0)
+        self.mock_sms.assert_not_called()
 
-    def test_adult_dependent_without_contact_email_is_skipped_without_error(self):
+    def test_adult_dependent_without_contact_phone_is_skipped_without_error(self):
         # A legacy row a real serializer path could never produce (adult
-        # DOB with no contact_email) — created directly via the ORM, same
+        # DOB with no contact_phone) — created directly via the ORM, same
         # as DateOfBirthRequiredTests' null-DOB fixture. The sweep must
-        # skip it, not crash issue_consent_notice against a blank email.
+        # skip it, not crash issue_consent_notice against a blank phone.
         Dependent.objects.create(
             managed_by=self._patient(), first_name='Bob', relationship='spouse',
             date_of_birth=_adult_dob(),
         )
-        mail.outbox.clear()
+        self.mock_sms.reset_mock()
 
         from apps.family.tasks import sweep_dependent_consent_notices
         sweep_dependent_consent_notices()
 
-        self.assertEqual(len(mail.outbox), 0)
+        self.mock_sms.assert_not_called()
 
     def test_inactive_dependent_is_not_notified(self):
         res = self.client.post(
             DEPENDENTS_URL,
             _dependent_payload(
-                relationship='child', date_of_birth=_child_dob(), contact_email='ignored@test.com',
+                relationship='child', date_of_birth=_child_dob(), contact_phone='+994501112277',
             ),
             format='json',
         )
@@ -323,25 +344,25 @@ class SweepDependentConsentNoticesTests(ConsentTestBase):
         Dependent.objects.filter(pk=dependent_id).update(
             date_of_birth=_adult_dob(), is_active=False,
         )
-        mail.outbox.clear()
+        self.mock_sms.reset_mock()
 
         from apps.family.tasks import sweep_dependent_consent_notices
         sweep_dependent_consent_notices()
 
-        self.assertEqual(len(mail.outbox), 0)
+        self.mock_sms.assert_not_called()
 
 
 class DependentConsentRejectViewTests(ConsentTestBase):
-    def _create_adult_dependent(self, contact_email='spouse@test.com'):
+    def _create_adult_dependent(self, contact_phone='+994501112233'):
         res = self.client.post(
             DEPENDENTS_URL,
             _dependent_payload(
-                relationship='spouse', date_of_birth=_adult_dob(), contact_email=contact_email,
+                relationship='spouse', date_of_birth=_adult_dob(), contact_phone=contact_phone,
             ),
             format='json',
         )
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
-        token = _extract_token(mail.outbox[0].body)
+        token = _extract_token(self._sms_body())
         self.client.credentials()  # the reject link is used with no auth at all
         return res.data['id'], token
 
@@ -418,14 +439,14 @@ class DependentConsentRejectViewThrottleTests(ConsentTestBase):
 
         self.assertIn(status.HTTP_429_TOO_MANY_REQUESTS, statuses)
 
-    def _create_adult_dependent(self, contact_email='spouse@test.com'):
+    def _create_adult_dependent(self, contact_phone='+994501112233'):
         res = self.client.post(
             DEPENDENTS_URL,
             _dependent_payload(
-                relationship='spouse', date_of_birth=_adult_dob(), contact_email=contact_email,
+                relationship='spouse', date_of_birth=_adult_dob(), contact_phone=contact_phone,
             ),
             format='json',
         )
-        token = _extract_token(mail.outbox[0].body)
+        token = _extract_token(self._sms_body())
         self.client.credentials()
         return res.data['id'], token

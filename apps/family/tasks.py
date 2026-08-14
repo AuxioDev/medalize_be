@@ -27,9 +27,9 @@ def sweep_dependent_consent_notices():
     correct) precise check; being too exclusive would silently miss
     someone, which is the failure mode worth avoiding.
 
-    `contact_email__gt=''` and `consent_notice_sent_at__isnull=True` mirror
+    `contact_phone__gt=''` and `consent_notice_sent_at__isnull=True` mirror
     issue_consent_notice's own preconditions (see its docstring) — a
-    dependent without a contact_email can't be notified at all (the
+    dependent without a contact_phone can't be notified at all (the
     serializer already requires one before an adult dependent can be
     created, so this only matters for pre-existing/legacy rows) and one
     already notified must not be re-notified by this sweep on every
@@ -45,7 +45,7 @@ def sweep_dependent_consent_notices():
     candidates = Dependent.objects.filter(
         is_active=True,
         date_of_birth__isnull=False,
-        contact_email__gt='',
+        contact_phone__gt='',
         consent_notice_sent_at__isnull=True,
         date_of_birth__lte=eighteen_years_ago,
     )

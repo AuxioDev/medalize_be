@@ -64,16 +64,15 @@ class Dependent(models.Model):
     allergies = models.TextField(blank=True)
     chronic_conditions = models.TextField(blank=True)
     medications = models.TextField(blank=True)
-    # Contact channel for an adult (18+) dependent's own consent notice —
-    # same field shape as apps.hospitals.models.Hospital.phone for
-    # consistency. Only contact_email is actually required/used to deliver
-    # the notice (see DependentCreateSerializer.validate) — the consent
-    # notice itself is still email-only (apps.notifications.tasks.
-    # send_transactional_email); the SMS channel added for phone+OTP auth
-    # (apps.notifications.sms) was never wired up to this flow. Kept
-    # anyway as an optional, freeform supplementary field for the account
-    # holder's own records, matching Hospital.phone (also unvalidated
-    # free text).
+    # Contact channel for an adult (18+) dependent's own consent notice.
+    # contact_phone is the one that's actually required/used to deliver the
+    # notice (see DependentCreateSerializer.validate) — sent via SMS
+    # (apps.notifications.sms), the app's primary channel since the
+    # phone+OTP auth migration. contact_email is kept as an optional,
+    # freeform supplementary field for the account holder's own records
+    # (matching apps.hospitals.models.Hospital.phone — also unvalidated
+    # free text) — email delivery to a dependent was retired along with
+    # apps.notifications.tasks._send_email (Task #18) becoming a no-op.
     contact_email = models.EmailField(max_length=255, blank=True)
     contact_phone = models.CharField(max_length=20, blank=True)
     # Consent-notice state for an adult dependent — mirrors

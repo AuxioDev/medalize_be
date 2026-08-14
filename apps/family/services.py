@@ -58,22 +58,22 @@ def issue_consent_notice(dependent):
     with the same django.contrib.auth.hashers.make_password
     PasswordResetOTP.code_hash uses — see apps.users.views.
     PasswordResetRequestView — adapted for a URL token instead of a typed
-    code), emails it to the dependent's own contact_email so they're
+    code), SMSes it to the dependent's own contact_phone so they're
     positively informed that <account holder> added them, and gives them a
     link to object with no login/account required (see
     apps.family.views.DependentConsentRejectView, which verifies +
     consumes the token via verify/apply below).
 
     Called from DependentCreateSerializer.create()/update() whenever a
-    write makes a dependent newly adult-with-a-contact-email, or changes
-    an already-adult dependent's contact_email to a new address — never
+    write makes a dependent newly adult-with-a-contact-phone, or changes
+    an already-adult dependent's contact_phone to a new number — never
     on every unrelated edit (see the serializer for exactly when). A no-op
-    if contact_email is blank: the serializer requires it before an adult
+    if contact_phone is blank: the serializer requires it before an adult
     dependent can be created/edited in the first place, but this stays
     defensive since model state can change outside that serializer (the
     Django admin, a shell, a future caller).
     """
-    if not dependent.contact_email:
+    if not dependent.contact_phone:
         return
 
     token = secrets.token_urlsafe(32)
@@ -97,15 +97,20 @@ def issue_consent_notice(dependent):
 
     try:
         from apps.notifications.i18n import render_template
-        from apps.notifications.tasks import send_transactional_email
+        from apps.notifications.sms import send_transactional_sms
 
+        # Reuses the existing (already professionally translated, 6-language)
+        # dependent_added_notice template — its `body` field reads as a
+        # complete, self-contained message on its own (it never refers back
+        # to a "subject" line), so no separate SMS-flavored template variant
+        # is needed. `subject` is simply unused here.
         tpl = render_template(
             'dependent_added_notice', lang,
             account_holder_name=_display_name(account_holder),
             dependent_name=f'{dependent.first_name} {dependent.last_name}'.strip(),
             reject_url=reject_url,
         )
-        send_transactional_email.delay(tpl['subject'], tpl['body'], dependent.contact_email)
+        send_transactional_sms.delay(dependent.contact_phone, tpl['body'])
     except Exception:
         logger.exception('Failed to enqueue consent notice for dependent %s', dependent.id)
 

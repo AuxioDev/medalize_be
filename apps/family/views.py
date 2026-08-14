@@ -117,19 +117,20 @@ def _display_name(user):
 
 class DependentConsentRejectView(APIView):
     """No-login, token-based page an adult (18+) dependent's own
-    contact_email links to (see apps.family.services.issue_consent_notice)
-    so they can object to being managed as a dependent without needing an
-    account of their own — the product decision this implements is
-    "positively notify, don't gate": the account holder is never blocked
-    from adding e.g. an elderly parent they actively care for, but an
-    adult dependent must be told and given a real, no-login way out.
+    contact_phone is SMSed a link to (see apps.family.services.
+    issue_consent_notice) so they can object to being managed as a
+    dependent without needing an account of their own — the product
+    decision this implements is "positively notify, don't gate": the
+    account holder is never blocked from adding e.g. an elderly parent
+    they actively care for, but an adult dependent must be told and given
+    a real, no-login way out.
 
     GET renders a plain confirmation page and makes **no state change** —
     deliberately two-step rather than acting on the GET itself, so an
-    email client's automatic link-prescanning/virus-scanning bot (which
-    follows every link in an email, including GET links, without a human
-    involved) can never trigger a real objection by itself. Only an actual
-    form submission (POST) does.
+    automatic link-prescanning/preview bot (SMS apps and carriers commonly
+    prefetch links for previews, the same way email clients do, without a
+    human involved) can never trigger a real objection by itself. Only an
+    actual form submission (POST) does.
 
     Registered with permission_classes=[AllowAny]/no authentication (there
     is no account to authenticate) and throttle_classes=
