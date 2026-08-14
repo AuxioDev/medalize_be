@@ -447,3 +447,25 @@ if FIREBASE_CREDENTIALS_JSON:
     except ValueError:
         _fb_cred = fb_credentials.Certificate(FIREBASE_CREDENTIALS_JSON)
         firebase_admin.initialize_app(_fb_cred)
+
+# ── Error tracking (Sentry) ───────────────────────────────────────────────────
+# Leave SENTRY_DSN blank to disable entirely (default) — a 500 or a failed
+# Celery task is then only visible in server logs, same as before this was
+# added. send_default_pii is deliberately left at its default (False): this
+# app handles medical records and phone numbers, and Sentry is a third-party
+# service — request/user data should never be forwarded to it implicitly.
+# traces_sample_rate=0 disables performance-transaction sampling (only error
+# events are sent) — this is a crash-reporting integration, not APM, and it
+# keeps a free-tier Sentry quota from being burned by traffic volume.
+SENTRY_DSN = env('SENTRY_DSN', default='')
+if SENTRY_DSN:
+    import sentry_sdk
+    from sentry_sdk.integrations.celery import CeleryIntegration
+    from sentry_sdk.integrations.django import DjangoIntegration
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        integrations=[DjangoIntegration(), CeleryIntegration()],
+        environment='development' if DEBUG else 'production',
+        traces_sample_rate=0.0,
+    )
