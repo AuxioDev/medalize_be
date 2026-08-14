@@ -6,6 +6,47 @@ from apps.family.services import resolve_dependent
 from .models import MedicalRecord
 
 
+class PatientClinicalSummarySerializer(serializers.Serializer):
+    """Read-only clinical snapshot exposed to a doctor with an established
+    appointment relationship (see apps.appointments.models.
+    has_shared_appointment_history) — closes the gap where a doctor
+    prescribing medication had no visibility into the patient's allergies,
+    chronic conditions or current medications beyond a bare name
+    (apps.appointments.serializers.PatientBriefSerializer)."""
+
+    id = serializers.UUIDField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+    date_of_birth = serializers.SerializerMethodField()
+    blood_type = serializers.SerializerMethodField()
+    allergies = serializers.SerializerMethodField()
+    chronic_conditions = serializers.SerializerMethodField()
+    medications = serializers.SerializerMethodField()
+
+    def _profile(self, obj):
+        return getattr(obj, 'patient_profile', None)
+
+    def get_date_of_birth(self, obj):
+        profile = self._profile(obj)
+        return profile.date_of_birth if profile else None
+
+    def get_blood_type(self, obj):
+        profile = self._profile(obj)
+        return profile.blood_type if profile else ''
+
+    def get_allergies(self, obj):
+        profile = self._profile(obj)
+        return profile.allergies if profile else ''
+
+    def get_chronic_conditions(self, obj):
+        profile = self._profile(obj)
+        return profile.chronic_conditions if profile else ''
+
+    def get_medications(self, obj):
+        profile = self._profile(obj)
+        return profile.medications if profile else ''
+
+
 class MedicalRecordSerializer(serializers.ModelSerializer):
     dependent = DependentBriefSerializer(read_only=True)
 

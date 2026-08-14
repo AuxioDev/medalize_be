@@ -134,6 +134,20 @@ class Appointment(models.Model):
         return f'{self.patient} → Dr.{self.doctor} @ {self.starts_at:%Y-%m-%d %H:%M}'
 
 
+def has_shared_appointment_history(patient, doctor):
+    """True once `doctor` and `patient` have at least one appointment
+    between them that didn't end up cancelled/declined — a single
+    never-happened appointment shouldn't unlock anything permanent. This is
+    the shared "real relationship" bar: originally written for gating a new
+    messaging thread (apps.messaging.views.ThreadListCreateView) and reused
+    here so a doctor viewing a patient's clinical profile/records
+    (apps.records.views) is held to the exact same rule — one relationship
+    definition, not two that can quietly drift apart."""
+    return Appointment.objects.filter(patient=patient, doctor=doctor).exclude(
+        status__in=[Appointment.STATUS_CANCELLED, Appointment.STATUS_DECLINED]
+    ).exists()
+
+
 @receiver(post_save, sender='appointments.Appointment')
 def notify_waitlist_on_cancellation(sender, instance, created, **kwargs):
     if created:

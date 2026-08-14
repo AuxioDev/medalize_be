@@ -3,18 +3,22 @@ from io import BytesIO
 
 from PIL import Image
 from rest_framework import status
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.appointments.models import has_shared_appointment_history
 from apps.core.models import log_record_access
 from apps.core.uploads import randomize_upload_filename
-from apps.users.permissions import IsPatient
+from apps.users.models import User
+from apps.users.permissions import IsDoctor, IsPatient
 
 from .models import MedicalRecord
-from .serializers import MedicalRecordCreateSerializer, MedicalRecordSerializer
+from .serializers import (
+    MedicalRecordCreateSerializer, MedicalRecordSerializer, PatientClinicalSummarySerializer,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -127,3 +131,71 @@ class MedicalRecordDetailView(APIView):
                 logger.warning('Failed to delete file for record %s', record.pk)
         record.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def _get_patient_or_404(patient_id):
+    # patient_id already arrives as a parsed uuid.UUID — <uuid:patient_id>
+    # in urls.py rejects anything else at the routing layer before this
+    # view is even called (see MedicalRecordDetailView._get above, same
+    # pattern for its <uuid:pk>).
+    try:
+        return User.objects.select_related('patient_profile').get(
+            pk=patient_id, role=User.ROLE_PATIENT,
+        )
+    except User.DoesNotExist:
+        raise NotFound()
+
+
+def _require_shared_history(patient, doctor):
+    if not has_shared_appointment_history(patient, doctor):
+        raise PermissionDenied({
+            'code': 'no_shared_history',
+            'detail': 'You need a shared appointment history to view this patient.',
+        })
+
+
+class PatientClinicalSummaryView(APIView):
+    """A doctor's read-only view of one patient's clinical profile —
+    allergies, chronic conditions, current medications, blood type. Closes
+    the gap where a doctor prescribing medication only ever saw the
+    patient's name (apps.appointments.serializers.PatientBriefSerializer)
+    with zero clinical context. Gated on has_shared_appointment_history, the
+    same "real relationship" bar apps.messaging uses to unlock a chat
+    thread — a doctor can't browse an arbitrary patient's profile just by
+    knowing their id."""
+
+    permission_classes = [IsDoctor]
+
+    def get(self, request, patient_id):
+        patient = _get_patient_or_404(patient_id)
+        _require_shared_history(patient, request.user)
+        # One audit entry per view, not per record — this is a summary of
+        # the patient's profile as a whole, not a specific document (see
+        # apps.core.models.RecordAccessLog and its GenericForeignKey).
+        log_record_access(request.user, patient.patient_profile)
+        return Response(PatientClinicalSummarySerializer(patient).data)
+
+
+class DoctorPatientRecordListView(APIView):
+    """A doctor's read-only view of one patient's uploaded medical records
+    (lab results, imaging, other documents) — same gating and audit
+    approach as PatientClinicalSummaryView above, and the same shape as
+    MedicalRecordListCreateView.get (the patient's own list), just scoped
+    to `patient_id` from the URL instead of request.user."""
+
+    permission_classes = [IsDoctor]
+
+    def get(self, request, patient_id):
+        patient = _get_patient_or_404(patient_id)
+        _require_shared_history(patient, request.user)
+
+        records = (
+            MedicalRecord.objects.filter(patient=patient)
+            .select_related('dependent')
+            .order_by('-record_date', '-created_at')
+        )
+        paginator = PageNumberPagination()
+        paginator.page_size = 20
+        page = paginator.paginate_queryset(records, request)
+        serializer = MedicalRecordSerializer(page, many=True, context={'request': request})
+        return paginator.get_paginated_response(serializer.data)

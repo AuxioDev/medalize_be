@@ -11,7 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.appointments.models import Appointment
+from apps.appointments.models import has_shared_appointment_history
 from apps.subscriptions.entitlements import limits_for
 from apps.users.models import User
 
@@ -121,9 +121,7 @@ class ThreadListCreateView(APIView):
             # single never-happened appointment shouldn't permanently unlock
             # messaging (previously this checked .exists() with no status
             # exclusion at all).
-            if not Appointment.objects.filter(patient=patient, doctor=doctor).exclude(
-                status__in=[Appointment.STATUS_CANCELLED, Appointment.STATUS_DECLINED]
-            ).exists():
+            if not has_shared_appointment_history(patient, doctor):
                 raise PermissionDenied({
                     'code': 'no_shared_history',
                     'detail': 'You need a shared appointment history to message this user.',
