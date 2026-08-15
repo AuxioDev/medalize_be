@@ -162,7 +162,7 @@ class MockCheckoutView(View):
 def _mock_checkout_html(order_id, amount, currency, description, approve_url, cancel_url):
     return f'''<!DOCTYPE html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DocLine — Payment</title>
+<title>DocGet — Payment</title>
 <style>
   body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
           background:#f5f6fa; margin:0; padding:24px; color:#111827; }}
@@ -233,12 +233,12 @@ class PayriffReturnView(View):
         'zh': '支付已处理。正在返回应用程序…',
     }
     _BUTTON_LABELS = {
-        'en': 'Open DocLine',
-        'ru': 'Открыть DocLine',
-        'az': 'DocLine-nu aç',
-        'tr': 'DocLine’yu Aç',
-        'fr': 'Ouvrir DocLine',
-        'zh': '打开 DocLine',
+        'en': 'Open DocGet',
+        'ru': 'Открыть DocGet',
+        'az': 'DocGet-nu aç',
+        'tr': 'DocGet’yu Aç',
+        'fr': 'Ouvrir DocGet',
+        'zh': '打开 DocGet',
     }
 
     def get(self, request):
@@ -250,7 +250,7 @@ class PayriffReturnView(View):
         html = f'''<!DOCTYPE html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="refresh" content="0;url={deep_link}">
-<title>DocLine</title></head>
+<title>DocGet</title></head>
 <body style="font-family:-apple-system,sans-serif;text-align:center;padding-top:20vh;">
 <p>{message}</p>
 <a href="{deep_link}" style="display:inline-block;margin-top:18px;padding:12px 28px;

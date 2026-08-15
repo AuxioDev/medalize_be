@@ -138,7 +138,7 @@ LANGUAGE_CODE = 'en-us'
 # which uses this setting as the "current timezone" — so this value must
 # match where doctors actually practice, not UTC, or a doctor entering
 # "09:00" has it silently stored/interpreted as 09:00 in the wrong zone. If
-# DocLine ever expands to doctors/hospitals in genuinely different
+# DocGet ever expands to doctors/hospitals in genuinely different
 # timezones, this needs to become a per-workplace field instead.
 TIME_ZONE = env('TIME_ZONE', default='Asia/Baku')
 USE_I18N = True
@@ -230,8 +230,8 @@ SIMPLE_JWT = {
 }
 
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'DocLine API',
-    'DESCRIPTION': 'DocLine backend API documentation',
+    'TITLE': 'DocGet API',
+    'DESCRIPTION': 'DocGet backend API documentation',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
 }
@@ -261,7 +261,7 @@ DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='noreply@medalize.az')
 SMS_PROVIDER = env('SMS_PROVIDER', default='generic')
 SMS_API_URL = env('SMS_API_URL', default='')
 SMS_API_KEY = env('SMS_API_KEY', default='')
-SMS_SENDER_ID = env('SMS_SENDER_ID', default='DocLine')
+SMS_SENDER_ID = env('SMS_SENDER_ID', default='DocGet')
 
 # ── Social login (Google / Apple id_token verification) ──────────────────────
 # Comma-separated OAuth client ids accepted as `aud` in Google id_tokens

@@ -84,7 +84,7 @@ def _render_page(heading, body, note=None, form_html=''):
     extra = f'<p class="note">{escape(note)}</p>' if note else ''
     return f'''<!DOCTYPE html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DocLine</title>
+<title>DocGet</title>
 <style>
   body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
           background:#f5f6fa; margin:0; padding:24px; color:#111827; }}

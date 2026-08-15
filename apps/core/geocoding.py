@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 _NOMINATIM_URL = 'https://nominatim.openstreetmap.org/reverse'
 _REQUEST_TIMEOUT = 5
-_USER_AGENT = f'DocLine/1.0 ({settings.DEFAULT_FROM_EMAIL})'
+_USER_AGENT = f'DocGet/1.0 ({settings.DEFAULT_FROM_EMAIL})'
 
 
 def reverse_geocode(lat, lng, lang='en'):

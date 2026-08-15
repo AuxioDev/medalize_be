@@ -1,2 +1,2 @@
-# medalize-be
-medalize api
+# docget-be
+docget api

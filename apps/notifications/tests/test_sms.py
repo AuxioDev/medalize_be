@@ -40,13 +40,13 @@ class HttpSmsProviderTests(SimpleTestCase):
     @patch('requests.post')
     def test_send_posts_expected_shape(self, mock_post):
         mock_post.return_value = Mock(status_code=200)
-        provider = HttpSmsProvider('https://gateway.example/send', 'test-key', 'DocLine')
+        provider = HttpSmsProvider('https://gateway.example/send', 'test-key', 'DocGet')
 
         provider.send('+994501234567', 'Your code is 123456')
 
         mock_post.assert_called_once_with(
             'https://gateway.example/send',
-            json={'to': '+994501234567', 'text': 'Your code is 123456', 'from': 'DocLine'},
+            json={'to': '+994501234567', 'text': 'Your code is 123456', 'from': 'DocGet'},
             headers={'Authorization': 'Bearer test-key'},
             timeout=10,
         )
@@ -57,13 +57,13 @@ class OneSmsProviderTests(SimpleTestCase):
     @patch('requests.post')
     def test_send_posts_expected_shape(self, mock_post):
         mock_post.return_value = Mock(status_code=200)
-        provider = OneSmsProvider('https://api.1sms.az/send', 'test-key', 'DocLine')
+        provider = OneSmsProvider('https://api.1sms.az/send', 'test-key', 'DocGet')
 
         provider.send('+994501234567', 'Your code is 123456')
 
         mock_post.assert_called_once_with(
             'https://api.1sms.az/send',
-            json={'to': '+994501234567', 'message': 'Your code is 123456', 'senderName': 'DocLine'},
+            json={'to': '+994501234567', 'message': 'Your code is 123456', 'senderName': 'DocGet'},
             headers={'Authorization': 'Bearer test-key'},
             timeout=10,
         )
@@ -75,7 +75,7 @@ class OneSmsProviderTests(SimpleTestCase):
         # is what logs it (see apps.notifications.sms module docstring).
         mock_post.return_value = Mock(status_code=401)
         mock_post.return_value.raise_for_status.side_effect = Exception('401 Unauthorized')
-        provider = OneSmsProvider('https://api.1sms.az/send', 'bad-key', 'DocLine')
+        provider = OneSmsProvider('https://api.1sms.az/send', 'bad-key', 'DocGet')
 
         with self.assertRaises(Exception):
             provider.send('+994501234567', 'Your code is 123456')
