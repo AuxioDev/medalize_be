@@ -64,7 +64,13 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/', timeout=3)"]
+      # SECURE_SSL_REDIRECT (config/settings.py, on whenever DEBUG=False)
+      # 301s any request without X-Forwarded-Proto: https — nginx sets that
+      # header for real traffic, but this check hits the container directly
+      # bypassing nginx, so it must set the header itself or every healthcheck
+      # 301s forever, `web` never reports healthy, and nginx (which has
+      # `depends_on: web: condition: service_healthy`) never starts.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen(urllib.request.Request('http://localhost:8000/api/health/', headers={'X-Forwarded-Proto': 'https'}), timeout=3)"]
       interval: 30s
       timeout: 5s
       retries: 3
