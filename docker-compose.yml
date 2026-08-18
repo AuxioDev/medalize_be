@@ -52,6 +52,10 @@ services:
       # USE_CLOUDINARY is unset — irrelevant once Cloudinary is configured,
       # but harmless to keep mounted either way.
       - media_data:/app/media
+      # Firebase Admin SDK service account key (FCM push notifications).
+      # Bind-mounted from ./secrets/ (gitignored, not baked into the image).
+      # Optional: settings.py no-ops if FIREBASE_CREDENTIALS_JSON is unset.
+      - ./secrets/firebase-adminsdk.json:/app/secrets/firebase-adminsdk.json:ro
     command: >-
       sh -c "python manage.py migrate --noinput &&
              python manage.py collectstatic --noinput &&
@@ -98,6 +102,8 @@ services:
     environment:
       DB_HOST: db
       REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@redis:6379/0
+    volumes:
+      - ./secrets/firebase-adminsdk.json:/app/secrets/firebase-adminsdk.json:ro
     command: celery -A config worker -l info
     depends_on:
       db:
@@ -114,6 +120,8 @@ services:
     environment:
       DB_HOST: db
       REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@redis:6379/0
+    volumes:
+      - ./secrets/firebase-adminsdk.json:/app/secrets/firebase-adminsdk.json:ro
     command: celery -A config beat -l info
     depends_on:
       db:

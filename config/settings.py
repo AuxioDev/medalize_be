@@ -270,7 +270,7 @@ SMS_SENDER_ID = env('SMS_SENDER_ID', default='DocGet')
 GOOGLE_OAUTH_CLIENT_IDS = env.list('GOOGLE_OAUTH_CLIENT_IDS', default=[])
 # Comma-separated bundle ids accepted as `aud` in Apple id_tokens (the app's
 # bundle identifier registered in the Apple Developer portal, e.g.
-# az.medalize.app). Empty ⇒ Apple sign-in disabled.
+# com.auxiodev.docget). Empty ⇒ Apple sign-in disabled.
 APPLE_BUNDLE_IDS = env.list('APPLE_BUNDLE_IDS', default=[])
 
 CORS_ALLOWED_ORIGINS = env.list('CORS_ALLOWED_ORIGINS', default=['http://localhost:3000'])
