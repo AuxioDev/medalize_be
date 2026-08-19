@@ -64,20 +64,22 @@ class HttpSmsProvider(SmsProvider):
 
 
 class OneSmsProvider(SmsProvider):
-    """1sms.az (JOINUP MMC, https://1sms.az) adapter — see
-    REQUIRED_KEYS_AND_COSTS.txt item 13 for the account/pricing side.
+    """1sms.az (JOINUP MMC, https://1sms.az) adapter — verified against the
+    account's own "External API Sənədləri" PDF (2026-08-19), not a guess.
 
-    ⚠️  UNVERIFIED — NEEDS CONFIRMATION FROM 1SMS.AZ SUPPORT BEFORE
-    PRODUCTION. Their public docs (1sms.az/sms-api) only describe their own
-    auto-OTP endpoint, which generates and stores the code on THEIR side —
-    that doesn't fit this module (see the module docstring: this app always
-    owns OTP generation). What's needed instead is their plain "send this
-    text" endpoint. The field names below (`to`/`message`/`senderName`) are
-    carried over from the published OTP-endpoint shape as a starting guess
-    for the raw-send endpoint, not a confirmed one — get the actual
-    endpoint path and field names from 1sms.az support (info@joinup.az)
-    after registration and update this class (and SMS_API_URL) to match
-    before enabling SMS_PROVIDER=onesms in production.
+    POST {SMS_API_URL} (the /sms/otp endpoint — a plain "send this text"
+    call scoped to the OTP/notification channel, no send-time restriction;
+    it does NOT auto-generate the code, so this still fits the module
+    docstring's "app always owns OTP generation" rule) with body
+    {"to", "text", "senderName"} and an `X-API-Key` header (not a bearer
+    token). senderName must be one of the account's pre-approved names
+    (e.g. "OTP 1SMS") or the request 403s with invalid_sender.
+
+    ⚠️ The account may still be in 1sms.az's TEST/SANDBOX mode, in which
+    SMS can only be delivered to the account's own registered number —
+    every other recipient 403s with test_mode_phone_mismatch. Ask 1sms.az
+    support (info@joinup.az) to disable test mode before relying on this
+    for real user signups.
     """
 
     def __init__(self, api_url, api_key, sender_name, timeout=10):
@@ -90,8 +92,8 @@ class OneSmsProvider(SmsProvider):
         import requests
         response = requests.post(
             self.api_url,
-            json={'to': phone, 'message': body, 'senderName': self.sender_name},
-            headers={'Authorization': f'Bearer {self.api_key}'},
+            json={'to': phone, 'text': body, 'senderName': self.sender_name},
+            headers={'X-API-Key': self.api_key},
             timeout=self.timeout,
         )
         response.raise_for_status()
