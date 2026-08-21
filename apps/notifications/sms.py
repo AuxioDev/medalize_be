@@ -60,6 +60,8 @@ class HttpSmsProvider(SmsProvider):
             headers={'Authorization': f'Bearer {self.api_key}'},
             timeout=self.timeout,
         )
+        if not response.ok:
+            logger.error('SMS gateway %s error %s: %s', self.api_url, response.status_code, response.text[:500])
         response.raise_for_status()
 
 
@@ -96,6 +98,8 @@ class OneSmsProvider(SmsProvider):
             headers={'X-API-Key': self.api_key},
             timeout=self.timeout,
         )
+        if not response.ok:
+            logger.error('SMS gateway %s error %s: %s', self.api_url, response.status_code, response.text[:500])
         response.raise_for_status()
 
 
