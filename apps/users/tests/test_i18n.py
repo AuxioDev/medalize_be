@@ -11,6 +11,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from apps.appointments.models import Appointment
+from apps.core.i18n.errors import _ERRORS, err, resolve_language
 from apps.doctors.models import Workplace
 from apps.notifications.i18n import _TEMPLATES, recipient_language, render_template
 from apps.notifications.models import Notification
@@ -117,6 +118,93 @@ class TemplateRegistryTests(SimpleTestCase):
             query_params = {'lang': 'ru'}
 
         self.assertEqual(viewer_language({'request': FakeRequest()}), 'tr')
+
+    def test_all_errors_cover_all_languages_with_matching_placeholders(self):
+        formatter = string.Formatter()
+
+        def placeholders(text):
+            return {name for _, name, _, _ in formatter.parse(text) if name}
+
+        for key, variants in _ERRORS.items():
+            en = variants['en']
+            for lang in LANGS:
+                self.assertIn(lang, variants, f'{key} is missing language {lang}')
+                self.assertEqual(
+                    placeholders(variants[lang]), placeholders(en),
+                    f'{key}/{lang} placeholders differ from en',
+                )
+
+    def test_resolve_language_precedence(self):
+        """Accept-Language header > user.language > ?lang= > English — see
+        resolve_language's docstring. A bare object() (no .META/.user/
+        .query_params at all) exercises the same defensive getattr path as
+        FakeAnonymousRequest/FakeRequest above."""
+        class FakeUser:
+            language = 'ru'
+
+        class FakeRequest:
+            META = {'HTTP_ACCEPT_LANGUAGE': 'tr,en;q=0.8'}
+            user = FakeUser()
+            query_params = {'lang': 'az'}
+
+        self.assertEqual(resolve_language(FakeRequest()), 'tr')
+
+        class NoHeaderRequest:
+            META = {}
+            user = FakeUser()
+            query_params = {'lang': 'az'}
+
+        self.assertEqual(resolve_language(NoHeaderRequest()), 'ru')
+
+        class QueryOnlyRequest:
+            META = {}
+            user = None
+            query_params = {'lang': 'az'}
+
+        self.assertEqual(resolve_language(QueryOnlyRequest()), 'az')
+
+        self.assertEqual(resolve_language(None), 'en')
+        self.assertEqual(resolve_language(object()), 'en')
+
+    def test_err_falls_back_to_english_for_unknown_key(self):
+        self.assertEqual(err('no_such_error.key', None), 'no_such_error.key')
+
+
+class LocalizedErrorMessageTests(APITestCase):
+    """End-to-end: Accept-Language actually reaches the HTTP response, for
+    both an anonymous request (no user.language to fall back to yet) and an
+    authenticated one whose saved preference differs from the header."""
+
+    def setUp(self):
+        cache.clear()
+
+    def test_anonymous_login_error_localized_via_accept_language_header(self):
+        res = self.client.post(
+            '/api/auth/login/', {'phone': '+994559999999', 'password': 'Pass1234'},
+            format='json', HTTP_ACCEPT_LANGUAGE='ru',
+        )
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(res.data['message'], 'Неверный номер телефона или пароль.')
+
+    def test_anonymous_login_error_defaults_to_english_without_header(self):
+        res = self.client.post(
+            '/api/auth/login/', {'phone': '+994559999999', 'password': 'Pass1234'}, format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(res.data['message'], 'Invalid phone number or password.')
+
+    def test_authenticated_request_prefers_header_over_saved_language(self):
+        user = User.objects.create_user(
+            phone='+994501234567', password='Pass1234', role='patient',
+            first_name='Jane', last_name='Doe', language='ru',
+        )
+        self.client.force_authenticate(user)
+        res = self.client.post(
+            '/api/auth/password/change/', {'old_password': 'WrongPass1', 'new_password': 'NewPass1234'},
+            format='json', HTTP_ACCEPT_LANGUAGE='az',
+        )
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(res.data['errors']['old_password'], ['Parol yanlışdır.'])
 
 
 class UserLanguageFieldTests(APITestCase):

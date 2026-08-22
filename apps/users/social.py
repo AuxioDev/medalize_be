@@ -18,7 +18,16 @@ _apple_jwk_client = None
 
 
 class SocialTokenError(Exception):
-    """The id_token failed verification or is missing required claims."""
+    """The id_token failed verification or is missing required claims.
+
+    ``error_key`` names the apps.core.i18n.errors registry entry for this
+    failure — SocialLoginView translates via ``err(exc.error_key, request)``
+    instead of ``str(exc)`` (see apps.users.phone.InvalidPhoneNumber for the
+    same pattern)."""
+
+    def __init__(self, message, error_key):
+        super().__init__(message)
+        self.error_key = error_key
 
 
 def _normalize(claims, verified_default=False):
@@ -39,7 +48,7 @@ def _verify_google(raw_token):
 
     audiences = settings.GOOGLE_OAUTH_CLIENT_IDS
     if not audiences:
-        raise SocialTokenError('Google sign-in is not configured on the server.')
+        raise SocialTokenError('Google sign-in is not configured on the server.', 'social.google_not_configured')
     try:
         # audience=None skips the built-in single-audience check; we accept any
         # of the configured client ids (iOS / Android / web) below.
@@ -47,12 +56,12 @@ def _verify_google(raw_token):
             raw_token, google_requests.Request(), audience=None
         )
     except ValueError:
-        raise SocialTokenError('Invalid or expired Google token.')
+        raise SocialTokenError('Invalid or expired Google token.', 'social.google_invalid_token')
     except Exception:
         logger.exception('Google token verification failed unexpectedly')
-        raise SocialTokenError('Could not verify Google token.')
+        raise SocialTokenError('Could not verify Google token.', 'social.google_verify_failed')
     if claims.get('aud') not in audiences:
-        raise SocialTokenError('Google token was issued for a different application.')
+        raise SocialTokenError('Google token was issued for a different application.', 'social.google_wrong_audience')
     return _normalize(claims)
 
 
@@ -70,7 +79,7 @@ def _verify_apple(raw_token):
 
     audiences = settings.APPLE_BUNDLE_IDS
     if not audiences:
-        raise SocialTokenError('Apple sign-in is not configured on the server.')
+        raise SocialTokenError('Apple sign-in is not configured on the server.', 'social.apple_not_configured')
     try:
         signing_key = _get_apple_jwk_client().get_signing_key_from_jwt(raw_token)
         claims = jwt.decode(
@@ -81,10 +90,10 @@ def _verify_apple(raw_token):
             issuer=APPLE_ISSUER,
         )
     except jwt.PyJWTError:
-        raise SocialTokenError('Invalid or expired Apple token.')
+        raise SocialTokenError('Invalid or expired Apple token.', 'social.apple_invalid_token')
     except Exception:
         logger.exception('Apple token verification failed unexpectedly')
-        raise SocialTokenError('Could not verify Apple token.')
+        raise SocialTokenError('Could not verify Apple token.', 'social.apple_verify_failed')
     return _normalize(claims)
 
 
@@ -97,8 +106,8 @@ _VERIFIERS = {
 def verify_id_token(provider, raw_token):
     verifier = _VERIFIERS.get(provider)
     if verifier is None:
-        raise SocialTokenError('Unsupported provider.')
+        raise SocialTokenError('Unsupported provider.', 'social.unsupported_provider')
     claims = verifier(raw_token)
     if not claims['provider_uid']:
-        raise SocialTokenError('Token is missing the subject claim.')
+        raise SocialTokenError('Token is missing the subject claim.', 'social.missing_subject_claim')
     return claims

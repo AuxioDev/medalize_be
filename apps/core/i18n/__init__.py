@@ -24,7 +24,13 @@ _REGIONS_PATH = Path(__file__).parent / 'regions.json'
 _LOCATIONS = json.loads(_LOCATIONS_PATH.read_text(encoding='utf-8'))
 _REGIONS = json.loads(_REGIONS_PATH.read_text(encoding='utf-8'))
 _DEFAULT_LANG = 'en'
-_LANGS = ('en', 'az', 'ru', 'tr', 'fr', 'zh')
+
+# The single source of truth for the app's 6 supported languages — matches
+# the mobile AppLocale codes and User.LANGUAGE_CHOICES (apps.users.models).
+# Other modules needing the set (User.LANGUAGE_CHOICES, apps.family's
+# consent-page language guard, apps.core.i18n.errors' Accept-Language
+# resolver) import this rather than redeclaring it.
+SUPPORTED_LANGUAGES = ('en', 'ru', 'az', 'tr', 'fr', 'zh')
 
 _AZ_TRANSLIT = str.maketrans({
     'ı': 'i', 'İ': 'i', 'ə': 'e', 'Ə': 'e', 'ş': 's', 'Ş': 's',

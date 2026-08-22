@@ -5,6 +5,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.i18n.errors import err
+
 from .models import FCMToken, Notification, NotificationPreference
 from .serializers import (
     FCMTokenSerializer,
@@ -40,7 +42,7 @@ class FCMTokenView(APIView):
             FCMToken.objects.filter(id__in=excess_ids).delete()
 
         return Response(
-            {'message': 'Token registered.'},
+            {'message': err('notifications.token_registered', request)},
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
 
@@ -50,7 +52,7 @@ class FCMTokenView(APIView):
         token = request.data.get('token')
         if not token:
             return Response(
-                {'code': 'validation_error', 'errors': {'token': ['This field is required.']}},
+                {'code': 'validation_error', 'errors': {'token': [err('common.field_required', request)]}},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         FCMToken.objects.filter(user=request.user, token=token).delete()

@@ -7,6 +7,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.i18n import SUPPORTED_LANGUAGES
 from apps.notifications.i18n import render_template
 from apps.users.permissions import IsPatient
 
@@ -64,12 +65,9 @@ class DependentDetailView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-_SUPPORTED_PAGE_LANGS = {'en', 'ru', 'az', 'tr', 'fr', 'zh'}
-
-
 def _page_lang(request):
     lang = request.GET.get('lang') or request.POST.get('lang') or 'en'
-    return lang if lang in _SUPPORTED_PAGE_LANGS else 'en'
+    return lang if lang in SUPPORTED_LANGUAGES else 'en'
 
 
 def _render_page(heading, body, note=None, form_html=''):

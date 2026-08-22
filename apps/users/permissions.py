@@ -1,6 +1,8 @@
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import BasePermission
 
+from apps.core.i18n.errors import err
+
 from .models import User
 
 
@@ -52,7 +54,7 @@ def OnboardingStepRequired(required_step):
                     'code': 'onboarding_incomplete',
                     'current_step': profile.onboarding_step,
                     'required_step': required_step,
-                    'message': 'Complete onboarding to access this feature',
+                    'message': err('doctors.onboarding_incomplete', request),
                     'redirect': f'/onboarding/step/{profile.onboarding_step}/',
                 })
             return True

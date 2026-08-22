@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.core.i18n import city_label, region_label
+from apps.core.i18n.errors import err
 from apps.users.i18n import specialization_label, viewer_language
 
 from .models import Hospital, HospitalDoctorLink
@@ -49,7 +50,7 @@ class HospitalCreateSerializer(serializers.ModelSerializer):
         has_lng = attrs.get('longitude') is not None
         if has_lat != has_lng:
             raise serializers.ValidationError(
-                {'latitude': 'latitude and longitude must be provided together.'}
+                {'latitude': err('common.lat_lng_together', self.context)}
             )
         return attrs
 

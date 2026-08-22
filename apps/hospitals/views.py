@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 
 from apps.appointments.models import Appointment
 from apps.appointments.serializers import DoctorRosterSerializer
+from apps.core.i18n.errors import err
 from apps.doctors.models import Workplace
 from apps.doctors.serializers import WorkplaceSerializer
 from apps.doctors.services import (
@@ -40,23 +41,23 @@ from .serializers import (
 )
 
 
-def _parse_date_param(value, name):
+def _parse_date_param(value, name, request=None):
     if not value:
         return None
     try:
         datetime.date.fromisoformat(value)
         return value
     except (ValueError, TypeError):
-        raise ValidationError({name: 'Enter a valid date in YYYY-MM-DD format.'})
+        raise ValidationError({name: err('common.invalid_date_format', request)})
 
 
-def _parse_uuid_param(value, name):
+def _parse_uuid_param(value, name, request=None):
     if not value:
         return None
     try:
         uuid.UUID(value)
     except (ValueError, AttributeError):
-        raise ValidationError({name: 'Enter a valid id.'})
+        raise ValidationError({name: err('common.invalid_id', request)})
     return value
 
 
@@ -148,7 +149,7 @@ class HospitalListCreateView(APIView):
         )
 
     def post(self, request):
-        serializer = HospitalCreateSerializer(data=request.data)
+        serializer = HospitalCreateSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         name = serializer.validated_data['name']
         city = serializer.validated_data['city']
@@ -285,7 +286,7 @@ class HospitalDoctorLinkApproveView(APIView):
 
     def post(self, request, link_id):
         link = _get_hospital_link(request.user.hospital, link_id)
-        link = hospital_services.approve_link(link, decided_by=request.user)
+        link = hospital_services.approve_link(link, decided_by=request.user, context=request)
         return Response(HospitalLinkSerializer(link, context={'request': request}).data)
 
 
@@ -294,7 +295,7 @@ class HospitalDoctorLinkRejectView(APIView):
 
     def post(self, request, link_id):
         link = _get_hospital_link(request.user.hospital, link_id)
-        link = hospital_services.reject_link(link, decided_by=request.user)
+        link = hospital_services.reject_link(link, decided_by=request.user, context=request)
         return Response(HospitalLinkSerializer(link, context={'request': request}).data)
 
 
@@ -303,7 +304,7 @@ class HospitalDoctorLinkRemoveView(APIView):
 
     def delete(self, request, link_id):
         link = _get_hospital_link(request.user.hospital, link_id)
-        link = hospital_services.remove_doctor(link, decided_by=request.user)
+        link = hospital_services.remove_doctor(link, decided_by=request.user, context=request)
         return Response(HospitalLinkSerializer(link, context={'request': request}).data)
 
 
@@ -352,9 +353,9 @@ class HospitalDoctorInviteView(APIView):
     permission_classes = [IsHospitalSubscribed]
 
     def post(self, request):
-        doctor_id = _parse_uuid_param(request.data.get('doctor_id'), 'doctor_id')
+        doctor_id = _parse_uuid_param(request.data.get('doctor_id'), 'doctor_id', request)
         if not doctor_id:
-            raise ValidationError({'doctor_id': 'This field is required.'})
+            raise ValidationError({'doctor_id': err('common.field_required', request)})
         try:
             doctor = User.objects.select_related('doctor_profile').get(
                 pk=doctor_id, role=User.ROLE_DOCTOR, is_active=True, doctor_profile__is_verified=True,
@@ -362,7 +363,7 @@ class HospitalDoctorInviteView(APIView):
         except User.DoesNotExist:
             raise NotFound()
 
-        link = hospital_services.invite_doctor(request.user.hospital, doctor, invited_by=request.user)
+        link = hospital_services.invite_doctor(request.user.hospital, doctor, invited_by=request.user, context=request)
         return Response(
             HospitalLinkSerializer(link, context={'request': request}).data,
             status=status.HTTP_201_CREATED,
@@ -400,7 +401,7 @@ class HospitalWorkplaceHoursView(APIView):
 
     def put(self, request, workplace_id):
         workplace = _get_confirmed_workplace(request.user.hospital, workplace_id)
-        items = validated_hours_items(request.data)
+        items = validated_hours_items(request.data, request)
         with transaction.atomic():
             replace_working_hours(workplace, items)
         invalidate_doctor_slots(workplace.doctor_id)
@@ -432,10 +433,10 @@ class HospitalAppointmentListView(APIView):
             .order_by('-starts_at')
         )
 
-        doctor_id = _parse_uuid_param(request.query_params.get('doctor', '').strip(), 'doctor')
+        doctor_id = _parse_uuid_param(request.query_params.get('doctor', '').strip(), 'doctor', request)
         status_param = request.query_params.get('status', '').strip()
-        date_from = _parse_date_param(request.query_params.get('date_from', '').strip(), 'date_from')
-        date_to = _parse_date_param(request.query_params.get('date_to', '').strip(), 'date_to')
+        date_from = _parse_date_param(request.query_params.get('date_from', '').strip(), 'date_from', request)
+        date_to = _parse_date_param(request.query_params.get('date_to', '').strip(), 'date_to', request)
 
         if doctor_id:
             qs = qs.filter(doctor_id=doctor_id)
@@ -480,8 +481,8 @@ class DoctorHospitalLinkAcceptView(APIView):
     def post(self, request, link_id):
         link = _get_doctor_link(request.user, link_id)
         if link.status != HospitalDoctorLink.STATUS_INVITED:
-            raise ValidationError({'detail': 'Only an invited link can be accepted.'})
-        link = hospital_services.approve_link(link, decided_by=request.user)
+            raise ValidationError({'detail': err('hospitals.link_not_invited', request)})
+        link = hospital_services.approve_link(link, decided_by=request.user, context=request)
         return Response(DoctorHospitalLinkSerializer(link, context={'request': request}).data)
 
 
@@ -490,5 +491,5 @@ class DoctorHospitalLinkDeclineView(APIView):
 
     def post(self, request, link_id):
         link = _get_doctor_link(request.user, link_id)
-        link = hospital_services.reject_link(link, decided_by=request.user)
+        link = hospital_services.reject_link(link, decided_by=request.user, context=request)
         return Response(DoctorHospitalLinkSerializer(link, context={'request': request}).data)

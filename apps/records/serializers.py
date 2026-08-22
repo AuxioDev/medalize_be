@@ -77,4 +77,4 @@ class MedicalRecordCreateSerializer(serializers.ModelSerializer):
         fields = ['record_type', 'title', 'record_date', 'notes', 'dependent_id']
 
     def validate_dependent_id(self, value):
-        return resolve_dependent(self.context['request'].user, value)
+        return resolve_dependent(self.context['request'].user, value, self.context)

@@ -20,6 +20,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from apps.core.i18n.errors import err
 from apps.subscriptions.entitlements import limits_for
 
 from .models import Hospital, HospitalDoctorLink
@@ -33,7 +34,7 @@ _ACTIVE_STATUSES = (
 )
 
 
-def claim_or_create_hospital(user, *, hospital_id=None, name='', city='', address=''):
+def claim_or_create_hospital(user, *, hospital_id=None, name='', city='', address='', context=None):
     """Called from apps.users.serializers.RegisterSerializer.create() when
     a new User registers with role='hospital'. Two paths, both ending with
     `user.hospital` set and `claim_status = CLAIM_PENDING` — admin approval
@@ -57,15 +58,18 @@ def claim_or_create_hospital(user, *, hospital_id=None, name='', city='', addres
         try:
             hospital = Hospital.objects.select_for_update().get(pk=hospital_id)
         except Hospital.DoesNotExist:
-            raise ValidationError({'hospital_id': 'Hospital not found.'})
+            raise ValidationError({'hospital_id': err('hospitals.not_found', context)})
         if hospital.status not in Hospital.VISIBLE_STATUSES:
-            raise ValidationError({'hospital_id': 'This hospital entry is not available to claim.'})
+            raise ValidationError({'hospital_id': err('hospitals.not_available_to_claim', context)})
         if hospital.owner_id is not None:
-            raise ValidationError({'hospital_id': 'This hospital has already been claimed.'})
+            raise ValidationError({'hospital_id': err('hospitals.already_claimed', context)})
     else:
         if not name or not city:
+            # Same wording as RegisterSerializer.validate's equivalent check
+            # (apps.users.serializers) — this is a defensive re-check of the
+            # same rule, only reachable via the same registration flow.
             raise ValidationError({
-                'hospital_name': 'Select your hospital from the list, or provide a name and city to add it.',
+                'hospital_name': err('users.hospital_selection_required', context),
             })
         hospital = Hospital(name=name, city=city, address=address)
         hospital.save()
@@ -181,7 +185,7 @@ def sync_link_after_workplace_hospital_removed(hospital, doctor):
     return link
 
 
-def invite_doctor(hospital, doctor, invited_by):
+def invite_doctor(hospital, doctor, invited_by, context=None):
     """Hospital-initiated direction: no Workplace needs to exist yet — see
     HospitalDoctorLink's docstring, reason 1."""
     link, created = HospitalDoctorLink.objects.get_or_create(
@@ -193,9 +197,9 @@ def invite_doctor(hospital, doctor, invited_by):
     )
     if not created:
         if link.status == HospitalDoctorLink.STATUS_CONFIRMED:
-            raise ValidationError({'detail': 'This doctor is already linked to your hospital.'})
+            raise ValidationError({'detail': err('hospitals.doctor_already_linked', context)})
         if link.status in (HospitalDoctorLink.STATUS_PENDING, HospitalDoctorLink.STATUS_INVITED):
-            raise ValidationError({'detail': 'A request is already pending for this doctor.'})
+            raise ValidationError({'detail': err('hospitals.request_already_pending', context)})
         link.status = HospitalDoctorLink.STATUS_INVITED
         link.requested_by = HospitalDoctorLink.REQUESTED_BY_HOSPITAL
         link.decided_by = None
@@ -205,14 +209,14 @@ def invite_doctor(hospital, doctor, invited_by):
     return link
 
 
-def approve_link(link, decided_by):
+def approve_link(link, decided_by, context=None):
     """Confirms a pending request or invite. Used by both directions —
     the hospital approving a doctor-initiated request, and the doctor
     accepting a hospital-initiated invite — confirming is confirming
     regardless of who clicked; only the caller's permission check and
     `decided_by` differ."""
     if link.status not in (HospitalDoctorLink.STATUS_PENDING, HospitalDoctorLink.STATUS_INVITED):
-        raise ValidationError({'detail': 'Only a pending or invited link can be confirmed.'})
+        raise ValidationError({'detail': err('hospitals.link_not_confirmable', context)})
     _check_doctor_cap(link.hospital)
     link.status = HospitalDoctorLink.STATUS_CONFIRMED
     link.decided_by = decided_by
@@ -226,12 +230,12 @@ def approve_link(link, decided_by):
     return link
 
 
-def reject_link(link, decided_by):
+def reject_link(link, decided_by, context=None):
     """Declines a request/invite that was never confirmed. Used by both the
     hospital rejecting a doctor's request and the doctor declining a
     hospital's invite."""
     if link.status not in (HospitalDoctorLink.STATUS_PENDING, HospitalDoctorLink.STATUS_INVITED):
-        raise ValidationError({'detail': 'Only a pending or invited link can be rejected.'})
+        raise ValidationError({'detail': err('hospitals.link_not_rejectable', context)})
     with transaction.atomic():
         link.status = HospitalDoctorLink.STATUS_REJECTED
         link.decided_by = decided_by
@@ -285,14 +289,14 @@ def resolve_merge(source):
                 link.delete()
 
 
-def remove_doctor(link, decided_by):
+def remove_doctor(link, decided_by, context=None):
     """Ends an already-confirmed affiliation — from either side. The
     doctor's Workplace(s) at this hospital, their WorkingHours, and every
     Appointment booked through them are untouched; only the `hospital` FK on
     those workplaces is nulled (see HospitalDoctorLink's docstring, reason
     3 — this is the invariant the whole feature is built around)."""
     if link.status != HospitalDoctorLink.STATUS_CONFIRMED:
-        raise ValidationError({'detail': 'Only a confirmed link can be removed.'})
+        raise ValidationError({'detail': err('hospitals.link_not_confirmed', context)})
     hospital_name = link.hospital.name
     with transaction.atomic():
         link.status = HospitalDoctorLink.STATUS_REMOVED

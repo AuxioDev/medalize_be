@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 
 from apps.core.geocoding import reverse_geocode
 from apps.core.i18n import locations_payload
+from apps.core.i18n.errors import err
 from apps.users.i18n import viewer_language
 from apps.users.models import DoctorProfile
 
@@ -78,7 +79,7 @@ class ReverseGeocodeView(APIView):
             lng = float(request.query_params.get('lng'))
         except (TypeError, ValueError):
             return Response(
-                {'lat': 'lat and lng query parameters are required and must be numbers.'},
+                {'lat': err('core.lat_lng_required', request)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         lang = viewer_language({'request': request})

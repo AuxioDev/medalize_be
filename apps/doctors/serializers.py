@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.core.i18n import city_coordinates, city_label, city_region, region_label
+from apps.core.i18n.errors import err
 from apps.hospitals.models import Hospital
 from apps.hospitals.services import sync_link_after_workplace_hospital_removed, sync_workplace_hospital_link
 from apps.users.i18n import specialization_label, viewer_language
@@ -32,16 +33,12 @@ class DoctorProfileWriteSerializer(serializers.ModelSerializer):
 
     def validate_slot_duration_min(self, value):
         if value not in _SLOT_DURATIONS:
-            raise serializers.ValidationError(
-                'Slot duration must be one of 15, 20, 30, 45 or 60 minutes.'
-            )
+            raise serializers.ValidationError(err('doctors.invalid_slot_duration', self.context))
         return value
 
     def validate_cancellation_window_hours(self, value):
         if value not in _CANCELLATION_WINDOWS:
-            raise serializers.ValidationError(
-                'Cancellation window must be one of 1, 2, 6, 12 or 24 hours.'
-            )
+            raise serializers.ValidationError(err('doctors.invalid_cancellation_window', self.context))
         return value
 
     def update(self, instance, validated_data):
@@ -155,7 +152,7 @@ class WorkplaceSerializer(serializers.ModelSerializer):
 
     def validate_hospital(self, value):
         if value is not None and value.status not in Hospital.VISIBLE_STATUSES:
-            raise serializers.ValidationError('This hospital is no longer available.')
+            raise serializers.ValidationError(err('doctors.hospital_no_longer_available', self.context))
         return value
 
     def validate(self, attrs):
@@ -163,7 +160,7 @@ class WorkplaceSerializer(serializers.ModelSerializer):
         has_lng = attrs.get('longitude') is not None
         if has_lat != has_lng:
             raise serializers.ValidationError(
-                {'latitude': 'latitude and longitude must be provided together.'}
+                {'latitude': err('common.lat_lng_together', self.context)}
             )
 
         # `name` is required unless a hospital is (or already was) set —
@@ -174,7 +171,7 @@ class WorkplaceSerializer(serializers.ModelSerializer):
         name = attrs.get('name', getattr(self.instance, 'name', '') if self.instance else '')
         if not name and not hospital:
             raise serializers.ValidationError(
-                {'name': 'Name is required when no hospital is selected.'}
+                {'name': err('doctors.workplace_name_required', self.context)}
             )
         return attrs
 
@@ -247,7 +244,7 @@ class WorkingHoursReplaceItemSerializer(serializers.Serializer):
     def validate(self, attrs):
         if attrs.get('is_active') and attrs['start_time'] >= attrs['end_time']:
             raise serializers.ValidationError(
-                {'end_time': 'end_time must be after start_time when the day is active.'}
+                {'end_time': err('doctors.end_time_after_start_active_day', self.context)}
             )
         return attrs
 
@@ -262,7 +259,7 @@ class WorkingHoursPatchSerializer(serializers.Serializer):
         end = attrs.get('end_time')
         if start and end and start >= end:
             raise serializers.ValidationError(
-                {'end_time': 'end_time must be after start_time.'}
+                {'end_time': err('doctors.end_time_after_start', self.context)}
             )
         return attrs
 
@@ -286,6 +283,6 @@ class BlockedPeriodSerializer(serializers.ModelSerializer):
         ends = attrs.get('ends_at')
         if starts and ends and starts >= ends:
             raise serializers.ValidationError(
-                {'ends_at': 'ends_at must be after starts_at.'}
+                {'ends_at': err('doctors.ends_at_after_starts_at', self.context)}
             )
         return attrs

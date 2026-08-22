@@ -132,7 +132,7 @@ class SocialLoginTests(SocialAuthTestCase):
         self.assertEqual(res.data['code'], 'phone_required')
 
     @patch('apps.users.views.verify_id_token',
-           side_effect=SocialTokenError('Invalid or expired Google token.'))
+           side_effect=SocialTokenError('Invalid or expired Google token.', 'social.google_invalid_token'))
     def test_invalid_token_returns_401(self, mock_verify):
         res = self.social_login()
         self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)

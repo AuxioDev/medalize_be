@@ -14,6 +14,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.i18n.errors import err
 from apps.core.uploads import randomize_upload_filename
 from apps.subscriptions.entitlements import limits_for
 from apps.users.models import DoctorProfile
@@ -39,14 +40,14 @@ from .services import (
 )
 
 
-def _parse_date_param(value, name):
+def _parse_date_param(value, name, request=None):
     if not value:
         return None
     try:
         datetime.date.fromisoformat(value)
         return value
     except (ValueError, TypeError):
-        raise ValidationError({name: 'Enter a valid date in YYYY-MM-DD format.'})
+        raise ValidationError({name: err('common.invalid_date_format', request)})
 
 
 def _get_workplace(pk, doctor):
@@ -78,11 +79,11 @@ class WorkplaceListCreateView(APIView):
                 'limit': workplace_limit,
             })
 
-        serializer = WorkplaceSerializer(data=request.data)
+        serializer = WorkplaceSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
 
         hours_data = request.data.get('working_hours')
-        items = _validated_hours_items(hours_data) if hours_data is not None else None
+        items = _validated_hours_items(hours_data, request) if hours_data is not None else None
 
         with transaction.atomic():
             workplace = serializer.save(doctor=request.user)
@@ -103,11 +104,11 @@ class WorkplaceDetailView(APIView):
 
     def patch(self, request, pk):
         workplace = _get_workplace(pk, request.user)
-        serializer = WorkplaceSerializer(workplace, data=request.data, partial=True)
+        serializer = WorkplaceSerializer(workplace, data=request.data, partial=True, context={'request': request})
         serializer.is_valid(raise_exception=True)
 
         hours_data = request.data.get('working_hours')
-        items = _validated_hours_items(hours_data) if hours_data is not None else None
+        items = _validated_hours_items(hours_data, request) if hours_data is not None else None
 
         with transaction.atomic():
             serializer.save()
@@ -128,14 +129,14 @@ class WorkplaceDetailView(APIView):
             status__in=[Appointment.STATUS_PENDING, Appointment.STATUS_CONFIRMED],
         ).exists():
             return Response(
-                {'code': 'conflict', 'message': 'Workplace has upcoming confirmed appointments.'},
+                {'code': 'conflict', 'message': err('doctors.workplace_has_upcoming_appointments', request)},
                 status=status.HTTP_409_CONFLICT,
             )
         try:
             workplace.delete()
         except ProtectedError:
             return Response(
-                {'code': 'conflict', 'message': 'Workplace has historical appointments and cannot be deleted.'},
+                {'code': 'conflict', 'message': err('doctors.workplace_has_historical_appointments', request)},
                 status=status.HTTP_409_CONFLICT,
             )
         _invalidate_doctor_slots(request.user.id)
@@ -163,7 +164,7 @@ class WorkingHoursView(APIView):
 
     def put(self, request, pk):
         workplace = _get_workplace(pk, request.user)
-        items = _validated_hours_items(request.data)
+        items = _validated_hours_items(request.data, request)
 
         with transaction.atomic():
             _replace_working_hours(workplace, items)
@@ -182,7 +183,7 @@ class WorkingHoursDayView(APIView):
 
         workplace = _get_workplace(pk, request.user)
 
-        serializer = WorkingHoursPatchSerializer(data=request.data)
+        serializer = WorkingHoursPatchSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
@@ -205,8 +206,8 @@ class BlockedPeriodListCreateView(APIView):
 
     def get(self, request):
         qs = BlockedPeriod.objects.filter(doctor=request.user)
-        from_date = _parse_date_param(request.query_params.get('from'), 'from')
-        to_date = _parse_date_param(request.query_params.get('to'), 'to')
+        from_date = _parse_date_param(request.query_params.get('from'), 'from', request)
+        to_date = _parse_date_param(request.query_params.get('to'), 'to', request)
         if from_date:
             qs = qs.filter(ends_at__date__gte=from_date)
         if to_date:
@@ -216,7 +217,7 @@ class BlockedPeriodListCreateView(APIView):
     def post(self, request):
         serializer = BlockedPeriodSerializer(
             data=request.data,
-            context={'doctor': request.user},
+            context={'doctor': request.user, 'request': request},
         )
         serializer.is_valid(raise_exception=True)
         notify = serializer.validated_data.pop('notify_patients', False)
@@ -249,7 +250,7 @@ class BlockedPeriodDetailView(APIView):
             period,
             data=request.data,
             partial=True,
-            context={'doctor': request.user},
+            context={'doctor': request.user, 'request': request},
         )
         serializer.is_valid(raise_exception=True)
         serializer.validated_data.pop('notify_patients', None)
@@ -302,7 +303,7 @@ class OnboardingCompleteView(APIView):
             return Response(
                 {
                     'code': 'onboarding_incomplete',
-                    'message': 'Complete all required fields before finishing onboarding.',
+                    'message': err('doctors.onboarding_incomplete', request),
                     'missing': missing,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
@@ -329,9 +330,9 @@ class DiplomaUploadView(APIView):
     def post(self, request):
         file = request.FILES.get('diploma')
         if not file:
-            raise ValidationError({'diploma': 'No file provided.'})
+            raise ValidationError({'diploma': err('common.no_file_provided', request)})
         if file.size > 10 * 1024 * 1024:
-            raise ValidationError({'diploma': 'File size must not exceed 10 MB.'})
+            raise ValidationError({'diploma': err('common.file_too_large', request, max_mb=10)})
 
         # Validate the real file bytes — content_type/extension are client-controlled.
         # Only PDF and JPEG/PNG are accepted so malicious HTML/SVG/scripts can't be
@@ -344,13 +345,13 @@ class DiplomaUploadView(APIView):
             try:
                 img = Image.open(BytesIO(file.read()))
                 if img.format not in ('JPEG', 'PNG'):
-                    raise ValidationError({'diploma': 'Only PDF, JPEG or PNG files are allowed.'})
+                    raise ValidationError({'diploma': err('common.pdf_jpeg_png_only', request)})
                 img.load()
                 extension = 'jpg' if img.format == 'JPEG' else 'png'
             except ValidationError:
                 raise
             except Exception:
-                raise ValidationError({'diploma': 'Only PDF, JPEG or PNG files are allowed.'})
+                raise ValidationError({'diploma': err('common.pdf_jpeg_png_only', request)})
             finally:
                 file.seek(0)
 
@@ -392,5 +393,5 @@ class DiplomaUploadView(APIView):
             else None
         )
         return Response(
-            {'message': 'Diploma uploaded successfully.', 'diploma_url': diploma_url}
+            {'message': err('doctors.diploma_uploaded', request), 'diploma_url': diploma_url}
         )

@@ -11,6 +11,8 @@ import logging
 from django.core.cache import cache
 from rest_framework.exceptions import ValidationError
 
+from apps.core.i18n.errors import err
+
 from .models import WorkingHours
 from .serializers import WorkingHoursReplaceItemSerializer
 
@@ -66,7 +68,7 @@ def full_week_hours(workplace):
     return result
 
 
-def validated_hours_items(data):
+def validated_hours_items(data, request=None):
     """Validate a working-hours replace payload (a list of per-weekday entries).
 
     Shared by the dedicated hours endpoints (apps.doctors and apps.hospitals)
@@ -75,15 +77,17 @@ def validated_hours_items(data):
     request that creates/edits the workplace.
     """
     if not isinstance(data, list):
-        raise ValidationError({'detail': 'Expected a list of working-hours entries.'})
+        raise ValidationError({'detail': err('doctors.hours_entries_expected_list', request)})
 
-    items_serializer = WorkingHoursReplaceItemSerializer(data=data, many=True)
+    items_serializer = WorkingHoursReplaceItemSerializer(
+        data=data, many=True, context={'request': request}
+    )
     items_serializer.is_valid(raise_exception=True)
     items = items_serializer.validated_data
 
     weekdays = [item['weekday'] for item in items]
     if len(weekdays) != len(set(weekdays)):
-        raise ValidationError({'weekday': 'Duplicate weekdays are not allowed.'})
+        raise ValidationError({'weekday': err('doctors.duplicate_weekdays', request)})
 
     return items
 

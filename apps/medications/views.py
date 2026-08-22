@@ -6,6 +6,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.i18n.errors import err
 from apps.users.permissions import IsPatient
 
 from .models import DoseLog, Medication
@@ -49,7 +50,9 @@ class MedicationDetailView(APIView):
         # Schedules only — see MedicationScheduleUpdateSerializer for why the
         # drug itself (name/dosage/form/notes/dependent) isn't patient-editable.
         medication = self._get(pk, request.user)
-        serializer = MedicationScheduleUpdateSerializer(medication, data=request.data)
+        serializer = MedicationScheduleUpdateSerializer(
+            medication, data=request.data, context={'request': request}
+        )
         serializer.is_valid(raise_exception=True)
         medication = serializer.save()
         return Response(MedicationSerializer(medication).data)
@@ -72,7 +75,7 @@ class DoseLogListCreateView(APIView):
             try:
                 target_date = datetime.date.fromisoformat(date_str)
             except ValueError:
-                raise ValidationError({'date': 'Enter a valid date in YYYY-MM-DD format.'})
+                raise ValidationError({'date': err('common.invalid_date_format', request)})
         else:
             target_date = timezone.localdate()
 

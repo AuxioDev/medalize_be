@@ -7,6 +7,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.i18n.errors import err
 from apps.notifications.i18n import recipient_language
 from apps.users.permissions import IsPatient
 
@@ -112,7 +113,7 @@ class ConversationMessageView(AssistantBaseView):
         if not isinstance(content, str) or not content.strip():
             return Response(
                 {'code': 'validation_error',
-                 'errors': {'content': ['This field is required.']}},
+                 'errors': {'content': [err('common.field_required', request)]}},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         content = content.strip()
@@ -120,7 +121,7 @@ class ConversationMessageView(AssistantBaseView):
             return Response(
                 {'code': 'validation_error',
                  'errors': {'content': [
-                     f'Ensure this field has no more than {MAX_MESSAGE_LENGTH} characters.'
+                     err('common.max_length', request, max_length=MAX_MESSAGE_LENGTH)
                  ]}},
                 status=status.HTTP_400_BAD_REQUEST,
             )

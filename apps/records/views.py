@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.appointments.models import has_shared_appointment_history
+from apps.core.i18n.errors import err
 from apps.core.models import log_record_access
 from apps.core.uploads import randomize_upload_filename
 from apps.users.models import User
@@ -27,14 +28,14 @@ logger = logging.getLogger(__name__)
 _MAX_RECORD_FILE_SIZE = 15 * 1024 * 1024
 
 
-def _validate_and_prepare_file(file):
+def _validate_and_prepare_file(file, request=None):
     """Validate the real file bytes (not client-supplied content_type/
     extension) and randomize the filename. Copied verbatim from
     apps.doctors.views.DiplomaUploadView.post — see there for the full
     rationale (real-bytes check + randomized filename close the same
     exploitable-Content-Type gap for records that it closed for diplomas)."""
     if file.size > _MAX_RECORD_FILE_SIZE:
-        raise ValidationError({'file': 'File size must not exceed 15 MB.'})
+        raise ValidationError({'file': err('common.file_too_large', request, max_mb=15)})
 
     header = file.read(8)
     file.seek(0)
@@ -44,13 +45,13 @@ def _validate_and_prepare_file(file):
         try:
             img = Image.open(BytesIO(file.read()))
             if img.format not in ('JPEG', 'PNG'):
-                raise ValidationError({'file': 'Only PDF, JPEG or PNG files are allowed.'})
+                raise ValidationError({'file': err('common.pdf_jpeg_png_only', request)})
             img.load()
             extension = 'jpg' if img.format == 'JPEG' else 'png'
         except ValidationError:
             raise
         except Exception:
-            raise ValidationError({'file': 'Only PDF, JPEG or PNG files are allowed.'})
+            raise ValidationError({'file': err('common.pdf_jpeg_png_only', request)})
         finally:
             file.seek(0)
 
@@ -84,8 +85,8 @@ class MedicalRecordListCreateView(APIView):
     def post(self, request):
         file = request.FILES.get('file')
         if not file:
-            raise ValidationError({'file': 'No file provided.'})
-        file = _validate_and_prepare_file(file)
+            raise ValidationError({'file': err('common.no_file_provided', request)})
+        file = _validate_and_prepare_file(file, request)
 
         serializer = MedicalRecordCreateSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
@@ -146,11 +147,11 @@ def _get_patient_or_404(patient_id):
         raise NotFound()
 
 
-def _require_shared_history(patient, doctor):
+def _require_shared_history(patient, doctor, request=None):
     if not has_shared_appointment_history(patient, doctor):
         raise PermissionDenied({
             'code': 'no_shared_history',
-            'detail': 'You need a shared appointment history to view this patient.',
+            'detail': err('records.no_shared_history', request),
         })
 
 
@@ -168,7 +169,7 @@ class PatientClinicalSummaryView(APIView):
 
     def get(self, request, patient_id):
         patient = _get_patient_or_404(patient_id)
-        _require_shared_history(patient, request.user)
+        _require_shared_history(patient, request.user, request)
         # One audit entry per view, not per record — this is a summary of
         # the patient's profile as a whole, not a specific document (see
         # apps.core.models.RecordAccessLog and its GenericForeignKey).
@@ -187,7 +188,7 @@ class DoctorPatientRecordListView(APIView):
 
     def get(self, request, patient_id):
         patient = _get_patient_or_404(patient_id)
-        _require_shared_history(patient, request.user)
+        _require_shared_history(patient, request.user, request)
 
         records = (
             MedicalRecord.objects.filter(patient=patient)

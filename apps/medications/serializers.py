@@ -2,6 +2,7 @@ import re
 
 from rest_framework import serializers
 
+from apps.core.i18n.errors import err
 from apps.family.serializers import DependentBriefSerializer
 
 from .models import DoseLog, Medication, MedicationSchedule
@@ -20,21 +21,21 @@ class MedicationScheduleSerializer(serializers.ModelSerializer):
 
     def validate_times(self, value):
         if not isinstance(value, list):
-            raise serializers.ValidationError('times must be a list of "HH:MM" strings.')
+            raise serializers.ValidationError(err('medications.times_must_be_list', self.context))
         for item in value:
             if not isinstance(item, str) or not _TIME_RE.match(item):
                 raise serializers.ValidationError(
-                    f'Invalid time "{item}" — expected 24h format "HH:MM".'
+                    err('medications.invalid_time', self.context, value=item)
                 )
         return value
 
     def validate_days_of_week(self, value):
         if not isinstance(value, list):
-            raise serializers.ValidationError('days_of_week must be a list of integers 0-6.')
+            raise serializers.ValidationError(err('medications.days_must_be_list', self.context))
         for item in value:
             if not isinstance(item, int) or isinstance(item, bool) or item < 0 or item > 6:
                 raise serializers.ValidationError(
-                    f'Invalid weekday "{item}" — expected an integer 0-6 (Mon-Sun).'
+                    err('medications.invalid_weekday', self.context, value=item)
                 )
         return value
 

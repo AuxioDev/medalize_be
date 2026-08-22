@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.appointments.models import has_shared_appointment_history
+from apps.core.i18n.errors import err
 from apps.subscriptions.entitlements import limits_for
 from apps.users.models import User
 
@@ -91,20 +92,20 @@ class ThreadListCreateView(APIView):
     def post(self, request):
         participant_id = request.data.get('participant_id')
         if not participant_id:
-            raise ValidationError({'participant_id': ['This field is required.']})
+            raise ValidationError({'participant_id': [err('common.field_required', request)]})
 
         try:
             other = User.objects.select_related('doctor_profile').get(pk=participant_id)
         except (User.DoesNotExist, DjangoValidationError, ValueError, TypeError):
-            raise ValidationError({'participant_id': ['User not found.']})
+            raise ValidationError({'participant_id': [err('messaging.participant_not_found', request)]})
 
         if request.user.role == User.ROLE_PATIENT:
             if other.role != User.ROLE_DOCTOR:
-                raise ValidationError({'participant_id': ['participant_id must be a doctor.']})
+                raise ValidationError({'participant_id': [err('messaging.participant_must_be_doctor', request)]})
             patient, doctor = request.user, other
         elif request.user.role == User.ROLE_DOCTOR:
             if other.role != User.ROLE_PATIENT:
-                raise ValidationError({'participant_id': ['participant_id must be a patient.']})
+                raise ValidationError({'participant_id': [err('messaging.participant_must_be_patient', request)]})
             patient, doctor = other, request.user
         else:
             raise PermissionDenied({'code': 'permission_denied'})
@@ -124,12 +125,12 @@ class ThreadListCreateView(APIView):
             if not has_shared_appointment_history(patient, doctor):
                 raise PermissionDenied({
                     'code': 'no_shared_history',
-                    'detail': 'You need a shared appointment history to message this user.',
+                    'detail': err('messaging.no_shared_history', request),
                 })
             if _blocked_either_way(patient, doctor):
                 raise PermissionDenied({
                     'code': 'blocked',
-                    'detail': 'You cannot start a conversation with this user.',
+                    'detail': err('messaging.cannot_start_conversation', request),
                 })
             if not limits_for(doctor)['chat']:
                 raise PermissionDenied({'code': 'chat_unavailable'})
@@ -180,7 +181,7 @@ class ThreadMessageListCreateView(APIView):
     def post(self, request, pk):
         if not _messaging_enabled():
             return Response(
-                {'detail': 'Messaging is temporarily unavailable.'},
+                {'detail': err('messaging.temporarily_unavailable', request)},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         thread = self._get_thread(request, pk)
@@ -191,16 +192,16 @@ class ThreadMessageListCreateView(APIView):
             # other (see (b) in the Phase 3 messaging fix).
             raise PermissionDenied({
                 'code': 'blocked',
-                'detail': 'You cannot send messages in this conversation.',
+                'detail': err('messaging.cannot_send_blocked', request),
             })
 
         body = request.data.get('body')
         if not isinstance(body, str) or not body.strip():
-            raise ValidationError({'body': ['This field is required.']})
+            raise ValidationError({'body': [err('common.field_required', request)]})
         body = body.strip()
         if len(body) > MAX_MESSAGE_LENGTH:
             raise ValidationError({
-                'body': [f'Ensure this field has no more than {MAX_MESSAGE_LENGTH} characters.'],
+                'body': [err('common.max_length', request, max_length=MAX_MESSAGE_LENGTH)],
             })
 
         message = Message.objects.create(thread=thread, sender=request.user, body=body)

@@ -21,6 +21,7 @@ from rest_framework.views import APIView
 logger = logging.getLogger(__name__)
 
 from apps.core.i18n import resolve_city_key
+from apps.core.i18n.errors import err
 from apps.doctors.models import BlockedPeriod, Workplace, WorkingHours
 from apps.subscriptions.entitlements import entitled_doctor_filter, limits_for, promoted_rank_case
 from apps.users.permissions import IsDoctor, IsPatient
@@ -221,7 +222,7 @@ class DoctorListView(APIView):
         except ValueError:
             if required:
                 raise ValidationError({
-                    'lat': 'ordering=distance requires valid lat and lng query parameters.'
+                    'lat': err('appointments.distance_ordering_requires_coords', request)
                 })
             return None, None
 
@@ -295,14 +296,14 @@ class SlotListView(APIView):
         workplace_id = request.query_params.get('workplace_id', '').strip()
 
         if not date_str:
-            raise ValidationError({'date': 'date is required.'})
+            raise ValidationError({'date': err('common.field_required', request)})
         if not workplace_id:
-            raise ValidationError({'workplace_id': 'workplace_id is required.'})
+            raise ValidationError({'workplace_id': err('common.field_required', request)})
 
         try:
             requested_date = datetime.date.fromisoformat(date_str)
         except (ValueError, TypeError):
-            raise ValidationError({'date': 'Enter a valid date in YYYY-MM-DD format.'})
+            raise ValidationError({'date': err('common.invalid_date_format', request)})
 
         try:
             doctor = User.objects.select_related('doctor_profile').get(
@@ -455,12 +456,12 @@ class PatientAppointmentListCreateView(APIView):
                     .exclude(status__in=[Appointment.STATUS_CANCELLED, Appointment.STATUS_DECLINED])
                 )
                 if overlap.exists():
-                    raise ValidationError({'starts_at': 'This slot is no longer available.'})
+                    raise ValidationError({'starts_at': err('appointments.slot_taken', request)})
 
                 appointment = serializer.save()
         except IntegrityError:
             # DB exclusion constraint backstop (appt_no_overlap_per_doctor).
-            raise ValidationError({'starts_at': 'This slot is no longer available.'})
+            raise ValidationError({'starts_at': err('appointments.slot_taken', request)})
 
         # Remove from waitlist — patient found a slot, no longer needs to wait.
         Waitlist.objects.filter(
@@ -518,7 +519,7 @@ class PatientAppointmentDetailView(APIView):
 
         if appointment.status not in [Appointment.STATUS_PENDING, Appointment.STATUS_CONFIRMED]:
             return Response(
-                {'code': 'conflict', 'message': 'Only pending or confirmed appointments can be cancelled.'},
+                {'code': 'conflict', 'message': err('appointments.cancel_requires_pending_or_confirmed', request)},
                 status=status.HTTP_409_CONFLICT,
             )
 
@@ -657,7 +658,7 @@ class PatientAppointmentRescheduleView(APIView):
             Appointment.STATUS_REQUIRES_RESCHEDULING,
         ]:
             return Response(
-                {'code': 'conflict', 'message': 'This appointment can no longer be rescheduled.'},
+                {'code': 'conflict', 'message': err('appointments.reschedule_not_allowed', request)},
                 status=status.HTTP_409_CONFLICT,
             )
         # The 2-hour cutoff guards the doctor's schedule against last-minute
@@ -671,11 +672,11 @@ class PatientAppointmentRescheduleView(APIView):
                 and appointment.starts_at <= timezone.now() + datetime.timedelta(hours=window_hours)):
             return Response(
                 {'code': 'conflict',
-                 'message': f'Cannot reschedule within {window_hours} hours of appointment.'},
+                 'message': err('appointments.reschedule_window', request, window_hours=window_hours)},
                 status=status.HTTP_409_CONFLICT,
             )
 
-        serializer = RescheduleSerializer(data=request.data)
+        serializer = RescheduleSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         new_starts_at = serializer.validated_data['starts_at']
 
@@ -694,7 +695,7 @@ class PatientAppointmentRescheduleView(APIView):
             )
         except WorkingHours.DoesNotExist:
             raise ValidationError(
-                {'starts_at': 'The doctor does not work on this day at this location.'}
+                {'starts_at': err('appointments.doctor_not_working_this_day', request)}
             )
         day_start = timezone.make_aware(
             datetime.datetime.combine(local_starts.date(), wh.start_time)
@@ -704,14 +705,14 @@ class PatientAppointmentRescheduleView(APIView):
         )
         if not (day_start <= new_starts_at and new_ends_at <= day_end):
             raise ValidationError(
-                {'starts_at': "This slot is outside the doctor's working hours."}
+                {'starts_at': err('appointments.outside_working_hours', request)}
             )
 
         # Require the new start to align to the doctor's slot grid.
         offset_minutes = (new_starts_at - day_start).total_seconds() / 60
         if offset_minutes < 0 or offset_minutes % slot_duration != 0:
             raise ValidationError(
-                {'starts_at': 'Selected time is not a valid appointment slot.'}
+                {'starts_at': err('appointments.invalid_slot', request)}
             )
 
         # Validate against blocked periods.
@@ -720,7 +721,7 @@ class PatientAppointmentRescheduleView(APIView):
             starts_at__lt=new_ends_at,
             ends_at__gt=new_starts_at,
         ).filter(Q(workplace=appointment.workplace) | Q(workplace__isnull=True)).exists():
-            raise ValidationError({'starts_at': 'This slot is not available.'})
+            raise ValidationError({'starts_at': err('appointments.slot_unavailable', request)})
 
         try:
             with transaction.atomic():
@@ -734,7 +735,7 @@ class PatientAppointmentRescheduleView(APIView):
                     .exclude(status__in=[Appointment.STATUS_CANCELLED, Appointment.STATUS_DECLINED])
                 )
                 if overlap.exists():
-                    raise ValidationError({'starts_at': 'This slot is no longer available.'})
+                    raise ValidationError({'starts_at': err('appointments.slot_taken', request)})
 
                 old_date = appointment.starts_at.date()
                 appointment.starts_at = new_starts_at
@@ -742,7 +743,7 @@ class PatientAppointmentRescheduleView(APIView):
                 appointment.status = Appointment.STATUS_PENDING
                 appointment.save(update_fields=['starts_at', 'ends_at', 'status', 'updated_at'])
         except IntegrityError:
-            raise ValidationError({'starts_at': 'This slot is no longer available.'})
+            raise ValidationError({'starts_at': err('appointments.slot_taken', request)})
 
         cache.delete(f'slots:{appointment.doctor_id}:{appointment.workplace_id}:{old_date}')
         cache.delete(f'slots:{appointment.doctor_id}:{appointment.workplace_id}:{new_starts_at.date()}')
@@ -781,7 +782,7 @@ class DoctorAppointmentListView(APIView):
                 d = datetime.date.fromisoformat(date_filter)
                 qs = qs.filter(starts_at__date=d)
             except ValueError:
-                raise ValidationError({'date': 'Enter a valid date in YYYY-MM-DD format.'})
+                raise ValidationError({'date': err('common.invalid_date_format', request)})
         if workplace_filter:
             qs = qs.filter(workplace_id=workplace_filter)
 
@@ -828,19 +829,19 @@ class DoctorAppointmentStatusView(APIView):
         if new_status in (Appointment.STATUS_CONFIRMED, Appointment.STATUS_DECLINED):
             if appointment.status != Appointment.STATUS_PENDING:
                 return Response(
-                    {'code': 'conflict', 'message': 'Only pending appointments can be confirmed or declined.'},
+                    {'code': 'conflict', 'message': err('appointments.confirm_decline_requires_pending', request)},
                     status=status.HTTP_409_CONFLICT,
                 )
         elif new_status == Appointment.STATUS_CANCELLED:
             if appointment.status not in (Appointment.STATUS_PENDING, Appointment.STATUS_CONFIRMED):
                 return Response(
-                    {'code': 'conflict', 'message': 'Only pending or confirmed appointments can be cancelled.'},
+                    {'code': 'conflict', 'message': err('appointments.cancel_requires_pending_or_confirmed', request)},
                     status=status.HTTP_409_CONFLICT,
                 )
         elif new_status == Appointment.STATUS_COMPLETED:
             if appointment.status != Appointment.STATUS_CONFIRMED:
                 return Response(
-                    {'code': 'conflict', 'message': 'Only confirmed appointments can be marked as completed.'},
+                    {'code': 'conflict', 'message': err('appointments.complete_requires_confirmed', request)},
                     status=status.HTTP_409_CONFLICT,
                 )
             # A prescription can only be issued for a completed appointment
@@ -851,7 +852,7 @@ class DoctorAppointmentStatusView(APIView):
                 return Response(
                     {
                         'code': 'conflict',
-                        'message': 'Cannot mark an appointment as completed before it has started.',
+                        'message': err('appointments.complete_before_start', request),
                     },
                     status=status.HTTP_409_CONFLICT,
                 )
@@ -859,13 +860,13 @@ class DoctorAppointmentStatusView(APIView):
             # Doctor asks the patient to pick a new time for an upcoming appt.
             if appointment.status != Appointment.STATUS_CONFIRMED:
                 return Response(
-                    {'code': 'conflict', 'message': 'Only confirmed appointments can be marked for rescheduling.'},
+                    {'code': 'conflict', 'message': err('appointments.reschedule_flag_requires_confirmed', request)},
                     status=status.HTTP_409_CONFLICT,
                 )
         elif new_status == Appointment.STATUS_NO_SHOW:
             if appointment.status != Appointment.STATUS_CONFIRMED:
                 return Response(
-                    {'code': 'conflict', 'message': 'Only confirmed appointments can be marked as no-show.'},
+                    {'code': 'conflict', 'message': err('appointments.no_show_requires_confirmed', request)},
                     status=status.HTTP_409_CONFLICT,
                 )
             # Mirrors the analogous guard on STATUS_COMPLETED above — a
@@ -876,7 +877,7 @@ class DoctorAppointmentStatusView(APIView):
                 return Response(
                     {
                         'code': 'conflict',
-                        'message': 'Cannot mark an appointment as no-show before it has started.',
+                        'message': err('appointments.no_show_before_start', request),
                     },
                     status=status.HTTP_409_CONFLICT,
                 )
@@ -1048,7 +1049,7 @@ class AppointmentDisputeView(APIView):
             raise NotFound()
         if appointment.status != Appointment.STATUS_NO_SHOW:
             return Response(
-                {'code': 'conflict', 'message': 'Only a no-show appointment can be disputed.'},
+                {'code': 'conflict', 'message': err('appointments.dispute_requires_no_show', request)},
                 status=status.HTTP_409_CONFLICT,
             )
 
@@ -1112,16 +1113,16 @@ class WaitlistView(APIView):
     def post(self, request):
         doctor_id = request.data.get('doctor_id')
         if not doctor_id:
-            raise ValidationError({'doctor_id': 'This field is required.'})
+            raise ValidationError({'doctor_id': err('common.field_required', request)})
         try:
             doctor = User.objects.get(
                 pk=doctor_id, role=User.ROLE_DOCTOR, is_active=True, doctor_profile__is_verified=True
             )
         except (User.DoesNotExist, ValueError):
-            raise NotFound('Doctor not found.')
+            raise NotFound(err('doctors.not_found', request))
         entry, created = Waitlist.objects.get_or_create(patient=request.user, doctor=doctor)
         if not created:
-            return Response({'detail': 'Already on waitlist.'}, status=status.HTTP_200_OK)
+            return Response({'detail': err('appointments.already_on_waitlist', request)}, status=status.HTTP_200_OK)
         return Response({'id': str(entry.id), 'doctor_id': str(doctor.id)}, status=status.HTTP_201_CREATED)
 
 
@@ -1165,13 +1166,13 @@ class FavoriteListCreateView(APIView):
     def post(self, request):
         doctor_id = request.data.get('doctor_id')
         if not doctor_id:
-            raise ValidationError({'doctor_id': 'This field is required.'})
+            raise ValidationError({'doctor_id': err('common.field_required', request)})
         try:
             doctor = User.objects.get(
                 pk=doctor_id, role=User.ROLE_DOCTOR, is_active=True, doctor_profile__is_verified=True
             )
         except (User.DoesNotExist, ValueError):
-            raise NotFound('Doctor not found.')
+            raise NotFound(err('doctors.not_found', request))
         favorite, created = Favorite.objects.get_or_create(patient=request.user, doctor=doctor)
         return Response(
             {

@@ -23,16 +23,16 @@ def specialization_label(code, lang):
 
 
 def viewer_language(context):
-    """Language of the user viewing a serialized response. Defensive against
-    a missing ``request`` in the serializer context and AnonymousUser.
+    """Language of the user viewing a serialized response. Thin wrapper
+    around apps.core.i18n.errors.resolve_language (the single resolver,
+    shared with the error-message registry) — kept under this name since
+    every existing display-label call site (specialization/city/region
+    labels) already imports it from here.
 
-    An AnonymousUser has no ``.language`` (there's no account to hold a
-    preference), so anonymous callers — the public doctor/hospital share
-    endpoints chief among them — may pass a ``?lang=`` query param instead.
-    An authenticated user's own saved preference always wins over it."""
+    Precedence: ``Accept-Language`` header > the user's saved preference >
+    a ``?lang=`` query param (for anonymous callers — the public doctor/
+    hospital share endpoints chief among them) > English."""
+    from apps.core.i18n.errors import resolve_language
+
     request = context.get('request') if context else None
-    user = getattr(request, 'user', None)
-    lang = getattr(user, 'language', '')
-    if not lang and request is not None:
-        lang = request.query_params.get('lang', '')
-    return lang or _DEFAULT_LANG
+    return resolve_language(request)

@@ -13,6 +13,7 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 from PIL import Image
 
+from apps.core.i18n.errors import err, resolve_language
 from apps.core.uploads import randomize_upload_filename
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
@@ -224,7 +225,7 @@ class RegisterView(APIView):
     throttle_classes = [RegisterRateThrottle]
 
     def post(self, request):
-        serializer = RegisterSerializer(data=request.data)
+        serializer = RegisterSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
 
@@ -235,7 +236,7 @@ class RegisterView(APIView):
                 'user_id': str(user.id),
                 'phone': user.phone,
                 'role': user.role,
-                'message': 'Registration successful',
+                'message': err('users.registration_successful', request),
             },
             status=status.HTTP_201_CREATED,
         )
@@ -289,7 +290,7 @@ class LogoutView(APIView):
         refresh_token = request.data.get('refresh')
         if not refresh_token:
             return Response(
-                {'code': 'token_invalid', 'message': 'Refresh token is required.'},
+                {'code': 'token_invalid', 'message': err('users.refresh_token_required', request)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:
@@ -297,7 +298,7 @@ class LogoutView(APIView):
             token.blacklist()
         except TokenError:
             return Response(
-                {'code': 'token_invalid', 'message': 'Token is invalid or already blacklisted.'},
+                {'code': 'token_invalid', 'message': err('users.token_already_blacklisted', request)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -324,7 +325,7 @@ class SocialLoginView(APIView):
     def post(self, request, provider):
         if provider not in dict(SocialAccount.PROVIDER_CHOICES):
             return Response(
-                {'code': 'not_found', 'message': 'Unsupported social provider.'},
+                {'code': 'not_found', 'message': err('users.unsupported_social_provider', request)},
                 status=status.HTTP_404_NOT_FOUND,
             )
         serializer = SocialLoginSerializer(data=request.data)
@@ -334,7 +335,7 @@ class SocialLoginView(APIView):
             claims = verify_id_token(provider, serializer.validated_data['id_token'])
         except SocialTokenError as exc:
             return Response(
-                {'code': 'social_token_invalid', 'message': str(exc)},
+                {'code': 'social_token_invalid', 'message': err(exc.error_key, request)},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -365,7 +366,7 @@ class SocialLoginView(APIView):
                 return Response(
                     {
                         'code': 'phone_required',
-                        'message': 'Enter and verify a phone number to finish creating your account.',
+                        'message': err('users.phone_required_to_finish_signup', request),
                         'pending_social_token': pending_token,
                     },
                     status=status.HTTP_200_OK,
@@ -373,7 +374,7 @@ class SocialLoginView(APIView):
 
         if not user.is_active:
             return Response(
-                {'code': 'invalid_credentials', 'message': 'Invalid phone number or password.'},
+                {'code': 'invalid_credentials', 'message': err('users.invalid_credentials', request)},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -400,11 +401,11 @@ class SocialCompleteView(APIView):
             claims = signing.loads(token, salt=_SOCIAL_PENDING_SALT, max_age=_SOCIAL_PENDING_MAX_AGE)
         except signing.BadSignature:
             return Response(
-                {'code': 'invalid_token', 'message': 'This sign-up has expired. Please sign in again.'},
+                {'code': 'invalid_token', 'message': err('users.signup_expired', request)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        serializer = SocialCompleteSerializer(data=request.data)
+        serializer = SocialCompleteSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         phone = serializer.validated_data['phone']
 
@@ -415,6 +416,10 @@ class SocialCompleteView(APIView):
                 role=claims['role'],
                 first_name=claims['first_name'],
                 last_name=claims['last_name'],
+                # See RegisterSerializer.create's identical line — same
+                # reasoning: no saved preference exists yet, but the phone
+                # verification OTP sent right below needs a language now.
+                language=resolve_language(request),
                 privacy_consent_accepted_at=timezone.now(),
                 is_phone_verified=False,
             )
@@ -430,7 +435,7 @@ class SocialCompleteView(APIView):
                 'user_id': str(user.id),
                 'phone': user.phone,
                 'role': user.role,
-                'message': 'Registration successful',
+                'message': err('users.registration_successful', request),
             },
             status=status.HTTP_201_CREATED,
         )
@@ -456,7 +461,7 @@ class DeviceDetailView(APIView):
             device = request.user.devices.get(pk=pk)
         except UserDevice.DoesNotExist:
             return Response(
-                {'code': 'not_found', 'message': 'Device not found.'},
+                {'code': 'not_found', 'message': err('users.device_not_found', request)},
                 status=status.HTTP_404_NOT_FOUND,
             )
         _blacklist_jti(request.user, device.jti)
@@ -479,7 +484,7 @@ class DeviceRevokeAllView(APIView):
         if current_device_id:
             devices = devices.exclude(device_id=current_device_id)
         devices.delete()
-        return Response({'message': 'All other sessions have been revoked.'})
+        return Response({'message': err('users.other_sessions_revoked', request)})
 
 
 class MeView(APIView):
@@ -524,7 +529,7 @@ class PasswordChangeView(APIView):
         # so a password change fully logs out other devices.
         _revoke_all_sessions(request.user)
 
-        return Response({'message': 'Password changed successfully.'})
+        return Response({'message': err('users.password_changed', request)})
 
 
 class PasswordResetRequestView(APIView):
@@ -564,7 +569,7 @@ class PasswordResetRequestView(APIView):
         except (InvalidPhoneNumber, User.DoesNotExist):
             pass
 
-        return Response({'message': 'If that phone number exists, a reset code has been sent.'})
+        return Response({'message': err('users.reset_code_sent_if_exists', request)})
 
 
 class PasswordResetConfirmView(APIView):
@@ -572,7 +577,7 @@ class PasswordResetConfirmView(APIView):
     throttle_classes = [PasswordResetRateThrottle]
 
     def post(self, request):
-        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer = PasswordResetConfirmSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
 
         user = serializer.validated_data['user']
@@ -590,7 +595,7 @@ class PasswordResetConfirmView(APIView):
                 )
             except PasswordResetOTP.DoesNotExist:
                 return Response(
-                    {'code': 'validation_error', 'errors': {'code': ['Invalid or expired code.']}},
+                    {'code': 'validation_error', 'errors': {'code': [err('users.invalid_or_expired_code', request)]}},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             locked_otp.used = True
@@ -601,7 +606,7 @@ class PasswordResetConfirmView(APIView):
             # attacker may already hold.
             _revoke_all_sessions(user)
 
-        return Response({'message': 'Password reset successful.'})
+        return Response({'message': err('users.password_reset_successful', request)})
 
 
 class PhoneVerifyRequestView(APIView):
@@ -633,7 +638,7 @@ class PhoneVerifyRequestView(APIView):
         except (InvalidPhoneNumber, User.DoesNotExist):
             pass
 
-        return Response({'message': 'If that phone number exists and is unverified, a code has been sent.'})
+        return Response({'message': err('users.verify_code_sent_if_exists', request)})
 
 
 class PhoneVerifyConfirmView(APIView):
@@ -641,7 +646,7 @@ class PhoneVerifyConfirmView(APIView):
     throttle_classes = [PhoneVerifyRateThrottle]
 
     def post(self, request):
-        serializer = PhoneVerifyConfirmSerializer(data=request.data)
+        serializer = PhoneVerifyConfirmSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
 
         user = serializer.validated_data['user']
@@ -657,7 +662,7 @@ class PhoneVerifyConfirmView(APIView):
                 )
             except PhoneVerificationOTP.DoesNotExist:
                 return Response(
-                    {'code': 'validation_error', 'errors': {'code': ['Invalid or expired code.']}},
+                    {'code': 'validation_error', 'errors': {'code': [err('users.invalid_or_expired_code', request)]}},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             locked_otp.used = True
@@ -684,7 +689,7 @@ class AccountDeactivateView(APIView):
         # Deactivation terminates everything, including the current session —
         # no keep_jti. Reactivation is manual (Django admin).
         _revoke_all_sessions(request.user)
-        return Response({'message': 'Account deactivated.'})
+        return Response({'message': err('users.account_deactivated', request)})
 
 
 class AccountDeleteView(APIView):
@@ -702,7 +707,7 @@ class AccountDeleteView(APIView):
         serializer.is_valid(raise_exception=True)
         from .services import delete_account
         delete_account(request.user, reason='user_requested')
-        return Response({'message': 'Account permanently deleted.'})
+        return Response({'message': err('users.account_deleted', request)})
 
 
 class PhoneChangeRequestView(APIView):
@@ -741,7 +746,7 @@ class PhoneChangeRequestView(APIView):
             except Exception:
                 logger.exception('Failed to enqueue phone change code')
 
-        return Response({'message': 'A confirmation code has been sent to the new phone number.'})
+        return Response({'message': err('users.phone_change_code_sent', request)})
 
 
 class PhoneChangeConfirmView(APIView):
@@ -765,7 +770,7 @@ class PhoneChangeConfirmView(APIView):
                 )
             except PhoneChangeRequest.DoesNotExist:
                 return Response(
-                    {'code': 'validation_error', 'errors': {'code': ['Invalid or expired code.']}},
+                    {'code': 'validation_error', 'errors': {'code': [err('users.invalid_or_expired_code', request)]}},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             locked.used = True
@@ -776,7 +781,7 @@ class PhoneChangeConfirmView(APIView):
                 return Response(
                     {
                         'code': 'validation_error',
-                        'errors': {'new_phone': ['A user with this phone number already exists.']},
+                        'errors': {'new_phone': [err('users.phone_already_registered', request)]},
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
@@ -797,7 +802,7 @@ class PhoneChangeConfirmView(APIView):
             except Exception:
                 logger.exception('Failed to enqueue phone change alert for user %s', request.user.pk)
 
-        return Response({'message': 'Phone number changed successfully.', 'phone': request.user.phone})
+        return Response({'message': err('users.phone_changed_successfully', request), 'phone': request.user.phone})
 
 
 class AvatarUploadView(APIView):
@@ -808,14 +813,14 @@ class AvatarUploadView(APIView):
     def post(self, request):
         file = request.FILES.get('avatar')
         if not file:
-            raise ValidationError({'avatar': 'No file provided.'})
+            raise ValidationError({'avatar': err('common.no_file_provided', request)})
         if file.size > 5 * 1024 * 1024:
-            raise ValidationError({'avatar': 'File size must not exceed 5 MB.'})
+            raise ValidationError({'avatar': err('common.file_too_large', request, max_mb=5)})
         # Validate actual file bytes — content_type is user-controlled and can be spoofed.
         try:
             img = Image.open(BytesIO(file.read()))
             if img.format not in ('JPEG', 'PNG'):
-                raise ValidationError({'avatar': 'Only JPEG or PNG files are allowed.'})
+                raise ValidationError({'avatar': err('common.jpeg_png_only', request)})
             # Force full pixel decode — verify() only checks the header and
             # would pass specially crafted files that fail on actual decode.
             img.load()
@@ -823,7 +828,7 @@ class AvatarUploadView(APIView):
         except ValidationError:
             raise
         except Exception:
-            raise ValidationError({'avatar': 'Only JPEG or PNG files are allowed.'})
+            raise ValidationError({'avatar': err('common.jpeg_png_only', request)})
         finally:
             file.seek(0)
 

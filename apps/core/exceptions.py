@@ -14,11 +14,14 @@ from rest_framework.response import Response
 from rest_framework.views import exception_handler
 from rest_framework_simplejwt.exceptions import InvalidToken
 
+from apps.core.i18n.errors import err
+
 logger = logging.getLogger(__name__)
 
 
 def custom_exception_handler(exc, context):
     response = exception_handler(exc, context)
+    request = context.get('request')
 
     if isinstance(exc, Throttled):
         retry_after = int(exc.wait) if exc.wait else 60
@@ -38,16 +41,16 @@ def custom_exception_handler(exc, context):
 
         if 'expired' in combined:
             return Response(
-                {'code': 'token_expired', 'message': 'Token has expired.'},
+                {'code': 'token_expired', 'message': err('common.token_expired', request)},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
         if 'blacklisted' in combined:
             return Response(
-                {'code': 'token_blacklisted', 'message': 'Token has been blacklisted.'},
+                {'code': 'token_blacklisted', 'message': err('common.token_blacklisted', request)},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
         return Response(
-            {'code': 'token_invalid', 'message': 'Token is invalid.'},
+            {'code': 'token_invalid', 'message': err('common.token_invalid', request)},
             status=status.HTTP_401_UNAUTHORIZED,
         )
 
@@ -57,7 +60,7 @@ def custom_exception_handler(exc, context):
         detail = str(exc.detail).lower()
         if 'no active account' in detail or 'invalid' in detail or 'incorrect' in detail:
             return Response(
-                {'code': 'invalid_credentials', 'message': 'Invalid phone number or password.'},
+                {'code': 'invalid_credentials', 'message': err('users.invalid_credentials', request)},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
         return Response(
@@ -67,7 +70,7 @@ def custom_exception_handler(exc, context):
 
     if isinstance(exc, NotAuthenticated):
         return Response(
-            {'code': 'not_authenticated', 'message': 'Authentication credentials were not provided.'},
+            {'code': 'not_authenticated', 'message': err('common.not_authenticated', request)},
             status=status.HTTP_401_UNAUTHORIZED,
         )
 
@@ -102,7 +105,7 @@ def custom_exception_handler(exc, context):
         if settings.DEBUG:
             return None
         return Response(
-            {'code': 'server_error', 'message': 'An unexpected error occurred.'},
+            {'code': 'server_error', 'message': err('common.server_error', request)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 

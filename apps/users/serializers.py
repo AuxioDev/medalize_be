@@ -11,6 +11,7 @@ from rest_framework_simplejwt.settings import api_settings
 from django.contrib.auth.models import update_last_login
 
 from apps.core.i18n import CITY_CHOICES, city_label, city_region, region_label
+from apps.core.i18n.errors import err, resolve_language
 from apps.subscriptions.entitlements import subscription_summary
 from apps.subscriptions.models import Subscription
 
@@ -29,7 +30,7 @@ _PASSWORD_RE = re.compile(r'^(?=.*[A-Za-z])(?=.*\d).{8,}$')
 _DUMMY_OTP_HASH = make_password('000000')
 
 
-def _validate_phone(value):
+def _validate_phone(value, context=None):
     """Normalize+validate a phone number as an Azerbaijani mobile number
     (apps.users.phone.normalize_az_phone). Used wherever a phone is being
     *set* (registration, phone change) — as opposed to being used purely as
@@ -39,16 +40,16 @@ def _validate_phone(value):
     try:
         return normalize_az_phone(value)
     except InvalidPhoneNumber as exc:
-        raise serializers.ValidationError(str(exc)) from exc
+        raise serializers.ValidationError(err(exc.error_key, context)) from exc
 
 
-def _validate_new_phone(value):
+def _validate_new_phone(value, context=None):
     """_validate_phone plus a uniqueness check — shared by every serializer
     that's claiming a phone number for an account (registration, social
     sign-up completion, phone change)."""
-    normalized = _validate_phone(value)
+    normalized = _validate_phone(value, context)
     if User.objects.filter(phone=normalized).exists():
-        raise serializers.ValidationError('A user with this phone number already exists.')
+        raise serializers.ValidationError(err('users.phone_already_registered', context))
     return normalized
 
 
@@ -137,7 +138,7 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
             # asked for here.
             raise AuthenticationFailed({
                 'code': 'phone_not_verified',
-                'message': 'Please verify your phone number before logging in.',
+                'message': err('users.phone_not_verified', self.context),
                 'phone': self.user.phone,
             })
         data, refresh = build_login_payload(self.user, remember_me=remember_me)
@@ -171,32 +172,28 @@ class RegisterSerializer(serializers.Serializer):
 
     def validate_privacy_consent(self, value):
         if not value:
-            raise serializers.ValidationError(
-                'You must accept the Privacy Policy to create an account.'
-            )
+            raise serializers.ValidationError(err('users.privacy_consent_required', self.context))
         return value
 
     def validate_phone(self, value):
-        return _validate_new_phone(value)
+        return _validate_new_phone(value, self.context)
 
     def validate_password(self, value):
         if not _PASSWORD_RE.match(value):
-            raise serializers.ValidationError(
-                'Password must be at least 8 characters and contain at least one letter and one digit.'
-            )
+            raise serializers.ValidationError(err('users.password_requirements', self.context))
         return value
 
     def validate(self, attrs):
         if attrs['password'] != attrs['password_confirm']:
-            raise serializers.ValidationError({'password_confirm': 'Passwords do not match.'})
+            raise serializers.ValidationError(
+                {'password_confirm': err('users.passwords_dont_match', self.context)}
+            )
         if attrs['role'] == User.ROLE_HOSPITAL:
             has_claim = attrs.get('hospital_id') is not None
             has_new = bool(attrs.get('hospital_name')) and bool(attrs.get('hospital_city'))
             if not has_claim and not has_new:
                 raise serializers.ValidationError({
-                    'hospital_name': (
-                        'Select your hospital from the list, or provide its name and city to add it.'
-                    ),
+                    'hospital_name': err('users.hospital_selection_required', self.context),
                 })
         return attrs
 
@@ -214,6 +211,13 @@ class RegisterSerializer(serializers.Serializer):
                 password=password,
                 privacy_consent_accepted_at=timezone.now(),
                 is_phone_verified=False,
+                # Resolved from Accept-Language (sent by the mobile app's Dio
+                # interceptor) rather than left at the model default — this
+                # user has no saved preference yet, but the very first OTP
+                # SMS (_send_phone_otp, called right after this returns)
+                # already needs *a* language, and the request's live UI
+                # language is the only signal available at this point.
+                language=resolve_language(self.context.get('request')),
                 **validated_data,
             )
             if user.role == User.ROLE_HOSPITAL:
@@ -229,6 +233,7 @@ class RegisterSerializer(serializers.Serializer):
                     name=hospital_name,
                     city=hospital_city,
                     address=hospital_address,
+                    context=self.context,
                 )
         return user
 
@@ -346,15 +351,13 @@ class PasswordChangeSerializer(serializers.Serializer):
 
     def validate_new_password(self, value):
         if not _PASSWORD_RE.match(value):
-            raise serializers.ValidationError(
-                'Password must be at least 8 characters and contain at least one letter and one digit.'
-            )
+            raise serializers.ValidationError(err('users.password_requirements', self.context))
         return value
 
     def validate(self, attrs):
         user = self.context['request'].user
         if not user.check_password(attrs['old_password']):
-            raise serializers.ValidationError({'old_password': 'Old password is incorrect.'})
+            raise serializers.ValidationError({'old_password': err('users.password_incorrect', self.context)})
         return attrs
 
 
@@ -383,7 +386,7 @@ class SocialCompleteSerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=20)
 
     def validate_phone(self, value):
-        return _validate_new_phone(value)
+        return _validate_new_phone(value, self.context)
 
 
 class UserDeviceSerializer(serializers.ModelSerializer):
@@ -425,7 +428,7 @@ class PhoneVerifyConfirmSerializer(serializers.Serializer):
             user = User.objects.get(phone=phone)
         except (InvalidPhoneNumber, User.DoesNotExist):
             check_password(attrs['code'], _DUMMY_OTP_HASH)
-            raise serializers.ValidationError({'code': 'Invalid or expired code.'})
+            raise serializers.ValidationError({'code': err('users.invalid_or_expired_code', self.context)})
 
         otp = (
             PhoneVerificationOTP.objects
@@ -440,7 +443,7 @@ class PhoneVerifyConfirmSerializer(serializers.Serializer):
                 PhoneVerificationOTP.objects.filter(pk=otp.pk).update(attempts=F('attempts') + 1)
                 if otp.attempts + 1 >= PhoneVerificationOTP.MAX_ATTEMPTS:
                     PhoneVerificationOTP.objects.filter(pk=otp.pk).update(used=True)
-            raise serializers.ValidationError({'code': 'Invalid or expired code.'})
+            raise serializers.ValidationError({'code': err('users.invalid_or_expired_code', self.context)})
 
         attrs['user'] = user
         attrs['otp'] = otp
@@ -452,7 +455,7 @@ class AccountDeactivateSerializer(serializers.Serializer):
 
     def validate_password(self, value):
         if not self.context['request'].user.check_password(value):
-            raise serializers.ValidationError('Password is incorrect.')
+            raise serializers.ValidationError(err('users.password_incorrect', self.context))
         return value
 
 
@@ -467,7 +470,7 @@ class AccountDeleteSerializer(serializers.Serializer):
 
     def validate_password(self, value):
         if not self.context['request'].user.check_password(value):
-            raise serializers.ValidationError('Password is incorrect.')
+            raise serializers.ValidationError(err('users.password_incorrect', self.context))
         return value
 
 
@@ -477,14 +480,14 @@ class PhoneChangeRequestSerializer(serializers.Serializer):
 
     def validate_password(self, value):
         if not self.context['request'].user.check_password(value):
-            raise serializers.ValidationError('Password is incorrect.')
+            raise serializers.ValidationError(err('users.password_incorrect', self.context))
         return value
 
     def validate_new_phone(self, value):
-        normalized = _validate_phone(value)
+        normalized = _validate_phone(value, self.context)
         user = self.context['request'].user
         if User.objects.exclude(pk=user.pk).filter(phone=normalized).exists():
-            raise serializers.ValidationError('A user with this phone number already exists.')
+            raise serializers.ValidationError(err('users.phone_already_registered', self.context))
         return normalized
 
 
@@ -512,7 +515,7 @@ class PhoneChangeConfirmSerializer(serializers.Serializer):
                 PhoneChangeRequest.objects.filter(pk=change_request.pk).update(attempts=F('attempts') + 1)
                 if change_request.attempts + 1 >= PhoneChangeRequest.MAX_ATTEMPTS:
                     PhoneChangeRequest.objects.filter(pk=change_request.pk).update(used=True)
-            raise serializers.ValidationError({'code': 'Invalid or expired code.'})
+            raise serializers.ValidationError({'code': err('users.invalid_or_expired_code', self.context)})
 
         attrs['change_request'] = change_request
         return attrs
@@ -525,9 +528,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 
     def validate_new_password(self, value):
         if not _PASSWORD_RE.match(value):
-            raise serializers.ValidationError(
-                'Password must be at least 8 characters and contain at least one letter and one digit.'
-            )
+            raise serializers.ValidationError(err('users.password_requirements', self.context))
         return value
 
     def validate(self, attrs):
@@ -539,7 +540,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
             # is constant regardless of whether the account exists —
             # prevents user enumeration.
             check_password(attrs['code'], _DUMMY_OTP_HASH)
-            raise serializers.ValidationError({'code': 'Invalid or expired code.'})
+            raise serializers.ValidationError({'code': err('users.invalid_or_expired_code', self.context)})
 
         otp = (
             PasswordResetOTP.objects
@@ -559,7 +560,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
                 PasswordResetOTP.objects.filter(pk=otp.pk).update(attempts=F('attempts') + 1)
                 if otp.attempts + 1 >= PasswordResetOTP.MAX_ATTEMPTS:
                     PasswordResetOTP.objects.filter(pk=otp.pk).update(used=True)
-            raise serializers.ValidationError({'code': 'Invalid or expired code.'})
+            raise serializers.ValidationError({'code': err('users.invalid_or_expired_code', self.context)})
 
         attrs['user'] = user
         attrs['otp'] = otp

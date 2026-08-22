@@ -17,7 +17,16 @@ _MOBILE_TYPES = (PhoneNumberType.MOBILE, PhoneNumberType.FIXED_LINE_OR_MOBILE)
 
 
 class InvalidPhoneNumber(ValueError):
-    """Raised when a phone number isn't a valid Azerbaijani mobile number."""
+    """Raised when a phone number isn't a valid Azerbaijani mobile number.
+
+    ``error_key`` names the apps.core.i18n.errors registry entry for this
+    failure — callers that surface the exception to the client translate via
+    ``err(exc.error_key, context)`` instead of ``str(exc)``, which stays
+    English-only (still useful for logs/admin, where nothing reads it)."""
+
+    def __init__(self, message, error_key):
+        super().__init__(message)
+        self.error_key = error_key
 
 
 def normalize_az_phone(raw):
@@ -27,13 +36,13 @@ def normalize_az_phone(raw):
     InvalidPhoneNumber on anything else, including valid AZ landlines —
     OTP delivery requires a mobile number."""
     if not raw or not raw.strip():
-        raise InvalidPhoneNumber('Phone number is required.')
+        raise InvalidPhoneNumber('Phone number is required.', 'phone.required')
     try:
         parsed = phonenumbers.parse(raw.strip(), AZ_REGION)
     except NumberParseException as exc:
-        raise InvalidPhoneNumber('Enter a valid Azerbaijani phone number.') from exc
+        raise InvalidPhoneNumber('Enter a valid Azerbaijani phone number.', 'phone.invalid') from exc
     if not phonenumbers.is_valid_number(parsed) or parsed.country_code != 994:
-        raise InvalidPhoneNumber('Enter a valid Azerbaijani phone number.')
+        raise InvalidPhoneNumber('Enter a valid Azerbaijani phone number.', 'phone.invalid')
     if phonenumbers.number_type(parsed) not in _MOBILE_TYPES:
-        raise InvalidPhoneNumber('Enter a valid Azerbaijani mobile number.')
+        raise InvalidPhoneNumber('Enter a valid Azerbaijani mobile number.', 'phone.not_mobile')
     return phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)

@@ -1,0 +1,954 @@
+{
+  "common.field_required": {
+    "en": "This field is required.",
+    "az": "Bu sahə mütləqdir.",
+    "ru": "Это поле обязательно для заполнения.",
+    "tr": "Bu alan zorunludur.",
+    "fr": "Ce champ est obligatoire.",
+    "zh": "此字段为必填项。"
+  },
+  "common.file_too_large": {
+    "en": "File size must not exceed {max_mb} MB.",
+    "az": "Fayl ölçüsü {max_mb} MB-dan çox olmamalıdır.",
+    "ru": "Размер файла не должен превышать {max_mb} МБ.",
+    "tr": "Dosya boyutu {max_mb} MB'yi geçmemelidir.",
+    "fr": "La taille du fichier ne doit pas dépasser {max_mb} Mo.",
+    "zh": "文件大小不得超过 {max_mb} MB。"
+  },
+  "common.invalid_date_format": {
+    "en": "Enter a valid date in YYYY-MM-DD format.",
+    "az": "Tarixi YYYY-AA-GG formatında düzgün daxil edin.",
+    "ru": "Введите корректную дату в формате ГГГГ-ММ-ДД.",
+    "tr": "Geçerli bir tarihi YYYY-AA-GG biçiminde girin.",
+    "fr": "Saisissez une date valide au format AAAA-MM-JJ.",
+    "zh": "请输入有效日期，格式为 YYYY-MM-DD。"
+  },
+  "common.invalid_id": {
+    "en": "Enter a valid id.",
+    "az": "Düzgün ID daxil edin.",
+    "ru": "Введите корректный идентификатор.",
+    "tr": "Geçerli bir kimlik girin.",
+    "fr": "Saisissez un identifiant valide.",
+    "zh": "请输入有效的 ID。"
+  },
+  "common.jpeg_png_only": {
+    "en": "Only JPEG or PNG files are allowed.",
+    "az": "Yalnız JPEG və ya PNG fayllarına icazə verilir.",
+    "ru": "Разрешены только файлы JPEG или PNG.",
+    "tr": "Yalnızca JPEG veya PNG dosyalarına izin verilir.",
+    "fr": "Seuls les fichiers JPEG ou PNG sont autorisés.",
+    "zh": "仅允许 JPEG 或 PNG 格式的文件。"
+  },
+  "common.lat_lng_together": {
+    "en": "Latitude and longitude must be provided together.",
+    "az": "Enlik və uzunluq birlikdə göstərilməlidir.",
+    "ru": "Широта и долгота должны быть указаны вместе.",
+    "tr": "Enlem ve boylam birlikte belirtilmelidir.",
+    "fr": "La latitude et la longitude doivent être fournies ensemble.",
+    "zh": "纬度和经度必须同时提供。"
+  },
+  "common.max_length": {
+    "en": "Ensure this field has no more than {max_length} characters.",
+    "az": "Bu sahə {max_length} simvoldan çox olmamalıdır.",
+    "ru": "Убедитесь, что это поле содержит не более {max_length} символов.",
+    "tr": "Bu alanın en fazla {max_length} karakter içerdiğinden emin olun.",
+    "fr": "Ce champ ne doit pas dépasser {max_length} caractères.",
+    "zh": "请确保此字段不超过 {max_length} 个字符。"
+  },
+  "common.no_file_provided": {
+    "en": "No file provided.",
+    "az": "Fayl təqdim edilməyib.",
+    "ru": "Файл не предоставлен.",
+    "tr": "Dosya sağlanmadı.",
+    "fr": "Aucun fichier fourni.",
+    "zh": "未提供文件。"
+  },
+  "common.not_authenticated": {
+    "en": "Authentication credentials were not provided.",
+    "az": "Autentifikasiya məlumatları təqdim edilməyib.",
+    "ru": "Учётные данные для аутентификации не предоставлены.",
+    "tr": "Kimlik doğrulama bilgileri sağlanmadı.",
+    "fr": "Aucune information d'authentification fournie.",
+    "zh": "未提供身份验证凭据。"
+  },
+  "common.pdf_jpeg_png_only": {
+    "en": "Only PDF, JPEG or PNG files are allowed.",
+    "az": "Yalnız PDF, JPEG və ya PNG fayllarına icazə verilir.",
+    "ru": "Разрешены только файлы PDF, JPEG или PNG.",
+    "tr": "Yalnızca PDF, JPEG veya PNG dosyalarına izin verilir.",
+    "fr": "Seuls les fichiers PDF, JPEG ou PNG sont autorisés.",
+    "zh": "仅允许 PDF、JPEG 或 PNG 格式的文件。"
+  },
+  "common.server_error": {
+    "en": "An unexpected error occurred.",
+    "az": "Gözlənilməz xəta baş verdi.",
+    "ru": "Произошла непредвиденная ошибка.",
+    "tr": "Beklenmeyen bir hata oluştu.",
+    "fr": "Une erreur inattendue s'est produite.",
+    "zh": "发生意外错误。"
+  },
+  "common.token_blacklisted": {
+    "en": "Token has been blacklisted.",
+    "az": "Token qara siyahıya alınıb.",
+    "ru": "Токен внесён в чёрный список.",
+    "tr": "Belirteç kara listeye alındı.",
+    "fr": "Le jeton a été mis sur liste noire.",
+    "zh": "令牌已被列入黑名单。"
+  },
+  "common.token_expired": {
+    "en": "Token has expired.",
+    "az": "Token vaxtı bitib.",
+    "ru": "Срок действия токена истёк.",
+    "tr": "Belirtecin süresi doldu.",
+    "fr": "Le jeton a expiré.",
+    "zh": "令牌已过期。"
+  },
+  "common.token_invalid": {
+    "en": "Token is invalid.",
+    "az": "Token etibarsızdır.",
+    "ru": "Недействительный токен.",
+    "tr": "Belirteç geçersiz.",
+    "fr": "Le jeton est invalide.",
+    "zh": "令牌无效。"
+  },
+  "core.lat_lng_required": {
+    "en": "lat and lng query parameters are required and must be numbers.",
+    "az": "lat və lng parametrləri mütləqdir və rəqəm olmalıdır.",
+    "ru": "Параметры lat и lng обязательны и должны быть числами.",
+    "tr": "lat ve lng parametreleri zorunludur ve sayı olmalıdır.",
+    "fr": "Les paramètres lat et lng sont obligatoires et doivent être des nombres.",
+    "zh": "lat 和 lng 参数为必填项且必须为数字。"
+  },
+  "appointments.already_on_waitlist": {
+    "en": "Already on waitlist.",
+    "az": "Artıq gözləmə siyahısındasınız.",
+    "ru": "Вы уже в списке ожидания.",
+    "tr": "Zaten bekleme listesindesiniz.",
+    "fr": "Vous êtes déjà sur la liste d'attente.",
+    "zh": "您已在等候名单中。"
+  },
+  "appointments.cancel_requires_pending_or_confirmed": {
+    "en": "Only pending or confirmed appointments can be cancelled.",
+    "az": "Yalnız gözləmədə olan və ya təsdiqlənmiş qəbullar ləğv edilə bilər.",
+    "ru": "Отменить можно только приёмы в статусе «ожидание» или «подтверждён».",
+    "tr": "Yalnızca bekleyen veya onaylanmış randevular iptal edilebilir.",
+    "fr": "Seuls les rendez-vous en attente ou confirmés peuvent être annulés.",
+    "zh": "只能取消待处理或已确认的预约。"
+  },
+  "appointments.complete_before_start": {
+    "en": "Cannot mark an appointment as completed before it has started.",
+    "az": "Qəbul başlamamış tamamlanmış kimi qeyd edilə bilməz.",
+    "ru": "Нельзя отметить приём как завершённый до его начала.",
+    "tr": "Randevu başlamadan tamamlandı olarak işaretlenemez.",
+    "fr": "Impossible de marquer un rendez-vous comme terminé avant son début.",
+    "zh": "预约尚未开始，无法标记为已完成。"
+  },
+  "appointments.complete_requires_confirmed": {
+    "en": "Only confirmed appointments can be marked as completed.",
+    "az": "Yalnız təsdiqlənmiş qəbullar tamamlanmış kimi qeyd edilə bilər.",
+    "ru": "Завершённым можно отметить только подтверждённый приём.",
+    "tr": "Yalnızca onaylanmış randevular tamamlandı olarak işaretlenebilir.",
+    "fr": "Seuls les rendez-vous confirmés peuvent être marqués comme terminés.",
+    "zh": "只能将已确认的预约标记为已完成。"
+  },
+  "appointments.confirm_decline_requires_pending": {
+    "en": "Only pending appointments can be confirmed or declined.",
+    "az": "Yalnız gözləmədə olan qəbullar təsdiqlənə və ya rədd edilə bilər.",
+    "ru": "Подтвердить или отклонить можно только приём в статусе «ожидание».",
+    "tr": "Yalnızca bekleyen randevular onaylanabilir veya reddedilebilir.",
+    "fr": "Seuls les rendez-vous en attente peuvent être confirmés ou refusés.",
+    "zh": "只能确认或拒绝待处理的预约。"
+  },
+  "appointments.dispute_requires_no_show": {
+    "en": "Only a no-show appointment can be disputed.",
+    "az": "Yalnız gəlinməmiş qəbul barədə etiraz edilə bilər.",
+    "ru": "Оспорить можно только приём со статусом «неявка».",
+    "tr": "Yalnızca gelinmeyen randevular itiraz edilebilir.",
+    "fr": "Seul un rendez-vous marqué absent peut faire l'objet d'une contestation.",
+    "zh": "只能对爽约的预约提出异议。"
+  },
+  "appointments.distance_ordering_requires_coords": {
+    "en": "ordering=distance requires valid lat and lng query parameters.",
+    "az": "ordering=distance üçün düzgün lat və lng parametrləri tələb olunur.",
+    "ru": "Для ordering=distance требуются корректные параметры lat и lng.",
+    "tr": "ordering=distance için geçerli lat ve lng parametreleri gereklidir.",
+    "fr": "ordering=distance nécessite des paramètres lat et lng valides.",
+    "zh": "ordering=distance 需要有效的 lat 和 lng 参数。"
+  },
+  "appointments.doctor_not_working_this_day": {
+    "en": "The doctor does not work on this day at this location.",
+    "az": "Həkim bu ünvanda həmin gün işləmir.",
+    "ru": "Врач не принимает в этом месте в этот день.",
+    "tr": "Doktor bu tarihte bu adreste çalışmıyor.",
+    "fr": "Le médecin ne travaille pas ce jour-là à cet endroit.",
+    "zh": "医生当天不在此地点出诊。"
+  },
+  "appointments.invalid_slot": {
+    "en": "Selected time is not a valid appointment slot.",
+    "az": "Seçilmiş vaxt etibarlı qəbul vaxtı deyil.",
+    "ru": "Выбранное время не соответствует доступному слоту записи.",
+    "tr": "Seçilen saat geçerli bir randevu aralığı değil.",
+    "fr": "L'heure sélectionnée ne correspond pas à un créneau valide.",
+    "zh": "所选时间不是有效的预约时段。"
+  },
+  "appointments.must_be_future": {
+    "en": "Appointment must be in the future.",
+    "az": "Qəbul gələcək tarixdə olmalıdır.",
+    "ru": "Приём должен быть назначен на будущее время.",
+    "tr": "Randevu gelecekte bir zamana ait olmalıdır.",
+    "fr": "Le rendez-vous doit être fixé dans le futur.",
+    "zh": "预约时间必须在未来。"
+  },
+  "appointments.no_show_before_start": {
+    "en": "Cannot mark an appointment as no-show before it has started.",
+    "az": "Qəbul başlamamış gəlinməmiş kimi qeyd edilə bilməz.",
+    "ru": "Нельзя отметить неявку до начала приёма.",
+    "tr": "Randevu başlamadan gelinmedi olarak işaretlenemez.",
+    "fr": "Impossible de marquer une absence avant le début du rendez-vous.",
+    "zh": "预约尚未开始，无法标记为爽约。"
+  },
+  "appointments.no_show_requires_confirmed": {
+    "en": "Only confirmed appointments can be marked as no-show.",
+    "az": "Yalnız təsdiqlənmiş qəbullar gəlinməmiş kimi qeyd edilə bilər.",
+    "ru": "Неявкой можно отметить только подтверждённый приём.",
+    "tr": "Yalnızca onaylanmış randevular gelinmedi olarak işaretlenebilir.",
+    "fr": "Seuls les rendez-vous confirmés peuvent être marqués comme absence.",
+    "zh": "只能将已确认的预约标记为爽约。"
+  },
+  "appointments.outside_working_hours": {
+    "en": "This slot is outside the doctor's working hours.",
+    "az": "Bu vaxt həkimin iş saatlarından kənardadır.",
+    "ru": "Это время выходит за рамки часов приёма врача.",
+    "tr": "Bu saat, doktorun çalışma saatleri dışındadır.",
+    "fr": "Ce créneau est en dehors des heures de travail du médecin.",
+    "zh": "该时段不在医生的工作时间内。"
+  },
+  "appointments.reschedule_flag_requires_confirmed": {
+    "en": "Only confirmed appointments can be marked for rescheduling.",
+    "az": "Yalnız təsdiqlənmiş qəbullar yenidən planlaşdırma üçün qeyd edilə bilər.",
+    "ru": "Пометить для переноса можно только подтверждённый приём.",
+    "tr": "Yalnızca onaylanmış randevular yeniden planlama için işaretlenebilir.",
+    "fr": "Seuls les rendez-vous confirmés peuvent être marqués pour reprogrammation.",
+    "zh": "只能将已确认的预约标记为需要改期。"
+  },
+  "appointments.reschedule_must_be_future": {
+    "en": "New appointment time must be in the future.",
+    "az": "Yeni qəbul vaxtı gələcəkdə olmalıdır.",
+    "ru": "Новое время приёма должно быть в будущем.",
+    "tr": "Yeni randevu saati gelecekte olmalıdır.",
+    "fr": "La nouvelle heure du rendez-vous doit être dans le futur.",
+    "zh": "新的预约时间必须在未来。"
+  },
+  "appointments.reschedule_not_allowed": {
+    "en": "This appointment can no longer be rescheduled.",
+    "az": "Bu qəbulun vaxtını artıq dəyişmək olmaz.",
+    "ru": "Этот приём больше нельзя перенести.",
+    "tr": "Bu randevu artık yeniden planlanamaz.",
+    "fr": "Ce rendez-vous ne peut plus être reprogrammé.",
+    "zh": "该预约已无法改期。"
+  },
+  "appointments.reschedule_window": {
+    "en": "Cannot reschedule within {window_hours} hours of appointment.",
+    "az": "Qəbula {window_hours} saatdan az qalmış vaxtını dəyişmək olmaz.",
+    "ru": "Перенос невозможен менее чем за {window_hours} ч. до приёма.",
+    "tr": "Randevuya {window_hours} saatten az kala yeniden planlama yapılamaz.",
+    "fr": "Impossible de reprogrammer moins de {window_hours} heures avant le rendez-vous.",
+    "zh": "预约前 {window_hours} 小时内无法改期。"
+  },
+  "appointments.review_already_exists": {
+    "en": "You have already reviewed this appointment.",
+    "az": "Siz bu qəbulu artıq qiymətləndirmisiniz.",
+    "ru": "Вы уже оставили отзыв об этом приёме.",
+    "tr": "Bu randevuyu zaten değerlendirdiniz.",
+    "fr": "Vous avez déjà laissé un avis pour ce rendez-vous.",
+    "zh": "您已对该预约进行过评价。"
+  },
+  "appointments.review_edit_not_own": {
+    "en": "You can only edit your own reviews.",
+    "az": "Siz yalnız öz rəylərinizi redaktə edə bilərsiniz.",
+    "ru": "Вы можете редактировать только свои отзывы.",
+    "tr": "Yalnızca kendi değerlendirmelerinizi düzenleyebilirsiniz.",
+    "fr": "Vous ne pouvez modifier que vos propres avis.",
+    "zh": "您只能编辑自己的评价。"
+  },
+  "appointments.review_edit_window_expired": {
+    "en": "The edit window for this review has expired.",
+    "az": "Bu rəyi redaktə etmək müddəti bitib.",
+    "ru": "Срок редактирования этого отзыва истёк.",
+    "tr": "Bu değerlendirmeyi düzenleme süresi doldu.",
+    "fr": "Le délai de modification de cet avis a expiré.",
+    "zh": "该评价的编辑时限已过。"
+  },
+  "appointments.review_not_own": {
+    "en": "You can only review your own appointments.",
+    "az": "Siz yalnız öz qəbullarınızı qiymətləndirə bilərsiniz.",
+    "ru": "Вы можете оставлять отзывы только о своих приёмах.",
+    "tr": "Yalnızca kendi randevularınızı değerlendirebilirsiniz.",
+    "fr": "Vous ne pouvez évaluer que vos propres rendez-vous.",
+    "zh": "您只能评价自己的预约。"
+  },
+  "appointments.review_requires_completed": {
+    "en": "Reviews can only be left for completed appointments.",
+    "az": "Rəy yalnız tamamlanmış qəbullar üçün yazıla bilər.",
+    "ru": "Отзыв можно оставить только к завершённому приёму.",
+    "tr": "Değerlendirme yalnızca tamamlanmış randevular için yapılabilir.",
+    "fr": "Les avis ne peuvent être laissés que pour les rendez-vous terminés.",
+    "zh": "只能对已完成的预约进行评价。"
+  },
+  "appointments.slot_taken": {
+    "en": "This slot is no longer available.",
+    "az": "Bu vaxt artıq mövcud deyil.",
+    "ru": "Это время уже занято.",
+    "tr": "Bu saat artık müsait değil.",
+    "fr": "Ce créneau n'est plus disponible.",
+    "zh": "该时段已不可用。"
+  },
+  "appointments.slot_unavailable": {
+    "en": "This slot is not available.",
+    "az": "Bu vaxt əlçatan deyil.",
+    "ru": "Это время недоступно.",
+    "tr": "Bu saat müsait değil.",
+    "fr": "Ce créneau n'est pas disponible.",
+    "zh": "该时段不可用。"
+  },
+  "appointments.workplace_not_found": {
+    "en": "Workplace not found for this doctor.",
+    "az": "Bu həkim üçün iş yeri tapılmadı.",
+    "ru": "Место приёма для этого врача не найдено.",
+    "tr": "Bu doktor için çalışma yeri bulunamadı.",
+    "fr": "Aucun lieu de consultation trouvé pour ce médecin.",
+    "zh": "未找到该医生的工作地点。"
+  },
+  "doctors.diploma_uploaded": {
+    "en": "Diploma uploaded successfully.",
+    "az": "Diplom uğurla yükləndi.",
+    "ru": "Диплом успешно загружен.",
+    "tr": "Diploma başarıyla yüklendi.",
+    "fr": "Diplôme téléversé avec succès.",
+    "zh": "文凭上传成功。"
+  },
+  "doctors.duplicate_weekdays": {
+    "en": "Duplicate weekdays are not allowed.",
+    "az": "Təkrarlanan həftə günlərinə icazə verilmir.",
+    "ru": "Повторяющиеся дни недели недопустимы.",
+    "tr": "Tekrarlanan haftanın günlerine izin verilmez.",
+    "fr": "Les jours de la semaine en double ne sont pas autorisés.",
+    "zh": "不允许重复的星期几。"
+  },
+  "doctors.end_time_after_start": {
+    "en": "End time must be after start time.",
+    "az": "Bitmə vaxtı başlanğıc vaxtından sonra olmalıdır.",
+    "ru": "Время окончания должно быть позже времени начала.",
+    "tr": "Bitiş saati başlangıç saatinden sonra olmalıdır.",
+    "fr": "L'heure de fin doit être postérieure à l'heure de début.",
+    "zh": "结束时间必须晚于开始时间。"
+  },
+  "doctors.end_time_after_start_active_day": {
+    "en": "End time must be after start time when the day is active.",
+    "az": "Gün aktivdirsə, bitmə vaxtı başlanğıc vaxtından sonra olmalıdır.",
+    "ru": "Если день активен, время окончания должно быть позже времени начала.",
+    "tr": "Gün aktifse, bitiş saati başlangıç saatinden sonra olmalıdır.",
+    "fr": "Si le jour est actif, l'heure de fin doit être postérieure à l'heure de début.",
+    "zh": "若该天为工作日，结束时间必须晚于开始时间。"
+  },
+  "doctors.ends_at_after_starts_at": {
+    "en": "End time must be after start time.",
+    "az": "Bitmə vaxtı başlanğıc vaxtından sonra olmalıdır.",
+    "ru": "Время окончания должно быть позже времени начала.",
+    "tr": "Bitiş saati başlangıç saatinden sonra olmalıdır.",
+    "fr": "L'heure de fin doit être postérieure à l'heure de début.",
+    "zh": "结束时间必须晚于开始时间。"
+  },
+  "doctors.hospital_no_longer_available": {
+    "en": "This hospital is no longer available.",
+    "az": "Bu tibb müəssisəsi artıq əlçatan deyil.",
+    "ru": "Это медицинское учреждение больше недоступно.",
+    "tr": "Bu hastane artık kullanılamıyor.",
+    "fr": "Cet établissement n'est plus disponible.",
+    "zh": "该医院已不可用。"
+  },
+  "doctors.hours_entries_expected_list": {
+    "en": "Expected a list of working-hours entries.",
+    "az": "İş saatları siyahısı gözlənilirdi.",
+    "ru": "Ожидался список записей рабочих часов.",
+    "tr": "Çalışma saatleri için bir liste bekleniyordu.",
+    "fr": "Une liste d'horaires de travail était attendue.",
+    "zh": "应提供工作时间列表。"
+  },
+  "doctors.invalid_cancellation_window": {
+    "en": "Cancellation window must be one of 1, 2, 6, 12 or 24 hours.",
+    "az": "Ləğvetmə müddəti 1, 2, 6, 12 və ya 24 saatdan biri olmalıdır.",
+    "ru": "Окно отмены должно составлять 1, 2, 6, 12 или 24 часа.",
+    "tr": "İptal süresi 1, 2, 6, 12 veya 24 saatten biri olmalıdır.",
+    "fr": "Le délai d'annulation doit être de 1, 2, 6, 12 ou 24 heures.",
+    "zh": "取消时限必须为 1、2、6、12 或 24 小时之一。"
+  },
+  "doctors.invalid_slot_duration": {
+    "en": "Slot duration must be one of 15, 20, 30, 45 or 60 minutes.",
+    "az": "Qəbul müddəti 15, 20, 30, 45 və ya 60 dəqiqədən biri olmalıdır.",
+    "ru": "Длительность приёма должна составлять 15, 20, 30, 45 или 60 минут.",
+    "tr": "Randevu süresi 15, 20, 30, 45 veya 60 dakikadan biri olmalıdır.",
+    "fr": "La durée du créneau doit être de 15, 20, 30, 45 ou 60 minutes.",
+    "zh": "预约时长必须为 15、20、30、45 或 60 分钟之一。"
+  },
+  "doctors.not_found": {
+    "en": "Doctor not found.",
+    "az": "Həkim tapılmadı.",
+    "ru": "Врач не найден.",
+    "tr": "Doktor bulunamadı.",
+    "fr": "Médecin introuvable.",
+    "zh": "未找到该医生。"
+  },
+  "doctors.onboarding_incomplete": {
+    "en": "Complete all required fields before finishing onboarding.",
+    "az": "Qeydiyyatı tamamlamazdan əvvəl bütün tələb olunan sahələri doldurun.",
+    "ru": "Заполните все обязательные поля перед завершением регистрации.",
+    "tr": "Kaydı tamamlamadan önce tüm zorunlu alanları doldurun.",
+    "fr": "Renseignez tous les champs requis avant de terminer l'inscription.",
+    "zh": "请先完成所有必填项，再结束入驻流程。"
+  },
+  "doctors.workplace_has_historical_appointments": {
+    "en": "Workplace has historical appointments and cannot be deleted.",
+    "az": "İş yerində keçmiş qəbullar mövcuddur və silinə bilməz.",
+    "ru": "У этого места приёма есть история приёмов, его нельзя удалить.",
+    "tr": "Bu çalışma yerinin geçmiş randevuları var ve silinemez.",
+    "fr": "Ce lieu de consultation a des rendez-vous passés et ne peut pas être supprimé.",
+    "zh": "该工作地点存在历史预约记录，无法删除。"
+  },
+  "doctors.workplace_has_upcoming_appointments": {
+    "en": "Workplace has upcoming confirmed appointments.",
+    "az": "İş yerində gələcək təsdiqlənmiş qəbullar var.",
+    "ru": "У этого места приёма есть предстоящие подтверждённые приёмы.",
+    "tr": "Bu çalışma yerinin yaklaşan onaylanmış randevuları var.",
+    "fr": "Ce lieu de consultation a des rendez-vous confirmés à venir.",
+    "zh": "该工作地点存在即将到来的已确认预约。"
+  },
+  "doctors.workplace_name_required": {
+    "en": "Name is required when no hospital is selected.",
+    "az": "Tibb müəssisəsi seçilmədikdə ad tələb olunur.",
+    "ru": "Если медицинское учреждение не выбрано, укажите название.",
+    "tr": "Hastane seçilmediyse ad girilmesi zorunludur.",
+    "fr": "Un nom est requis si aucun établissement n'est sélectionné.",
+    "zh": "未选择医院时，名称为必填项。"
+  },
+  "family.adult_dependent_needs_phone": {
+    "en": "Required for a family member who is 18 or older — they must be notified that they were added and given the option to object. An email address alone is not enough: we can only deliver this notice by SMS.",
+    "az": "18 yaşdan böyük ailə üzvləri üçün mütləqdir — onlar əlavə edildikləri barədə xəbərdar olunmalı və etiraz etmək imkanına malik olmalıdır. Yalnız e-poçt kifayət etmir: bu bildirişi yalnız SMS ilə çatdıra bilərik.",
+    "ru": "Обязательно для члена семьи от 18 лет — он должен быть уведомлён о добавлении и иметь возможность возразить. Одного email недостаточно: это уведомление мы можем отправить только по SMS.",
+    "tr": "18 yaş veya üzeri aile üyeleri için zorunludur — eklendikleri konusunda bilgilendirilmeli ve itiraz etme imkânı sunulmalıdır. Yalnızca e-posta yeterli değildir: bu bildirimi yalnızca SMS ile iletebiliyoruz.",
+    "fr": "Obligatoire pour un proche de 18 ans ou plus : il doit être informé de son ajout et pouvoir s'y opposer. Une adresse e-mail seule ne suffit pas : cet avis ne peut être envoyé que par SMS.",
+    "zh": "适用于 18 岁及以上的家庭成员——必须通知其已被添加，并给予反对的选项。仅提供邮箱地址是不够的：此通知只能通过短信发送。"
+  },
+  "family.dependent_not_found": {
+    "en": "Dependent not found.",
+    "az": "Ailə üzvü tapılmadı.",
+    "ru": "Член семьи не найден.",
+    "tr": "Aile üyesi bulunamadı.",
+    "fr": "Proche introuvable.",
+    "zh": "未找到该家庭成员。"
+  },
+  "hospitals.already_claimed": {
+    "en": "This hospital has already been claimed.",
+    "az": "Bu tibb müəssisəsi artıq sahiblənilib.",
+    "ru": "Это медицинское учреждение уже подтверждено другим владельцем.",
+    "tr": "Bu hastane zaten sahiplenilmiş.",
+    "fr": "Cet établissement a déjà été revendiqué.",
+    "zh": "该医院已被认领。"
+  },
+  "hospitals.doctor_already_linked": {
+    "en": "This doctor is already linked to your hospital.",
+    "az": "Bu həkim artıq sizin tibb müəssisənizə bağlıdır.",
+    "ru": "Этот врач уже связан с вашим медицинским учреждением.",
+    "tr": "Bu doktor zaten hastanenize bağlı.",
+    "fr": "Ce médecin est déjà rattaché à votre établissement.",
+    "zh": "该医生已与您的医院关联。"
+  },
+  "hospitals.link_not_confirmable": {
+    "en": "Only a pending or invited link can be confirmed.",
+    "az": "Yalnız gözləmədə olan və ya dəvət edilmiş əlaqə təsdiqlənə bilər.",
+    "ru": "Подтвердить можно только связь в статусе «ожидание» или «приглашён».",
+    "tr": "Yalnızca bekleyen veya davet edilmiş bağlantılar onaylanabilir.",
+    "fr": "Seul un lien en attente ou invité peut être confirmé.",
+    "zh": "只能确认待处理或已邀请的关联。"
+  },
+  "hospitals.link_not_confirmed": {
+    "en": "Only a confirmed link can be removed.",
+    "az": "Yalnız təsdiqlənmiş əlaqə silinə bilər.",
+    "ru": "Удалить можно только подтверждённую связь.",
+    "tr": "Yalnızca onaylanmış bağlantılar kaldırılabilir.",
+    "fr": "Seul un lien confirmé peut être supprimé.",
+    "zh": "只能移除已确认的关联。"
+  },
+  "hospitals.link_not_invited": {
+    "en": "Only an invited link can be accepted.",
+    "az": "Yalnız dəvət edilmiş əlaqə qəbul edilə bilər.",
+    "ru": "Принять можно только связь в статусе «приглашён».",
+    "tr": "Yalnızca davet edilmiş bağlantılar kabul edilebilir.",
+    "fr": "Seul un lien invité peut être accepté.",
+    "zh": "只能接受已邀请的关联。"
+  },
+  "hospitals.link_not_rejectable": {
+    "en": "Only a pending or invited link can be rejected.",
+    "az": "Yalnız gözləmədə olan və ya dəvət edilmiş əlaqə rədd edilə bilər.",
+    "ru": "Отклонить можно только связь в статусе «ожидание» или «приглашён».",
+    "tr": "Yalnızca bekleyen veya davet edilmiş bağlantılar reddedilebilir.",
+    "fr": "Seul un lien en attente ou invité peut être refusé.",
+    "zh": "只能拒绝待处理或已邀请的关联。"
+  },
+  "hospitals.not_available_to_claim": {
+    "en": "This hospital entry is not available to claim.",
+    "az": "Bu tibb müəssisəsi qeydi sahiblənmə üçün əlçatan deyil.",
+    "ru": "Эту запись учреждения нельзя подтвердить в качестве владельца.",
+    "tr": "Bu hastane kaydı sahiplenmeye açık değil.",
+    "fr": "Cette fiche d'établissement ne peut pas être revendiquée.",
+    "zh": "该医院条目无法认领。"
+  },
+  "hospitals.not_found": {
+    "en": "Hospital not found.",
+    "az": "Tibb müəssisəsi tapılmadı.",
+    "ru": "Медицинское учреждение не найдено.",
+    "tr": "Hastane bulunamadı.",
+    "fr": "Établissement introuvable.",
+    "zh": "未找到该医院。"
+  },
+  "hospitals.request_already_pending": {
+    "en": "A request is already pending for this doctor.",
+    "az": "Bu həkim üçün artıq gözləmədə olan sorğu var.",
+    "ru": "Для этого врача уже есть заявка в ожидании.",
+    "tr": "Bu doktor için zaten bekleyen bir istek var.",
+    "fr": "Une demande est déjà en attente pour ce médecin.",
+    "zh": "该医生已有待处理的请求。"
+  },
+  "medications.days_must_be_list": {
+    "en": "days_of_week must be a list of integers 0-6.",
+    "az": "days_of_week 0-6 aralığında tam ədədlərdən ibarət siyahı olmalıdır.",
+    "ru": "days_of_week должно быть списком целых чисел от 0 до 6.",
+    "tr": "days_of_week, 0-6 arasında tam sayılardan oluşan bir liste olmalıdır.",
+    "fr": "days_of_week doit être une liste d'entiers compris entre 0 et 6.",
+    "zh": "days_of_week 必须是 0 到 6 之间整数组成的列表。"
+  },
+  "medications.invalid_time": {
+    "en": "Invalid time \"{value}\" — expected 24h format \"HH:MM\".",
+    "az": "Yanlış vaxt \"{value}\" — 24 saatlıq \"HH:MM\" formatı gözlənilir.",
+    "ru": "Некорректное время «{value}» — ожидается формат «ЧЧ:ММ» (24-часовой).",
+    "tr": "Geçersiz saat \"{value}\" — 24 saatlik \"SS:DD\" biçimi bekleniyor.",
+    "fr": "Heure invalide « {value} » — format 24 h « HH:MM » attendu.",
+    "zh": "时间“{value}”无效——应为 24 小时制“HH:MM”格式。"
+  },
+  "medications.invalid_weekday": {
+    "en": "Invalid weekday \"{value}\" — expected an integer 0-6 (Mon-Sun).",
+    "az": "Yanlış həftə günü \"{value}\" — 0-6 aralığında tam ədəd gözlənilir (Bazar ertəsi-Bazar).",
+    "ru": "Некорректный день недели «{value}» — ожидается целое число от 0 до 6 (пн-вс).",
+    "tr": "Geçersiz gün \"{value}\" — 0-6 arasında tam sayı bekleniyor (Pzt-Paz).",
+    "fr": "Jour invalide « {value} » — un entier compris entre 0 et 6 est attendu (lun-dim).",
+    "zh": "星期“{value}”无效——应为 0 到 6 之间的整数（周一至周日）。"
+  },
+  "medications.times_must_be_list": {
+    "en": "times must be a list of \"HH:MM\" strings.",
+    "az": "times \"HH:MM\" formatlı mətnlərdən ibarət siyahı olmalıdır.",
+    "ru": "times должно быть списком строк в формате «ЧЧ:ММ».",
+    "tr": "times, \"SS:DD\" biçiminde metinlerden oluşan bir liste olmalıdır.",
+    "fr": "times doit être une liste de chaînes au format « HH:MM ».",
+    "zh": "times 必须是“HH:MM”格式字符串组成的列表。"
+  },
+  "messaging.cannot_send_blocked": {
+    "en": "You cannot send messages in this conversation.",
+    "az": "Bu söhbətdə mesaj göndərə bilmirsiniz.",
+    "ru": "Вы не можете отправлять сообщения в этой переписке.",
+    "tr": "Bu sohbette mesaj gönderemezsiniz.",
+    "fr": "Vous ne pouvez pas envoyer de messages dans cette conversation.",
+    "zh": "您无法在此对话中发送消息。"
+  },
+  "messaging.cannot_start_conversation": {
+    "en": "You cannot start a conversation with this user.",
+    "az": "Bu istifadəçi ilə söhbətə başlaya bilmirsiniz.",
+    "ru": "Вы не можете начать переписку с этим пользователем.",
+    "tr": "Bu kullanıcıyla sohbet başlatamazsınız.",
+    "fr": "Vous ne pouvez pas démarrer de conversation avec cet utilisateur.",
+    "zh": "您无法与该用户开始对话。"
+  },
+  "messaging.no_shared_history": {
+    "en": "You need a shared appointment history to message this user.",
+    "az": "Bu istifadəçiyə mesaj yazmaq üçün ortaq qəbul tarixçəniz olmalıdır.",
+    "ru": "Чтобы написать этому пользователю, нужна общая история приёмов.",
+    "tr": "Bu kullanıcıya mesaj gönderebilmek için ortak randevu geçmişiniz olmalıdır.",
+    "fr": "Vous devez avoir un historique de rendez-vous commun pour contacter cet utilisateur.",
+    "zh": "需要与该用户有共同的预约历史才能发送消息。"
+  },
+  "messaging.participant_must_be_doctor": {
+    "en": "participant_id must be a doctor.",
+    "az": "participant_id həkim olmalıdır.",
+    "ru": "participant_id должен относиться к врачу.",
+    "tr": "participant_id bir doktor olmalıdır.",
+    "fr": "participant_id doit correspondre à un médecin.",
+    "zh": "participant_id 必须是医生。"
+  },
+  "messaging.participant_must_be_patient": {
+    "en": "participant_id must be a patient.",
+    "az": "participant_id pasiyent olmalıdır.",
+    "ru": "participant_id должен относиться к пациенту.",
+    "tr": "participant_id bir hasta olmalıdır.",
+    "fr": "participant_id doit correspondre à un patient.",
+    "zh": "participant_id 必须是患者。"
+  },
+  "messaging.participant_not_found": {
+    "en": "User not found.",
+    "az": "İstifadəçi tapılmadı.",
+    "ru": "Пользователь не найден.",
+    "tr": "Kullanıcı bulunamadı.",
+    "fr": "Utilisateur introuvable.",
+    "zh": "未找到该用户。"
+  },
+  "messaging.temporarily_unavailable": {
+    "en": "Messaging is temporarily unavailable.",
+    "az": "Mesajlaşma müvəqqəti olaraq əlçatan deyil.",
+    "ru": "Обмен сообщениями временно недоступен.",
+    "tr": "Mesajlaşma geçici olarak kullanılamıyor.",
+    "fr": "La messagerie est temporairement indisponible.",
+    "zh": "消息功能暂时不可用。"
+  },
+  "notifications.token_registered": {
+    "en": "Token registered.",
+    "az": "Token qeydə alındı.",
+    "ru": "Токен зарегистрирован.",
+    "tr": "Belirteç kaydedildi.",
+    "fr": "Jeton enregistré.",
+    "zh": "令牌已注册。"
+  },
+  "prescriptions.already_exists": {
+    "en": "A prescription already exists for this appointment.",
+    "az": "Bu qəbul üçün artıq resept mövcuddur.",
+    "ru": "Для этого приёма уже оформлен рецепт.",
+    "tr": "Bu randevu için zaten bir reçete mevcut.",
+    "fr": "Une ordonnance existe déjà pour ce rendez-vous.",
+    "zh": "该预约已存在处方。"
+  },
+  "prescriptions.at_least_one_item": {
+    "en": "At least one item is required.",
+    "az": "Ən azı bir dərman qeyd edilməlidir.",
+    "ru": "Необходимо указать хотя бы одну позицию.",
+    "tr": "En az bir ilaç girilmesi gerekir.",
+    "fr": "Au moins un médicament est requis.",
+    "zh": "至少需要添加一项。"
+  },
+  "prescriptions.not_own_appointment": {
+    "en": "You can only issue prescriptions for your own appointments.",
+    "az": "Siz yalnız öz qəbullarınız üçün resept yaza bilərsiniz.",
+    "ru": "Вы можете выписывать рецепты только для своих приёмов.",
+    "tr": "Yalnızca kendi randevularınız için reçete düzenleyebilirsiniz.",
+    "fr": "Vous ne pouvez prescrire que pour vos propres rendez-vous.",
+    "zh": "您只能为自己的预约开具处方。"
+  },
+  "prescriptions.requires_completed_appointment": {
+    "en": "Prescriptions can only be issued for completed appointments.",
+    "az": "Resept yalnız tamamlanmış qəbullar üçün yazıla bilər.",
+    "ru": "Рецепт можно выписать только для завершённого приёма.",
+    "tr": "Reçete yalnızca tamamlanmış randevular için düzenlenebilir.",
+    "fr": "Les ordonnances ne peuvent être établies que pour des rendez-vous terminés.",
+    "zh": "只能为已完成的预约开具处方。"
+  },
+  "records.no_shared_history": {
+    "en": "You need a shared appointment history to view this patient.",
+    "az": "Bu pasiyenti görmək üçün ortaq qəbul tarixçəniz olmalıdır.",
+    "ru": "Чтобы просмотреть этого пациента, нужна общая история приёмов.",
+    "tr": "Bu hastayı görüntülemek için ortak randevu geçmişiniz olmalıdır.",
+    "fr": "Vous devez avoir un historique de rendez-vous commun pour consulter ce patient.",
+    "zh": "需要与该患者有共同的预约历史才能查看。"
+  },
+  "users.account_deactivated": {
+    "en": "Account deactivated.",
+    "az": "Hesab deaktiv edildi.",
+    "ru": "Аккаунт деактивирован.",
+    "tr": "Hesap devre dışı bırakıldı.",
+    "fr": "Compte désactivé.",
+    "zh": "账户已停用。"
+  },
+  "users.account_deleted": {
+    "en": "Account permanently deleted.",
+    "az": "Hesab tamamilə silindi.",
+    "ru": "Аккаунт безвозвратно удалён.",
+    "tr": "Hesap kalıcı olarak silindi.",
+    "fr": "Compte définitivement supprimé.",
+    "zh": "账户已永久删除。"
+  },
+  "users.device_not_found": {
+    "en": "Device not found.",
+    "az": "Cihaz tapılmadı.",
+    "ru": "Устройство не найдено.",
+    "tr": "Cihaz bulunamadı.",
+    "fr": "Appareil introuvable.",
+    "zh": "未找到该设备。"
+  },
+  "users.hospital_selection_required": {
+    "en": "Select your hospital from the list, or provide its name and city to add it.",
+    "az": "Tibb müəssisənizi siyahıdan seçin və ya əlavə etmək üçün adını və şəhərini daxil edin.",
+    "ru": "Выберите ваше учреждение из списка или укажите его название и город, чтобы добавить его.",
+    "tr": "Hastanenizi listeden seçin veya eklemek için adını ve şehrini girin.",
+    "fr": "Sélectionnez votre établissement dans la liste, ou indiquez son nom et sa ville pour l'ajouter.",
+    "zh": "请从列表中选择您的医院，或提供名称和城市以添加它。"
+  },
+  "users.invalid_credentials": {
+    "en": "Invalid phone number or password.",
+    "az": "Yanlış telefon nömrəsi və ya parol.",
+    "ru": "Неверный номер телефона или пароль.",
+    "tr": "Geçersiz telefon numarası veya parola.",
+    "fr": "Numéro de téléphone ou mot de passe invalide.",
+    "zh": "手机号码或密码无效。"
+  },
+  "users.invalid_or_expired_code": {
+    "en": "Invalid or expired code.",
+    "az": "Yanlış və ya vaxtı bitmiş kod.",
+    "ru": "Неверный или истёкший код.",
+    "tr": "Geçersiz veya süresi dolmuş kod.",
+    "fr": "Code invalide ou expiré.",
+    "zh": "验证码无效或已过期。"
+  },
+  "users.other_sessions_revoked": {
+    "en": "All other sessions have been revoked.",
+    "az": "Bütün digər sessiyalar ləğv edildi.",
+    "ru": "Все остальные сеансы завершены.",
+    "tr": "Diğer tüm oturumlar sonlandırıldı.",
+    "fr": "Toutes les autres sessions ont été révoquées.",
+    "zh": "所有其他会话均已注销。"
+  },
+  "users.password_changed": {
+    "en": "Password changed successfully.",
+    "az": "Parol uğurla dəyişdirildi.",
+    "ru": "Пароль успешно изменён.",
+    "tr": "Parola başarıyla değiştirildi.",
+    "fr": "Mot de passe modifié avec succès.",
+    "zh": "密码已成功修改。"
+  },
+  "users.password_incorrect": {
+    "en": "Password is incorrect.",
+    "az": "Parol yanlışdır.",
+    "ru": "Неверный пароль.",
+    "tr": "Parola yanlış.",
+    "fr": "Mot de passe incorrect.",
+    "zh": "密码错误。"
+  },
+  "users.password_requirements": {
+    "en": "Password must be at least 8 characters and contain at least one letter and one digit.",
+    "az": "Parol ən azı 8 simvoldan ibarət olmalı və ən azı bir hərf, bir rəqəm ehtiva etməlidir.",
+    "ru": "Пароль должен содержать не менее 8 символов, включая минимум одну букву и одну цифру.",
+    "tr": "Parola en az 8 karakter olmalı ve en az bir harf ile bir rakam içermelidir.",
+    "fr": "Le mot de passe doit comporter au moins 8 caractères, avec au moins une lettre et un chiffre.",
+    "zh": "密码长度至少为 8 位，且必须包含至少一个字母和一个数字。"
+  },
+  "users.password_reset_successful": {
+    "en": "Password reset successful.",
+    "az": "Parol uğurla sıfırlandı.",
+    "ru": "Пароль успешно сброшен.",
+    "tr": "Parola başarıyla sıfırlandı.",
+    "fr": "Réinitialisation du mot de passe réussie.",
+    "zh": "密码重置成功。"
+  },
+  "users.passwords_dont_match": {
+    "en": "Passwords do not match.",
+    "az": "Parollar uyğun gəlmir.",
+    "ru": "Пароли не совпадают.",
+    "tr": "Parolalar eşleşmiyor.",
+    "fr": "Les mots de passe ne correspondent pas.",
+    "zh": "两次输入的密码不一致。"
+  },
+  "users.phone_already_registered": {
+    "en": "A user with this phone number already exists.",
+    "az": "Bu telefon nömrəsi ilə istifadəçi artıq mövcuddur.",
+    "ru": "Пользователь с этим номером телефона уже существует.",
+    "tr": "Bu telefon numarasına sahip bir kullanıcı zaten mevcut.",
+    "fr": "Un utilisateur avec ce numéro de téléphone existe déjà.",
+    "zh": "该手机号码已被注册。"
+  },
+  "users.phone_change_code_sent": {
+    "en": "A confirmation code has been sent to the new phone number.",
+    "az": "Təsdiq kodu yeni telefon nömrəsinə göndərildi.",
+    "ru": "Код подтверждения отправлен на новый номер телефона.",
+    "tr": "Onay kodu yeni telefon numarasına gönderildi.",
+    "fr": "Un code de confirmation a été envoyé au nouveau numéro de téléphone.",
+    "zh": "确认码已发送至新手机号码。"
+  },
+  "users.phone_changed_successfully": {
+    "en": "Phone number changed successfully.",
+    "az": "Telefon nömrəsi uğurla dəyişdirildi.",
+    "ru": "Номер телефона успешно изменён.",
+    "tr": "Telefon numarası başarıyla değiştirildi.",
+    "fr": "Numéro de téléphone modifié avec succès.",
+    "zh": "手机号码已成功更改。"
+  },
+  "users.phone_not_verified": {
+    "en": "Please verify your phone number before logging in.",
+    "az": "Zəhmət olmasa, daxil olmazdan əvvəl telefon nömrənizi təsdiqləyin.",
+    "ru": "Пожалуйста, подтвердите номер телефона перед входом.",
+    "tr": "Lütfen giriş yapmadan önce telefon numaranızı doğrulayın.",
+    "fr": "Veuillez vérifier votre numéro de téléphone avant de vous connecter.",
+    "zh": "请在登录前验证您的手机号码。"
+  },
+  "users.phone_required_to_finish_signup": {
+    "en": "Enter and verify a phone number to finish creating your account.",
+    "az": "Hesabınızın yaradılmasını tamamlamaq üçün telefon nömrəsi daxil edin və təsdiqləyin.",
+    "ru": "Введите и подтвердите номер телефона, чтобы завершить создание аккаунта.",
+    "tr": "Hesabınızı oluşturmayı tamamlamak için bir telefon numarası girin ve doğrulayın.",
+    "fr": "Saisissez et vérifiez un numéro de téléphone pour finaliser la création de votre compte.",
+    "zh": "请输入并验证手机号码以完成账户创建。"
+  },
+  "users.privacy_consent_required": {
+    "en": "You must accept the Privacy Policy to create an account.",
+    "az": "Hesab yaratmaq üçün Məxfilik Siyasətini qəbul etməlisiniz.",
+    "ru": "Чтобы создать аккаунт, необходимо принять Политику конфиденциальности.",
+    "tr": "Hesap oluşturmak için Gizlilik Politikası'nı kabul etmelisiniz.",
+    "fr": "Vous devez accepter la Politique de confidentialité pour créer un compte.",
+    "zh": "创建账户前必须接受隐私政策。"
+  },
+  "users.refresh_token_required": {
+    "en": "Refresh token is required.",
+    "az": "Refresh token tələb olunur.",
+    "ru": "Требуется refresh-токен.",
+    "tr": "Yenileme belirteci gereklidir.",
+    "fr": "Un jeton de rafraîchissement est requis.",
+    "zh": "需要刷新令牌。"
+  },
+  "users.registration_successful": {
+    "en": "Registration successful",
+    "az": "Qeydiyyat uğurlu oldu",
+    "ru": "Регистрация прошла успешно",
+    "tr": "Kayıt başarılı",
+    "fr": "Inscription réussie",
+    "zh": "注册成功"
+  },
+  "users.reset_code_sent_if_exists": {
+    "en": "If that phone number exists, a reset code has been sent.",
+    "az": "Əgər bu telefon nömrəsi mövcuddursa, sıfırlama kodu göndərildi.",
+    "ru": "Если этот номер телефона зарегистрирован, код сброса отправлен.",
+    "tr": "Bu telefon numarası kayıtlıysa, sıfırlama kodu gönderildi.",
+    "fr": "Si ce numéro de téléphone existe, un code de réinitialisation a été envoyé.",
+    "zh": "如果该手机号码已注册，重置码已发送。"
+  },
+  "users.signup_expired": {
+    "en": "This sign-up has expired. Please sign in again.",
+    "az": "Bu qeydiyyatın vaxtı bitib. Zəhmət olmasa, yenidən daxil olun.",
+    "ru": "Срок этой регистрации истёк. Пожалуйста, войдите снова.",
+    "tr": "Bu kayıt işleminin süresi doldu. Lütfen tekrar giriş yapın.",
+    "fr": "Cette inscription a expiré. Veuillez vous reconnecter.",
+    "zh": "此注册流程已过期，请重新登录。"
+  },
+  "users.token_already_blacklisted": {
+    "en": "Token is invalid or already blacklisted.",
+    "az": "Token etibarsızdır və ya artıq qara siyahıya alınıb.",
+    "ru": "Токен недействителен или уже внесён в чёрный список.",
+    "tr": "Belirteç geçersiz veya zaten kara listeye alınmış.",
+    "fr": "Le jeton est invalide ou déjà mis sur liste noire.",
+    "zh": "令牌无效或已被列入黑名单。"
+  },
+  "users.unsupported_social_provider": {
+    "en": "Unsupported social provider.",
+    "az": "Dəstəklənməyən sosial provayder.",
+    "ru": "Неподдерживаемый провайдер социального входа.",
+    "tr": "Desteklenmeyen sosyal giriş sağlayıcısı.",
+    "fr": "Fournisseur de connexion sociale non pris en charge.",
+    "zh": "不支持的社交登录提供方。"
+  },
+  "users.verify_code_sent_if_exists": {
+    "en": "If that phone number exists and is unverified, a code has been sent.",
+    "az": "Əgər bu telefon nömrəsi mövcuddursa və təsdiqlənməyibsə, kod göndərildi.",
+    "ru": "Если этот номер телефона зарегистрирован и не подтверждён, код отправлен.",
+    "tr": "Bu telefon numarası kayıtlı ve doğrulanmamışsa, kod gönderildi.",
+    "fr": "Si ce numéro de téléphone existe et n'est pas vérifié, un code a été envoyé.",
+    "zh": "如果该手机号码已注册但未验证，验证码已发送。"
+  },
+  "phone.required": {
+    "en": "Phone number is required.",
+    "az": "Telefon nömrəsi tələb olunur.",
+    "ru": "Требуется номер телефона.",
+    "tr": "Telefon numarası gereklidir.",
+    "fr": "Le numéro de téléphone est requis.",
+    "zh": "需要提供手机号码。"
+  },
+  "phone.invalid": {
+    "en": "Enter a valid Azerbaijani phone number.",
+    "az": "Düzgün Azərbaycan telefon nömrəsi daxil edin.",
+    "ru": "Введите корректный азербайджанский номер телефона.",
+    "tr": "Geçerli bir Azerbaycan telefon numarası girin.",
+    "fr": "Saisissez un numéro de téléphone azerbaïdjanais valide.",
+    "zh": "请输入有效的阿塞拜疆手机号码。"
+  },
+  "phone.not_mobile": {
+    "en": "Enter a valid Azerbaijani mobile number.",
+    "az": "Düzgün Azərbaycan mobil nömrəsi daxil edin.",
+    "ru": "Введите корректный азербайджанский номер мобильного телефона.",
+    "tr": "Geçerli bir Azerbaycan cep telefonu numarası girin.",
+    "fr": "Saisissez un numéro de mobile azerbaïdjanais valide.",
+    "zh": "请输入有效的阿塞拜疆手机号码（移动号码）。"
+  },
+  "social.google_not_configured": {
+    "en": "Google sign-in is not configured on the server.",
+    "az": "Google ilə giriş serverdə konfiqurasiya edilməyib.",
+    "ru": "Вход через Google не настроен на сервере.",
+    "tr": "Google ile giriş sunucuda yapılandırılmamış.",
+    "fr": "La connexion Google n'est pas configurée sur le serveur.",
+    "zh": "服务器未配置 Google 登录。"
+  },
+  "social.google_invalid_token": {
+    "en": "Invalid or expired Google token.",
+    "az": "Yanlış və ya vaxtı bitmiş Google tokeni.",
+    "ru": "Недействительный или истёкший токен Google.",
+    "tr": "Geçersiz veya süresi dolmuş Google belirteci.",
+    "fr": "Jeton Google invalide ou expiré.",
+    "zh": "Google 令牌无效或已过期。"
+  },
+  "social.google_verify_failed": {
+    "en": "Could not verify Google token.",
+    "az": "Google tokenini təsdiqləmək mümkün olmadı.",
+    "ru": "Не удалось проверить токен Google.",
+    "tr": "Google belirteci doğrulanamadı.",
+    "fr": "Impossible de vérifier le jeton Google.",
+    "zh": "无法验证 Google 令牌。"
+  },
+  "social.google_wrong_audience": {
+    "en": "Google token was issued for a different application.",
+    "az": "Google tokeni başqa tətbiq üçün verilib.",
+    "ru": "Токен Google выдан для другого приложения.",
+    "tr": "Google belirteci başka bir uygulama için verilmiş.",
+    "fr": "Le jeton Google a été délivré pour une autre application.",
+    "zh": "该 Google 令牌是为其他应用签发的。"
+  },
+  "social.apple_not_configured": {
+    "en": "Apple sign-in is not configured on the server.",
+    "az": "Apple ilə giriş serverdə konfiqurasiya edilməyib.",
+    "ru": "Вход через Apple не настроен на сервере.",
+    "tr": "Apple ile giriş sunucuda yapılandırılmamış.",
+    "fr": "La connexion Apple n'est pas configurée sur le serveur.",
+    "zh": "服务器未配置 Apple 登录。"
+  },
+  "social.apple_invalid_token": {
+    "en": "Invalid or expired Apple token.",
+    "az": "Yanlış və ya vaxtı bitmiş Apple tokeni.",
+    "ru": "Недействительный или истёкший токен Apple.",
+    "tr": "Geçersiz veya süresi dolmuş Apple belirteci.",
+    "fr": "Jeton Apple invalide ou expiré.",
+    "zh": "Apple 令牌无效或已过期。"
+  },
+  "social.apple_verify_failed": {
+    "en": "Could not verify Apple token.",
+    "az": "Apple tokenini təsdiqləmək mümkün olmadı.",
+    "ru": "Не удалось проверить токен Apple.",
+    "tr": "Apple belirteci doğrulanamadı.",
+    "fr": "Impossible de vérifier le jeton Apple.",
+    "zh": "无法验证 Apple 令牌。"
+  },
+  "social.unsupported_provider": {
+    "en": "Unsupported provider.",
+    "az": "Dəstəklənməyən provayder.",
+    "ru": "Неподдерживаемый провайдер.",
+    "tr": "Desteklenmeyen sağlayıcı.",
+    "fr": "Fournisseur non pris en charge.",
+    "zh": "不支持的提供方。"
+  },
+  "social.missing_subject_claim": {
+    "en": "Token is missing the subject claim.",
+    "az": "Tokendə subject sahəsi yoxdur.",
+    "ru": "В токене отсутствует поле subject.",
+    "tr": "Belirteçte subject alanı eksik.",
+    "fr": "Le jeton ne contient pas la revendication subject.",
+    "zh": "令牌缺少 subject 声明。"
+  }
+}

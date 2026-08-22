@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from apps.core.i18n.errors import err
 from apps.users.phone import InvalidPhoneNumber, normalize_az_phone
 
 from .models import Dependent
@@ -78,7 +79,7 @@ class DependentCreateSerializer(serializers.ModelSerializer):
             try:
                 attrs['contact_phone'] = normalize_az_phone(attrs['contact_phone'])
             except InvalidPhoneNumber as exc:
-                raise serializers.ValidationError({'contact_phone': str(exc)})
+                raise serializers.ValidationError({'contact_phone': err(exc.error_key, self.context)})
 
         dob = attrs.get('date_of_birth', getattr(self.instance, 'date_of_birth', None))
         if dob and is_adult(dob):
@@ -87,12 +88,7 @@ class DependentCreateSerializer(serializers.ModelSerializer):
             )
             if not contact_phone:
                 raise serializers.ValidationError({
-                    'contact_phone': (
-                        'Required for a family member who is 18 or older — they '
-                        'must be notified that they were added and given the '
-                        'option to object. An email address alone is not enough: '
-                        'we can only deliver this notice by SMS.'
-                    ),
+                    'contact_phone': err('family.adult_dependent_needs_phone', self.context),
                 })
         return attrs
 

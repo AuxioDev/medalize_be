@@ -8,6 +8,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from apps.core.i18n import city_label, region_label
+from apps.core.i18n.errors import err
 from apps.doctors.models import BlockedPeriod, WorkingHours, Workplace
 from apps.family.serializers import DependentBriefSerializer
 from apps.family.services import resolve_dependent
@@ -175,11 +176,11 @@ class BookingSerializer(serializers.Serializer):
 
     def validate_starts_at(self, value):
         if value <= timezone.now():
-            raise serializers.ValidationError('Appointment must be in the future.')
+            raise serializers.ValidationError(err('appointments.must_be_future', self.context))
         return value
 
     def validate_dependent_id(self, value):
-        return resolve_dependent(self.context['request'].user, value)
+        return resolve_dependent(self.context['request'].user, value, self.context)
 
     def validate(self, attrs):
         try:
@@ -188,12 +189,14 @@ class BookingSerializer(serializers.Serializer):
                 **entitled_doctor_filter(),
             )
         except User.DoesNotExist:
-            raise serializers.ValidationError({'doctor_id': 'Doctor not found.'})
+            raise serializers.ValidationError({'doctor_id': err('doctors.not_found', self.context)})
 
         try:
             workplace = Workplace.objects.get(pk=attrs['workplace_id'], doctor=doctor)
         except Workplace.DoesNotExist:
-            raise serializers.ValidationError({'workplace_id': 'Workplace not found for this doctor.'})
+            raise serializers.ValidationError(
+                {'workplace_id': err('appointments.workplace_not_found', self.context)}
+            )
 
         try:
             slot_duration = doctor.doctor_profile.slot_duration_min
@@ -210,7 +213,7 @@ class BookingSerializer(serializers.Serializer):
             wh = WorkingHours.objects.get(workplace=workplace, weekday=weekday, is_active=True)
         except WorkingHours.DoesNotExist:
             raise serializers.ValidationError(
-                {'starts_at': 'The doctor does not work on this day at this location.'}
+                {'starts_at': err('appointments.doctor_not_working_this_day', self.context)}
             )
         day_start = timezone.make_aware(
             datetime.datetime.combine(local_starts.date(), wh.start_time)
@@ -220,7 +223,7 @@ class BookingSerializer(serializers.Serializer):
         )
         if not (day_start <= starts_at and ends_at <= day_end):
             raise serializers.ValidationError(
-                {'starts_at': "This slot is outside the doctor's working hours."}
+                {'starts_at': err('appointments.outside_working_hours', self.context)}
             )
 
         # Require the start to land on the doctor's slot grid so clients can't
@@ -228,7 +231,7 @@ class BookingSerializer(serializers.Serializer):
         offset_minutes = (starts_at - day_start).total_seconds() / 60
         if offset_minutes < 0 or offset_minutes % slot_duration != 0:
             raise serializers.ValidationError(
-                {'starts_at': 'Selected time is not a valid appointment slot.'}
+                {'starts_at': err('appointments.invalid_slot', self.context)}
             )
 
         # Validate against blocked periods.
@@ -237,7 +240,9 @@ class BookingSerializer(serializers.Serializer):
             starts_at__lt=ends_at,
             ends_at__gt=starts_at,
         ).filter(Q(workplace=workplace) | Q(workplace__isnull=True)).exists():
-            raise serializers.ValidationError({'starts_at': 'This slot is not available.'})
+            raise serializers.ValidationError(
+                {'starts_at': err('appointments.slot_unavailable', self.context)}
+            )
 
         overlap = Appointment.objects.filter(
             doctor=doctor,
@@ -246,7 +251,9 @@ class BookingSerializer(serializers.Serializer):
         ).exclude(status__in=[Appointment.STATUS_CANCELLED, Appointment.STATUS_DECLINED])
 
         if overlap.exists():
-            raise serializers.ValidationError({'starts_at': 'This slot is no longer available.'})
+            raise serializers.ValidationError(
+                {'starts_at': err('appointments.slot_taken', self.context)}
+            )
 
         # Monthly booking cap (Başlanğıc tier only — see
         # apps.subscriptions.plans.PLAN_LIMITS['appointments_per_month']).
@@ -265,7 +272,9 @@ class BookingSerializer(serializers.Serializer):
                 doctor=doctor, starts_at__gte=month_start, starts_at__lt=next_month_start,
             ).exclude(status__in=[Appointment.STATUS_CANCELLED, Appointment.STATUS_DECLINED]).count()
             if booked_this_month >= monthly_cap:
-                raise serializers.ValidationError({'starts_at': 'This slot is no longer available.'})
+                raise serializers.ValidationError(
+                    {'starts_at': err('appointments.slot_taken', self.context)}
+                )
 
         attrs['_doctor'] = doctor
         attrs['_workplace'] = workplace
@@ -304,7 +313,7 @@ class RescheduleSerializer(serializers.Serializer):
 
     def validate_starts_at(self, value):
         if value <= timezone.now():
-            raise serializers.ValidationError('New appointment time must be in the future.')
+            raise serializers.ValidationError(err('appointments.reschedule_must_be_future', self.context))
         return value
 
 
@@ -345,15 +354,15 @@ class ReviewCreateSerializer(serializers.Serializer):
     def validate(self, attrs):
         appointment = self.context['appointment']
         if appointment.status != Appointment.STATUS_COMPLETED:
-            raise serializers.ValidationError('Reviews can only be left for completed appointments.')
+            raise serializers.ValidationError(err('appointments.review_requires_completed', self.context))
         if appointment.patient != self.context['request'].user:
-            raise serializers.ValidationError('You can only review your own appointments.')
+            raise serializers.ValidationError(err('appointments.review_not_own', self.context))
         # hasattr on a OneToOne reverse accessor is unreliable because
         # RelatedObjectDoesNotExist may or may not subclass AttributeError
         # depending on the Django version. Use explicit try/except instead.
         try:
             appointment.review  # type: ignore[attr-defined]
-            raise serializers.ValidationError('You have already reviewed this appointment.')
+            raise serializers.ValidationError(err('appointments.review_already_exists', self.context))
         except Review.DoesNotExist:
             pass
         return attrs
@@ -397,9 +406,9 @@ class ReviewUpdateSerializer(serializers.Serializer):
         # Redundant with the view's patient-scoped lookup, but kept as a
         # defensive check in line with the rest of the project.
         if review.patient != self.context['request'].user:
-            raise serializers.ValidationError('You can only edit your own reviews.')
+            raise serializers.ValidationError(err('appointments.review_edit_not_own', self.context))
         if timezone.now() - review.created_at > timedelta(days=REVIEW_EDIT_WINDOW_DAYS):
-            raise serializers.ValidationError('The edit window for this review has expired.')
+            raise serializers.ValidationError(err('appointments.review_edit_window_expired', self.context))
         return attrs
 
 

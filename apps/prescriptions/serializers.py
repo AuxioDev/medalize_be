@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.appointments.models import Appointment
+from apps.core.i18n.errors import err
 from apps.family.serializers import DependentBriefSerializer
 
 from .models import Prescription, PrescriptionItem
@@ -40,24 +41,24 @@ class PrescriptionCreateSerializer(serializers.Serializer):
 
     def validate_items(self, value):
         if not value:
-            raise serializers.ValidationError('At least one item is required.')
+            raise serializers.ValidationError(err('prescriptions.at_least_one_item', self.context))
         return value
 
     def validate(self, attrs):
         appointment = self.context['appointment']
         if appointment.status != Appointment.STATUS_COMPLETED:
             raise serializers.ValidationError(
-                'Prescriptions can only be issued for completed appointments.'
+                err('prescriptions.requires_completed_appointment', self.context)
             )
         if appointment.doctor != self.context['request'].user:
             raise serializers.ValidationError(
-                'You can only issue prescriptions for your own appointments.'
+                err('prescriptions.not_own_appointment', self.context)
             )
         # hasattr on a OneToOne reverse accessor is unreliable (see
         # ReviewCreateSerializer.validate) — explicit try/except instead.
         try:
             appointment.prescription  # type: ignore[attr-defined]
-            raise serializers.ValidationError('A prescription already exists for this appointment.')
+            raise serializers.ValidationError(err('prescriptions.already_exists', self.context))
         except Prescription.DoesNotExist:
             pass
         return attrs

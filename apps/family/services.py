@@ -8,6 +8,8 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework import serializers
 
+from apps.core.i18n.errors import err
+
 from .models import Dependent
 
 logger = logging.getLogger(__name__)
@@ -158,7 +160,7 @@ def apply_consent_objection(dependent):
     ])
 
 
-def resolve_dependent(user, dependent_id):
+def resolve_dependent(user, dependent_id, context=None):
     """Shared ownership/validity check for an optional `dependent_id` coming
     from a client request. Reused by every app that accepts `dependent_id`
     on write (appointments, medications, records) so the rule stays in one
@@ -177,4 +179,4 @@ def resolve_dependent(user, dependent_id):
     try:
         return Dependent.objects.get(pk=dependent_id, managed_by=user, is_active=True)
     except Dependent.DoesNotExist:
-        raise serializers.ValidationError('Dependent not found.')
+        raise serializers.ValidationError(err('family.dependent_not_found', context))

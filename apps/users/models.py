@@ -6,10 +6,20 @@ from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-from apps.core.i18n import CITY_CHOICES
+from apps.core.i18n import CITY_CHOICES, SUPPORTED_LANGUAGES
 from apps.users.phone import normalize_az_phone
 
 logger = logging.getLogger(__name__)
+
+# Display names for User.LANGUAGE_CHOICES below (Django admin only — the
+# app itself only ever shows the code, never this label). Module-level
+# because a list comprehension inside a class body can't see other class-body
+# names (its own separate scope), only SUPPORTED_LANGUAGES via the `for`
+# clause's iterable, which IS evaluated in the enclosing scope.
+_LANGUAGE_NAMES = {
+    'en': 'English', 'ru': 'Russian', 'az': 'Azerbaijani',
+    'tr': 'Turkish', 'fr': 'French', 'zh': 'Chinese',
+}
 
 
 def diploma_storage():
@@ -62,15 +72,11 @@ class User(AbstractBaseUser, PermissionsMixin):
     ]
 
     # Codes match the mobile AppLocale codes and the keys in the i18n JSON
-    # registries (apps/notifications/i18n, apps/users/i18n).
-    LANGUAGE_CHOICES = [
-        ('en', 'English'),
-        ('ru', 'Russian'),
-        ('az', 'Azerbaijani'),
-        ('tr', 'Turkish'),
-        ('fr', 'French'),
-        ('zh', 'Chinese'),
-    ]
+    # registries (apps/notifications/i18n, apps/users/i18n, apps/core/i18n/
+    # errors.json). SUPPORTED_LANGUAGES is the single source of truth for the
+    # code list itself, shared with apps.family's consent-page language guard
+    # and apps.core.i18n.errors' Accept-Language resolver.
+    LANGUAGE_CHOICES = [(code, _LANGUAGE_NAMES[code]) for code in SUPPORTED_LANGUAGES]
 
     @classmethod
     def from_db(cls, db, field_names, values):
