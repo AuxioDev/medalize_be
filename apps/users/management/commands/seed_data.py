@@ -563,7 +563,7 @@ class Command(BaseCommand):
                     'title': 'Görüş Təsdiqləndi',
                     'message': (
                         f'Dr. {appt.doctor.last_name} ilə görüşünüz təsdiqləndi. '
-                        f'Tarix: {appt.starts_at.strftime("%d.%m.%Y %H:%M")}.'
+                        f'Tarix: {timezone.localtime(appt.starts_at).strftime("%d.%m.%Y %H:%M")}.'
                     ),
                     'is_read': False,
                 })
@@ -574,7 +574,7 @@ class Command(BaseCommand):
                     'title': 'Görüş Ləğv Edildi',
                     'message': (
                         f'Dr. {appt.doctor.last_name} ilə '
-                        f'{appt.starts_at.strftime("%d.%m.%Y")} tarixindəki '
+                        f'{timezone.localtime(appt.starts_at).strftime("%d.%m.%Y")} tarixindəki '
                         'görüşünüz ləğv edildi.'
                     ),
                     'is_read': True,

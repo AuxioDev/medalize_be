@@ -16,6 +16,15 @@ logger = logging.getLogger(__name__)
 DATE_FORMAT = '%d.%m.%Y %H:%M'
 
 
+def _local_date_str(dt):
+    """Renders an appointment instant for a notification message. DateTimeFields
+    come back from the DB as UTC-aware — formatting one directly with
+    .strftime() prints UTC, four hours behind what the patient/doctor
+    actually booked (settings.TIME_ZONE is Asia/Baku; see its comment in
+    config/settings.py). timezone.localtime() converts first."""
+    return timezone.localtime(dt).strftime(DATE_FORMAT)
+
+
 def _display_name(user):
     """Bare full name (no honorific prefix — 'Dr.' etc. lives in the
     translated template text), falling back to the phone number (the
@@ -149,7 +158,7 @@ def send_booking_confirmed(appointment_id):
     tpl = render_template(
         'booking_confirmed', recipient_language(appt.patient),
         doctor_name=_display_name(appt.doctor),
-        date_str=appt.starts_at.strftime(DATE_FORMAT),
+        date_str=_local_date_str(appt.starts_at),
     )
 
     Notification.objects.create(
@@ -176,7 +185,7 @@ def send_booking_declined(appointment_id):
     tpl = render_template(
         'booking_declined', recipient_language(appt.patient),
         doctor_name=_display_name(appt.doctor),
-        date_str=appt.starts_at.strftime(DATE_FORMAT),
+        date_str=_local_date_str(appt.starts_at),
     )
 
     Notification.objects.create(
@@ -200,7 +209,7 @@ def send_booking_cancelled(appointment_id):
     except Appointment.DoesNotExist:
         return
 
-    date_str = appt.starts_at.strftime(DATE_FORMAT)
+    date_str = _local_date_str(appt.starts_at)
     patient_tpl = render_template(
         'booking_cancelled_patient', recipient_language(appt.patient),
         doctor_name=_display_name(appt.doctor), date_str=date_str,
@@ -245,7 +254,7 @@ def send_rescheduling_required(appointment_id):
     tpl = render_template(
         'rescheduling_required', recipient_language(appt.patient),
         doctor_name=_display_name(appt.doctor),
-        date_str=appt.starts_at.strftime(DATE_FORMAT),
+        date_str=_local_date_str(appt.starts_at),
     )
 
     Notification.objects.create(
@@ -269,7 +278,7 @@ def send_appointment_rescheduled(appointment_id):
     except Appointment.DoesNotExist:
         return
 
-    date_str = appt.starts_at.strftime(DATE_FORMAT)
+    date_str = _local_date_str(appt.starts_at)
     doctor_tpl = render_template(
         'appointment_rescheduled_doctor', recipient_language(appt.doctor),
         patient_name=_display_name(appt.patient), date_str=date_str,
@@ -314,7 +323,7 @@ def send_booking_no_show(appointment_id):
     tpl = render_template(
         'booking_no_show', recipient_language(appt.patient),
         doctor_name=_display_name(appt.doctor),
-        date_str=appt.starts_at.strftime(DATE_FORMAT),
+        date_str=_local_date_str(appt.starts_at),
     )
 
     Notification.objects.create(
@@ -472,7 +481,7 @@ def send_appointment_reminders():
     )
 
     for appt in upcoming:
-        date_str = appt.starts_at.strftime(DATE_FORMAT)
+        date_str = _local_date_str(appt.starts_at)
         patient_tpl = render_template(
             'appointment_reminder_patient', recipient_language(appt.patient),
             doctor_name=_display_name(appt.doctor), date_str=date_str,
@@ -547,7 +556,7 @@ def send_new_booking_pending(appointment_id):
     tpl = render_template(
         'new_booking_pending', recipient_language(appt.doctor),
         patient_name=_display_name(appt.patient),
-        date_str=appt.starts_at.strftime(DATE_FORMAT),
+        date_str=_local_date_str(appt.starts_at),
     )
 
     Notification.objects.create(

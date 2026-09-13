@@ -361,7 +361,9 @@ class LocalizedNotificationTests(APITestCase):
         self.assertNotIn('Dr. John Smith', notif.message)  # ru text has no 'Dr.' prefix
         self.assertEqual(len(mail.outbox), 0)  # _send_email no-ops (User.email removed, Task #18)
         # Numeric date format, no English month name.
-        date_str = self.appointment.starts_at.strftime('%d.%m.%Y %H:%M')
+        # Notification text renders in Baku local time (settings.TIME_ZONE),
+        # not the UTC instant starts_at is stored/fetched as.
+        date_str = timezone.localtime(self.appointment.starts_at).strftime('%d.%m.%Y %H:%M')
         self.assertIn(date_str, notif.message)
 
     def test_booking_cancelled_each_party_gets_their_own_language(self):
@@ -377,7 +379,9 @@ class LocalizedNotificationTests(APITestCase):
         self.patient.save(update_fields=['language'])
         send_booking_confirmed(str(self.appointment.id))
         notif = Notification.objects.get(user=self.patient)
-        date_str = self.appointment.starts_at.strftime('%d.%m.%Y %H:%M')
+        # Notification text renders in Baku local time (settings.TIME_ZONE),
+        # not the UTC instant starts_at is stored/fetched as.
+        date_str = timezone.localtime(self.appointment.starts_at).strftime('%d.%m.%Y %H:%M')
         self.assertEqual(
             notif.message,
             f'Your appointment with Dr. John Smith on {date_str} has been confirmed.',
