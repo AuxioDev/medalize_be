@@ -297,7 +297,12 @@ CELERY_RESULT_EXPIRES = 3600
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
-CELERY_TIMEZONE = 'UTC'
+# Matches Django's own TIME_ZONE above. Doesn't change any *current* beat
+# schedule below — they're all timedelta-based intervals, not crontab(hour=…)
+# wall-clock times, so they're unaffected by this setting either way — but
+# it keeps Celery's own logging/eta timestamps consistent with the rest of
+# the app, and avoids a footgun for whoever adds the first crontab() entry.
+CELERY_TIMEZONE = TIME_ZONE
 CELERY_BEAT_SCHEDULE = {
     'send-appointment-reminders': {
         'task': 'apps.notifications.tasks.send_appointment_reminders',
