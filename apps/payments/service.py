@@ -15,6 +15,17 @@ from .providers.payriff import PayriffProvider
 logger = logging.getLogger(__name__)
 
 
+# Closed without a visit — nothing left to charge for.
+_UNPAYABLE_APPOINTMENT_STATUSES = (
+    Appointment.STATUS_CANCELLED, Appointment.STATUS_DECLINED, Appointment.STATUS_NO_SHOW,
+)
+
+
+class AppointmentNotPayable(Exception):
+    """A new payment can't be opened: the appointment is closed, or the
+    doctor hasn't set a consultation fee."""
+
+
 def payments_enabled():
     """Same optional-external-service pattern as
     apps.assistant.views._assistant_enabled and USE_CLOUDINARY: both Payriff
@@ -95,11 +106,21 @@ def get_or_create_payment(appointment):
         except Payment.DoesNotExist:
             payment = None
 
-        if payment is not None and payment.status in (Payment.STATUS_PENDING, Payment.STATUS_PAID):
+        # PAID stays readable whatever happened to the appointment; a PENDING
+        # checkout link must not be handed out again once it is closed.
+        if payment is not None and payment.status == Payment.STATUS_PAID:
+            return payment
+        if appointment.status in _UNPAYABLE_APPOINTMENT_STATUSES:
+            raise AppointmentNotPayable()
+        if payment is not None and payment.status in (
+            Payment.STATUS_PENDING, Payment.STATUS_REFUNDED, Payment.STATUS_REFUND_FAILED,
+        ):
             return payment
 
         doctor = appointment.doctor
         fee = getattr(doctor.doctor_profile, 'consultation_fee', None) or 0
+        if fee <= 0:
+            raise AppointmentNotPayable()
         lang = recipient_language(appointment.patient)
 
         provider = get_provider()
@@ -185,13 +206,30 @@ def handle_webhook_ping(provider_order_id):
         )
         return payment
 
-    was_paid = payment.status == Payment.STATUS_PAID
-    payment.status = new_status
-    if new_status == Payment.STATUS_PAID and not payment.paid_at:
-        payment.paid_at = timezone.now()
-    payment.save(update_fields=['status', 'paid_at', 'updated_at'])
+    with transaction.atomic():
+        payment = Payment.objects.select_for_update().get(pk=payment.pk)
+        # Providers retry webhooks, and Payriff may keep reporting the original
+        # order as paid after a refund. Once captured, only refund_payment may
+        # move the status on.
+        if payment.status in (
+            Payment.STATUS_PAID, Payment.STATUS_REFUNDED, Payment.STATUS_REFUND_FAILED,
+        ):
+            return payment
+        payment.status = new_status
+        if new_status == Payment.STATUS_PAID and not payment.paid_at:
+            payment.paid_at = timezone.now()
+        payment.save(update_fields=['status', 'paid_at', 'updated_at'])
 
-    if new_status == Payment.STATUS_PAID and not was_paid:
+    if new_status == Payment.STATUS_PAID:
+        # The checkout page may have been left open and paid after the
+        # appointment closed; the cancellation's own refund was a no-op then.
+        # Read the status fresh, after the PAID commit, so that whichever of
+        # the two (cancel / webhook) runs second sees the other's write.
+        appointment_status = Appointment.objects.values_list(
+            'status', flat=True,
+        ).get(pk=payment.appointment_id)
+        if appointment_status in (Appointment.STATUS_CANCELLED, Appointment.STATUS_DECLINED):
+            return refund_payment(payment, reason='paid_after_closed')
         try:
             from apps.notifications.tasks import send_payment_received
             send_payment_received.delay(str(payment.id))

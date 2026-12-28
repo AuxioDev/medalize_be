@@ -320,6 +320,7 @@ class WebhookTests(PaymentTestBase):
 
         notif = Notification.objects.filter(user=self.patient).latest('sent_at')
         self.assertIn(self.doctor.first_name, notif.title + notif.message)
+        self.assertEqual(notif.appointment, payment.appointment)
 
     def test_webhook_for_unknown_order_id_still_returns_200(self):
         with patch(STATUS_PATCH) as mock_status:
@@ -616,3 +617,106 @@ class NoShowRefundTests(PaymentTestBase):
         mock_refund.assert_not_called()
         payment.refresh_from_db()
         self.assertEqual(payment.status, Payment.STATUS_PAID)
+
+
+class ClosedAppointmentPaymentTests(PaymentTestBase):
+    """Money must never be taken, or kept, for a visit that won't happen."""
+
+    def _set_status(self, new_status):
+        Appointment.objects.filter(pk=self.appointment.pk).update(status=new_status)
+
+    def _webhook_paid(self, order_id='order-1'):
+        with patch(STATUS_PATCH, return_value=Payment.STATUS_PAID):
+            return self.client.post(WEBHOOK_URL, {'transactionId': order_id}, format='json')
+
+    def test_cannot_open_payment_for_a_closed_appointment(self):
+        for closed in ('cancelled', 'declined', 'no_show'):
+            with self.subTest(closed), patch(CREATE_PATCH) as mock_create:
+                self._set_status(closed)
+                res = self.client.post(payment_url(self.appointment.id))
+                self.assertEqual(res.status_code, status.HTTP_409_CONFLICT)
+                mock_create.assert_not_called()
+
+    def test_pending_checkout_link_is_not_reissued_after_cancellation(self):
+        self._create_payment()
+        self._set_status('cancelled')
+        res = self.client.post(payment_url(self.appointment.id))
+        self.assertEqual(res.status_code, status.HTTP_409_CONFLICT)
+
+    def test_cannot_open_payment_without_a_fee(self):
+        self.doctor.doctor_profile.consultation_fee = None
+        self.doctor.doctor_profile.save(update_fields=['consultation_fee'])
+        with patch(CREATE_PATCH) as mock_create:
+            res = self.client.post(payment_url(self.appointment.id))
+        self.assertEqual(res.status_code, status.HTTP_409_CONFLICT)
+        mock_create.assert_not_called()
+
+    def test_payment_captured_after_cancellation_is_refunded(self):
+        payment = self._create_payment()
+        self.client.delete(f'{APPOINTMENTS_URL}{self.appointment.id}/')
+        with patch(REFUND_PATCH) as mock_refund:
+            self._webhook_paid()
+        mock_refund.assert_called_once()
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, Payment.STATUS_REFUNDED)
+
+    def test_repeated_webhook_never_reopens_a_refund(self):
+        payment = self._paid_payment()
+        for final in (Payment.STATUS_REFUNDED, Payment.STATUS_REFUND_FAILED):
+            with self.subTest(final):
+                Payment.objects.filter(pk=payment.pk).update(status=final)
+                self._webhook_paid()
+                payment.refresh_from_db()
+                self.assertEqual(payment.status, final)
+
+    def test_patient_cancelling_a_requested_reschedule_is_always_refunded(self):
+        payment = self._paid_payment()
+        soon = timezone.now() + datetime.timedelta(minutes=30)
+        Appointment.objects.filter(pk=self.appointment.pk).update(
+            status='requires_rescheduling', starts_at=soon,
+            ends_at=soon + datetime.timedelta(minutes=30),
+        )
+        with patch(REFUND_PATCH):
+            res = self.client.delete(f'{APPOINTMENTS_URL}{self.appointment.id}/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertTrue(res.data['refund_eligible'])
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, Payment.STATUS_REFUNDED)
+
+    def test_unanswered_reschedule_request_is_cancelled_and_refunded(self):
+        from apps.notifications.tasks import expire_stale_pending_appointments
+        payment = self._paid_payment()
+        for hours_ago, expected in ((47, 'requires_rescheduling'), (49, 'cancelled')):
+            starts = timezone.now() - datetime.timedelta(hours=hours_ago)
+            Appointment.objects.filter(pk=self.appointment.pk).update(
+                status='requires_rescheduling', starts_at=starts,
+                ends_at=starts + datetime.timedelta(minutes=30),
+            )
+            with patch(REFUND_PATCH):
+                expire_stale_pending_appointments()
+            self.appointment.refresh_from_db()
+            self.assertEqual(self.appointment.status, expected)
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, Payment.STATUS_REFUNDED)
+
+
+class CanPayFieldTests(PaymentTestBase):
+    def _can_pay(self):
+        return self.client.get(f'{APPOINTMENTS_URL}{self.appointment.id}/').data['can_pay']
+
+    def test_open_visit_with_a_fee_is_payable(self):
+        self.assertTrue(self._can_pay())
+
+    def test_closed_visit_is_not_payable(self):
+        self.appointment.status = Appointment.STATUS_CANCELLED
+        self.appointment.save(update_fields=['status'])
+        self.assertFalse(self._can_pay())
+
+    def test_no_fee_is_not_payable(self):
+        self.doctor.doctor_profile.consultation_fee = None
+        self.doctor.doctor_profile.save(update_fields=['consultation_fee'])
+        self.assertFalse(self._can_pay())
+
+    @override_settings(PAYRIFF_MERCHANT_ID='', PAYRIFF_SECRET_KEY='')
+    def test_payments_switched_off_is_not_payable(self):
+        self.assertFalse(self._can_pay())

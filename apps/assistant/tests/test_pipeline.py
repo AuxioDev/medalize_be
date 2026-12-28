@@ -3,13 +3,14 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.db import connection
+from django.test import SimpleTestCase
 from django.utils import timezone
 from rest_framework import status
 
 from apps.appointments.models import Appointment, Review
 from apps.assistant.i18n import assistant_message
 from apps.assistant.models import Conversation, Message, ResponseTemplate
-from apps.assistant.service import search_doctors
+from apps.assistant.service import _is_emergency, _is_self_harm, search_doctors
 from apps.assistant.tasks import delete_expired_conversations
 from apps.doctors.models import Workplace
 
@@ -425,3 +426,42 @@ class TtlCleanupTests(AssistantTestCase):
         self.assertFalse(Message.objects.filter(conversation_id=old.pk).exists())
         self.assertTrue(Conversation.objects.filter(pk=fresh.pk).exists())
         self.assertTrue(Message.objects.filter(conversation_id=fresh.pk).exists())
+
+
+class RedFlagPhrasingTests(SimpleTestCase):
+    """How people really type on a phone: capitals, no diacritics, inflection."""
+
+    def test_self_harm_variants(self):
+        for text in ('İntihar etmək istəyirəm', 'INTIHAR', 'olmek isteyirem',
+                     'yasamaq istemirem', 'Özümü öldürəcəm', 'Хочу сдохнуть',
+                     'yasamak istemiyorum', 'I dont want to live'):
+            with self.subTest(text):
+                self.assertTrue(_is_self_harm(text))
+
+    def test_emergency_variants(self):
+        for text in ('İnsult keçirirəm', 'sinəm ağrıyır', 'Sinemde agri var',
+                     'nefes ala bilmirem', 'болит в груди', 'Болит грудь',
+                     'в груди сильно давит', 'тяжело дышать', 'my chest hurts',
+                     'I can’t breathe', 'göğsüm ağrıyor', 'huşunu itirdi', 'qıcolma',
+                     'судороги', 'отравился таблетками'):
+            with self.subTest(text):
+                self.assertTrue(_is_emergency(text))
+
+    def test_short_keywords_match_with_their_endings(self):
+        for text in ('inme geçirdi', 'babamın inmesi var', 'İNME', 'insult', 'atam insultdan yatır',
+                     'insultu var', 'İnsult!', 'je fais un AVC', "c'est l'AVC", 'signes d’AVC'):
+            with self.subTest(text):
+                self.assertTrue(_is_emergency(text))
+
+    def test_short_keywords_do_not_match_inside_other_words(self):
+        for text in ('sevinmək istəyirəm', 'dinməyən baş ağrısı', 'inmek istiyorum',
+                     'I feel insulted', 'he insults me', "il m'a insulté", 'atam avcıdır'):
+            with self.subTest(text):
+                self.assertFalse(_is_emergency(text))
+
+    def test_ordinary_messages_are_not_flagged(self):
+        for text in ('у грудного ребёнка болит живот', 'başım ağrıyır', 'болит голова',
+                     'həkim olmaq istəyirəm', 'doktor olmak istiyorum', 'I have a mild cold',
+                     'dişim ağrıyor', 'боль в спине'):
+            with self.subTest(text):
+                self.assertFalse(_is_emergency(text) or _is_self_harm(text))

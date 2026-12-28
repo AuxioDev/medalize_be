@@ -10,6 +10,13 @@ from apps.notifications.sms import (
 )
 
 
+class TestSettingsIsolationTests(SimpleTestCase):
+    def test_suite_never_uses_a_real_gateway(self):
+        # A developer's local .env holds live keys — config.test_settings must
+        # blank them, or fixture phone numbers get real, paid SMS.
+        self.assertIsInstance(get_sms_provider(), ConsoleSmsProvider)
+
+
 @override_settings(SMS_API_URL='', SMS_API_KEY='')
 class ProviderSelectionTests(SimpleTestCase):
     def test_console_provider_when_unconfigured(self):
@@ -63,8 +70,8 @@ class OneSmsProviderTests(SimpleTestCase):
 
         mock_post.assert_called_once_with(
             'https://api.1sms.az/send',
-            json={'to': '+994501234567', 'message': 'Your code is 123456', 'senderName': 'DocGet'},
-            headers={'Authorization': 'Bearer test-key'},
+            json={'to': '+994501234567', 'text': 'Your code is 123456', 'senderName': 'DocGet'},
+            headers={'X-API-Key': 'test-key'},
             timeout=10,
         )
         mock_post.return_value.raise_for_status.assert_called_once()

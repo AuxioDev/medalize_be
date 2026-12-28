@@ -1,3 +1,4 @@
+import datetime
 import logging
 import uuid
 
@@ -10,6 +11,7 @@ from django.db import models
 from django.db.models import F, Func, Q
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +24,11 @@ CANCELLATION_WINDOW_HOURS = 2
 # Single source of truth for the serializer (can_edit_review flag the client
 # reads) and the review update view. Deletion is not time-limited.
 REVIEW_EDIT_WINDOW_DAYS = 7
+
+# Visits auto-complete within ~30 minutes of ending (see
+# apps.notifications.tasks.auto_complete_past_appointments), so a doctor needs
+# a way to correct that to a no-show afterwards.
+NO_SHOW_CORRECTION_HOURS = 24
 
 
 class Appointment(models.Model):
@@ -129,6 +136,22 @@ class Appointment(models.Model):
         instance = super().from_db(db, field_names, values)
         instance._original_status = instance.status
         return instance
+
+    @property
+    def can_mark_no_show(self):
+        """A started CONFIRMED visit, or a COMPLETED one within
+        NO_SHOW_CORRECTION_HOURS of its end — unless a prescription or review
+        already shows the patient was there."""
+        now = timezone.now()
+        if self.status == self.STATUS_CONFIRMED:
+            return self.starts_at <= now
+        if self.status != self.STATUS_COMPLETED:
+            return False
+        if now > self.ends_at + datetime.timedelta(hours=NO_SHOW_CORRECTION_HOURS):
+            return False
+        # hasattr is safe here: Django's RelatedObjectDoesNotExist subclasses
+        # AttributeError.
+        return not hasattr(self, 'prescription') and not hasattr(self, 'review')
 
     def __str__(self):
         return f'{self.patient} → Dr.{self.doctor} @ {self.starts_at:%Y-%m-%d %H:%M}'

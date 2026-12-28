@@ -126,7 +126,11 @@ class WorkplaceDetailView(APIView):
         if Appointment.objects.filter(
             workplace=workplace,
             starts_at__gt=timezone.now(),
-            status__in=[Appointment.STATUS_PENDING, Appointment.STATUS_CONFIRMED],
+            status__in=[
+                Appointment.STATUS_PENDING,
+                Appointment.STATUS_CONFIRMED,
+                Appointment.STATUS_REQUIRES_RESCHEDULING,
+            ],
         ).exists():
             return Response(
                 {'code': 'conflict', 'message': err('doctors.workplace_has_upcoming_appointments', request)},

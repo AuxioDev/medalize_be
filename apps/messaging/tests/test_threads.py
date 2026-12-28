@@ -443,6 +443,7 @@ class NewMessagePushTaskTests(MessagingTestBase):
 
         notif = Notification.objects.filter(user=self.doctor).latest('sent_at')
         self.assertIn(self.patient.first_name, notif.title + notif.message)
+        self.assertEqual(notif.type, Notification.TYPE_MESSAGE)
         # Privacy: message content must never leak into the push/notification text.
         self.assertNotIn('Hello', notif.title + notif.message)
 

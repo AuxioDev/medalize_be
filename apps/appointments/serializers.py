@@ -87,6 +87,8 @@ class AppointmentSerializer(serializers.ModelSerializer):
     review = serializers.SerializerMethodField()
     can_edit_review = serializers.SerializerMethodField()
     has_open_dispute = serializers.SerializerMethodField()
+    can_mark_no_show = serializers.BooleanField(read_only=True)
+    can_pay = serializers.SerializerMethodField()
 
     class Meta:
         model = Appointment
@@ -95,6 +97,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
             'starts_at', 'ends_at', 'status', 'reason', 'notes', 'created_at',
             'can_cancel', 'can_reschedule', 'cancellation_refund_eligible',
             'has_review', 'review', 'can_edit_review', 'has_open_dispute',
+            'can_mark_no_show', 'can_pay',
         ]
 
     def _beyond_window(self, obj):
@@ -111,13 +114,38 @@ class AppointmentSerializer(serializers.ModelSerializer):
         # audit (a hard block here used to force the patient into leaving
         # the appointment to lapse into a doctor-marked no-show instead of
         # letting them free the slot). cancellation_refund_eligible below is
-        # what actually gates the refund.
-        return obj.status in (Appointment.STATUS_PENDING, Appointment.STATUS_CONFIRMED)
+        # what actually gates the refund. REQUIRES_RESCHEDULING is included so
+        # a patient who doesn't want a new time isn't stuck with the booking.
+        return obj.status in (
+            Appointment.STATUS_PENDING,
+            Appointment.STATUS_CONFIRMED,
+            Appointment.STATUS_REQUIRES_RESCHEDULING,
+        )
 
     def get_cancellation_refund_eligible(self, obj):
+        # The doctor asked to move it — never the patient's fault, so always
+        # a full refund regardless of the window.
+        if obj.status == Appointment.STATUS_REQUIRES_RESCHEDULING:
+            return True
         return (
             obj.status in (Appointment.STATUS_PENDING, Appointment.STATUS_CONFIRMED)
             and self._beyond_window(obj)
+        )
+
+    def get_can_pay(self, obj):
+        # Whether a checkout may be opened, not whether one is still owed —
+        # the client already knows the payment itself. Lets the app offer
+        # payment when creating it right after booking failed.
+        from apps.payments.service import payments_enabled
+        profile = getattr(obj.doctor, 'doctor_profile', None)
+        return (
+            obj.status in (
+                Appointment.STATUS_PENDING,
+                Appointment.STATUS_CONFIRMED,
+                Appointment.STATUS_REQUIRES_RESCHEDULING,
+            )
+            and payments_enabled()
+            and (getattr(profile, 'consultation_fee', None) or 0) > 0
         )
 
     def get_can_reschedule(self, obj):

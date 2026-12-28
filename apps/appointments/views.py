@@ -78,7 +78,7 @@ def _compute_next_slot_at(doctor):
         slot_duration = 30
 
     now = timezone.now()
-    today = now.date()
+    today = timezone.localdate(now)
     end_date = today + datetime.timedelta(days=13)
 
     all_wh = list(
@@ -106,10 +106,10 @@ def _compute_next_slot_at(doctor):
         if not day_whs:
             continue
 
-        day_existing = [a for a in all_existing if a.starts_at.date() == check_date]
+        day_existing = [a for a in all_existing if timezone.localdate(a.starts_at) == check_date]
         day_blocked_all = [
             bp for bp in all_blocked
-            if bp.starts_at.date() <= check_date <= bp.ends_at.date()
+            if timezone.localdate(bp.starts_at) <= check_date <= timezone.localdate(bp.ends_at)
         ]
 
         for wh in day_whs:
@@ -363,7 +363,7 @@ class SlotListView(APIView):
         free = []
         for w_start, w_end in windows:
             # Drop already-passed slots when querying today
-            if requested_date == now.date() and w_start <= now:
+            if requested_date == timezone.localdate(now) and w_start <= now:
                 continue
             occupied = any(
                 bp.starts_at < w_end and bp.ends_at > w_start
@@ -397,7 +397,7 @@ def _with_appointment_list_prefetches(qs):
     single-object call sites elsewhere in this file don't need it, and
     AppointmentSerializer falls back to the unprefetched query path when
     the to_attr isn't present."""
-    return qs.select_related('review').prefetch_related(
+    return qs.select_related('review', 'prescription').prefetch_related(
         Prefetch(
             'disputes',
             queryset=AppointmentDispute.objects.filter(status=AppointmentDispute.STATUS_OPEN),
@@ -470,7 +470,7 @@ class PatientAppointmentListCreateView(APIView):
 
         cache.delete(
             f'slots:{appointment.doctor_id}:{appointment.workplace_id}'
-            f':{appointment.starts_at.date()}'
+            f':{timezone.localdate(appointment.starts_at)}'
         )
         cache.delete(f'next_slot:{appointment.doctor_id}')
         try:
@@ -517,7 +517,11 @@ class PatientAppointmentDetailView(APIView):
     def delete(self, request, pk):
         appointment = self._get(pk, request.user)
 
-        if appointment.status not in [Appointment.STATUS_PENDING, Appointment.STATUS_CONFIRMED]:
+        if appointment.status not in [
+            Appointment.STATUS_PENDING,
+            Appointment.STATUS_CONFIRMED,
+            Appointment.STATUS_REQUIRES_RESCHEDULING,
+        ]:
             return Response(
                 {'code': 'conflict', 'message': err('appointments.cancel_requires_pending_or_confirmed', request)},
                 status=status.HTTP_409_CONFLICT,
@@ -537,7 +541,11 @@ class PatientAppointmentDetailView(APIView):
             appointment.doctor.doctor_profile, 'cancellation_window_hours',
             CANCELLATION_WINDOW_HOURS,
         )
-        refund_eligible = appointment.starts_at > timezone.now() + datetime.timedelta(hours=window_hours)
+        # A visit the doctor asked to move is always fully refundable.
+        refund_eligible = (
+            appointment.status == Appointment.STATUS_REQUIRES_RESCHEDULING
+            or appointment.starts_at > timezone.now() + datetime.timedelta(hours=window_hours)
+        )
 
         appointment.status = Appointment.STATUS_CANCELLED
         appointment.save(update_fields=['status', 'updated_at'])
@@ -571,7 +579,7 @@ class PatientAppointmentDetailView(APIView):
 
         cache.delete(
             f'slots:{appointment.doctor_id}:{appointment.workplace_id}'
-            f':{appointment.starts_at.date()}'
+            f':{timezone.localdate(appointment.starts_at)}'
         )
         cache.delete(f'next_slot:{appointment.doctor_id}')
 
@@ -737,7 +745,7 @@ class PatientAppointmentRescheduleView(APIView):
                 if overlap.exists():
                     raise ValidationError({'starts_at': err('appointments.slot_taken', request)})
 
-                old_date = appointment.starts_at.date()
+                old_date = timezone.localdate(appointment.starts_at)
                 appointment.starts_at = new_starts_at
                 appointment.ends_at = new_ends_at
                 appointment.status = Appointment.STATUS_PENDING
@@ -746,7 +754,7 @@ class PatientAppointmentRescheduleView(APIView):
             raise ValidationError({'starts_at': err('appointments.slot_taken', request)})
 
         cache.delete(f'slots:{appointment.doctor_id}:{appointment.workplace_id}:{old_date}')
-        cache.delete(f'slots:{appointment.doctor_id}:{appointment.workplace_id}:{new_starts_at.date()}')
+        cache.delete(f'slots:{appointment.doctor_id}:{appointment.workplace_id}:{timezone.localdate(new_starts_at)}')
         cache.delete(f'next_slot:{appointment.doctor_id}')
 
         try:
@@ -833,7 +841,11 @@ class DoctorAppointmentStatusView(APIView):
                     status=status.HTTP_409_CONFLICT,
                 )
         elif new_status == Appointment.STATUS_CANCELLED:
-            if appointment.status not in (Appointment.STATUS_PENDING, Appointment.STATUS_CONFIRMED):
+            if appointment.status not in (
+                Appointment.STATUS_PENDING,
+                Appointment.STATUS_CONFIRMED,
+                Appointment.STATUS_REQUIRES_RESCHEDULING,
+            ):
                 return Response(
                     {'code': 'conflict', 'message': err('appointments.cancel_requires_pending_or_confirmed', request)},
                     status=status.HTTP_409_CONFLICT,
@@ -864,7 +876,12 @@ class DoctorAppointmentStatusView(APIView):
                     status=status.HTTP_409_CONFLICT,
                 )
         elif new_status == Appointment.STATUS_NO_SHOW:
-            if appointment.status != Appointment.STATUS_CONFIRMED:
+            # COMPLETED is accepted too: the auto-complete sweep flips a visit
+            # within ~30 minutes of its end, usually before the doctor gets to
+            # record a no-show. can_mark_no_show bounds that correction.
+            if appointment.status not in (
+                Appointment.STATUS_CONFIRMED, Appointment.STATUS_COMPLETED,
+            ):
                 return Response(
                     {'code': 'conflict', 'message': err('appointments.no_show_requires_confirmed', request)},
                     status=status.HTTP_409_CONFLICT,
@@ -879,6 +896,11 @@ class DoctorAppointmentStatusView(APIView):
                         'code': 'conflict',
                         'message': err('appointments.no_show_before_start', request),
                     },
+                    status=status.HTTP_409_CONFLICT,
+                )
+            if not appointment.can_mark_no_show:
+                return Response(
+                    {'code': 'conflict', 'message': err('appointments.no_show_window_closed', request)},
                     status=status.HTTP_409_CONFLICT,
                 )
 
@@ -914,7 +936,7 @@ class DoctorAppointmentStatusView(APIView):
         if new_status in (Appointment.STATUS_CANCELLED, Appointment.STATUS_DECLINED):
             cache.delete(
                 f'slots:{appointment.doctor_id}:{appointment.workplace_id}'
-                f':{appointment.starts_at.date()}'
+                f':{timezone.localdate(appointment.starts_at)}'
             )
             cache.delete(f'next_slot:{appointment.doctor_id}')
             # Doctor-initiated — never the patient's fault — always a full

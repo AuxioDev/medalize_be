@@ -950,5 +950,21 @@
     "tr": "Belirteçte subject alanı eksik.",
     "fr": "Le jeton ne contient pas la revendication subject.",
     "zh": "令牌缺少 subject 声明。"
+  },
+  "appointments.no_show_window_closed": {
+    "en": "This visit can no longer be marked as a no-show.",
+    "az": "Bu qəbulu artıq gəlinməmiş kimi qeyd etmək mümkün deyil.",
+    "ru": "Этот приём уже нельзя отметить как неявку.",
+    "tr": "Bu randevu artık gelinmedi olarak işaretlenemez.",
+    "fr": "Ce rendez-vous ne peut plus être marqué comme absence.",
+    "zh": "该预约已无法标记为爽约。"
+  },
+  "payments.appointment_not_payable": {
+    "en": "This appointment can't be paid for.",
+    "az": "Bu qəbul üçün ödəniş etmək mümkün deyil.",
+    "ru": "Этот приём нельзя оплатить.",
+    "tr": "Bu randevu için ödeme yapılamaz.",
+    "fr": "Ce rendez-vous ne peut pas être payé.",
+    "zh": "无法为此预约付款。"
   }
 }

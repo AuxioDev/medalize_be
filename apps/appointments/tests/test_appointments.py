@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from apps.appointments.models import Appointment
+from apps.appointments.models import Appointment, Review
 from apps.doctors.models import Workplace, WorkingHours
 
 User = get_user_model()
@@ -506,7 +506,8 @@ class PatientAppointmentTests(AppointmentTestBase):
         )
         self.as_patient()
         res = self.client.get(f'{APPOINTMENTS_URL}{appt.pk}/')
-        self.assertFalse(res.data['can_cancel'])
+        self.assertTrue(res.data['can_cancel'])
+        self.assertTrue(res.data['cancellation_refund_eligible'])
         self.assertTrue(res.data['can_reschedule'])
 
     def test_can_cancel_respects_per_doctor_window(self):
@@ -621,6 +622,47 @@ class DoctorAppointmentTests(AppointmentTestBase):
         self.assertEqual(res.status_code, status.HTTP_409_CONFLICT)
         appt.refresh_from_db()
         self.assertEqual(appt.status, Appointment.STATUS_CONFIRMED)
+
+    def _ended_visit(self, hours_ago, **kwargs):
+        ends = timezone.now() - datetime.timedelta(hours=hours_ago)
+        return self._make_appointment(
+            starts_at=ends - datetime.timedelta(minutes=30), ends_at=ends,
+            status=Appointment.STATUS_COMPLETED, **kwargs,
+        )
+
+    def _mark_no_show(self, appt):
+        self.as_doctor()
+        return self.client.patch(
+            f'{DOCTOR_APPOINTMENTS_URL}{appt.pk}/status/', {'status': 'no_show'}, format='json',
+        )
+
+    def test_auto_completed_visit_can_be_corrected_to_no_show(self):
+        appt = self._ended_visit(hours_ago=1)
+        self.as_doctor()
+        detail = self.client.get(f'{DOCTOR_APPOINTMENTS_URL}{appt.pk}/')
+        self.assertTrue(detail.data['can_mark_no_show'])
+        res = self._mark_no_show(appt)
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['status'], Appointment.STATUS_NO_SHOW)
+
+    def test_no_show_correction_expires(self):
+        res = self._mark_no_show(self._ended_visit(hours_ago=25))
+        self.assertEqual(res.status_code, status.HTTP_409_CONFLICT)
+
+    def test_no_show_correction_refused_once_visit_has_a_review(self):
+        appt = self._ended_visit(hours_ago=1)
+        Review.objects.create(
+            appointment=appt, doctor=self.doctor, patient=self.patient, rating=5,
+        )
+        self.assertEqual(self._mark_no_show(appt).status_code, status.HTTP_409_CONFLICT)
+
+    def test_doctor_can_cancel_after_requesting_reschedule(self):
+        appt = self._make_appointment(status=Appointment.STATUS_REQUIRES_RESCHEDULING)
+        self.as_doctor()
+        res = self.client.patch(
+            f'{DOCTOR_APPOINTMENTS_URL}{appt.pk}/status/', {'status': 'cancelled'}, format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
 
     def test_mark_no_show_on_pending_returns_409(self):
         appt = self._make_appointment(status=Appointment.STATUS_PENDING)

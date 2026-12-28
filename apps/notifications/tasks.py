@@ -15,6 +15,10 @@ logger = logging.getLogger(__name__)
 # multi-worker Django/Celery process.
 DATE_FORMAT = '%d.%m.%Y %H:%M'
 
+# How long after its original time a visit may stay in requires_rescheduling
+# before expire_stale_pending_appointments cancels and refunds it.
+RESCHEDULE_GRACE_HOURS = 48
+
 
 def _local_date_str(dt):
     """Renders an appointment instant for a notification message. DateTimeFields
@@ -393,8 +397,12 @@ def notify_blocked_period_patients(blocked_period_id):
     except BlockedPeriod.DoesNotExist:
         return
 
+    now = timezone.now()
     affected = Appointment.objects.filter(
         doctor=bp.doctor,
+        # Blocking today must not ask patients already seen this morning to
+        # pick a new time.
+        starts_at__gt=now,
         starts_at__lt=bp.ends_at,
         ends_at__gt=bp.starts_at,
         status__in=[Appointment.STATUS_PENDING, Appointment.STATUS_CONFIRMED],
@@ -402,7 +410,6 @@ def notify_blocked_period_patients(blocked_period_id):
     if bp.workplace:
         affected = affected.filter(workplace=bp.workplace)
 
-    now = timezone.now()
     ids = list(affected.values_list('id', flat=True))
     # Set status in bulk here — send_rescheduling_required only sends the notification.
     Appointment.objects.filter(id__in=ids).update(
@@ -587,6 +594,7 @@ def send_prescription_issued(prescription_id):
 
     Notification.objects.create(
         user=prescription.patient,
+        appointment=prescription.appointment,
         type=Notification.TYPE_GENERAL,
         title=tpl['title'],
         message=tpl['body'],
@@ -620,13 +628,17 @@ def send_payment_received(payment_id):
 
     Notification.objects.create(
         user=payment.patient,
+        appointment=payment.appointment,
         type=Notification.TYPE_GENERAL,
         title=tpl['title'],
         message=tpl['body'],
     )
     _send_email(tpl['subject'], tpl['body'], payment.patient)
     _send_push(payment.patient, tpl['title'], tpl['body'],
-               data={'type': 'payment', 'payment_id': str(payment.id)})
+               data={
+                   'type': 'payment', 'payment_id': str(payment.id),
+                   'appointment_id': str(payment.appointment_id),
+               })
 
 
 @shared_task
@@ -650,7 +662,7 @@ def send_new_message(message_id):
 
     Notification.objects.create(
         user=recipient,
-        type=Notification.TYPE_GENERAL,
+        type=Notification.TYPE_MESSAGE,
         title=tpl['title'],
         message=tpl['body'],
     )
@@ -746,16 +758,26 @@ def expire_stale_pending_appointments():
     from apps.appointments.models import Appointment
     from apps.payments.service import refund_appointment_payment
     now = timezone.now()
-    appointments = list(
-        Appointment.objects.filter(status=Appointment.STATUS_PENDING, starts_at__lte=now)
-    )
-    if not appointments:
-        return
-    ids = [appt.id for appt in appointments]
-    Appointment.objects.filter(id__in=ids).update(
-        status=Appointment.STATUS_DECLINED,
-        updated_at=now,
-    )
-    for appt in appointments:
-        refund_appointment_payment(appt, reason='expired_pending')
-        send_booking_declined.delay(str(appt.id))
+    for appt in Appointment.objects.filter(
+        status=Appointment.STATUS_PENDING, starts_at__lte=now,
+    ):
+        # Re-check the status in the UPDATE itself, so a doctor confirming at
+        # this very moment isn't overwritten.
+        if Appointment.objects.filter(pk=appt.pk, status=Appointment.STATUS_PENDING).update(
+            status=Appointment.STATUS_DECLINED, updated_at=now,
+        ):
+            refund_appointment_payment(appt, reason='expired_pending')
+            send_booking_declined.delay(str(appt.id))
+
+    # The doctor asked for a new time and the patient never picked one. Leave
+    # a grace period after the original time, then cancel and refund so the
+    # booking (and any payment) can't hang forever.
+    cutoff = now - datetime.timedelta(hours=RESCHEDULE_GRACE_HOURS)
+    for appt in Appointment.objects.filter(
+        status=Appointment.STATUS_REQUIRES_RESCHEDULING, starts_at__lte=cutoff,
+    ):
+        if Appointment.objects.filter(
+            pk=appt.pk, status=Appointment.STATUS_REQUIRES_RESCHEDULING, starts_at__lte=cutoff,
+        ).update(status=Appointment.STATUS_CANCELLED, updated_at=now):
+            refund_appointment_payment(appt, reason='expired_reschedule')
+            send_booking_cancelled.delay(str(appt.id))

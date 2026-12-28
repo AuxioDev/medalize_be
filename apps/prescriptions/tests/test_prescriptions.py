@@ -79,6 +79,7 @@ class IssuePrescriptionTests(PrescriptionTestBase):
 
         notif = Notification.objects.filter(user=self.patient).latest('sent_at')
         self.assertIn(self.doctor.first_name, notif.title + notif.message)
+        self.assertEqual(notif.appointment, self.completed_appointment)
 
     def test_cannot_issue_for_non_completed_appointment(self):
         # Different slot than self.completed_appointment (both default to the

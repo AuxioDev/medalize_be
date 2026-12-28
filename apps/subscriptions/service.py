@@ -111,31 +111,51 @@ def handle_webhook_ping(provider_order_id):
         )
         return payment
 
-    was_paid = payment.status == SubscriptionPayment.STATUS_PAID
-    payment.status = new_status
-    if new_status == SubscriptionPayment.STATUS_PAID and not payment.paid_at:
-        payment.paid_at = timezone.now()
-    payment.save(update_fields=['status', 'paid_at', 'updated_at'])
-
-    if new_status == SubscriptionPayment.STATUS_PAID and not was_paid:
-        _activate_subscription(payment)
+    with transaction.atomic():
+        # Locked + PAID is final: a retried or concurrent webhook for the same
+        # order must never extend the subscription twice.
+        payment = SubscriptionPayment.objects.select_for_update().get(pk=payment.pk)
+        if payment.status == SubscriptionPayment.STATUS_PAID:
+            return payment
+        payment.status = new_status
+        if new_status == SubscriptionPayment.STATUS_PAID and not payment.paid_at:
+            payment.paid_at = timezone.now()
+        payment.save(update_fields=['status', 'paid_at', 'updated_at'])
+        if new_status == SubscriptionPayment.STATUS_PAID:
+            _activate_subscription(payment)
 
     return payment
 
 
+def _period_base(subscription, new_plan, now):
+    """When the newly paid period should start.
+
+    - Unused trial days are kept: paying mid-trial starts after the trial.
+    - Renewing the same plan early starts after the current period.
+    - Changing plan converts the unused days by price, so 60 prepaid
+      Başlanğıc days become ~30 Peşəkar days rather than 60 (and a downgrade
+      keeps its full value too).
+    - Otherwise (lapsed or first-time) it starts now, never in the past.
+    """
+    if subscription.status == Subscription.STATUS_TRIALING:
+        if subscription.trial_ends_at and subscription.trial_ends_at > now:
+            return subscription.trial_ends_at
+        return now
+    if not subscription.current_period_end or subscription.current_period_end <= now:
+        return now
+    remaining = subscription.current_period_end - now
+    old_price = PLAN_PRICES.get(subscription.plan)
+    if subscription.plan != new_plan and old_price is not None:
+        remaining *= float(old_price / PLAN_PRICES[new_plan])
+    return now + remaining
+
+
 def _activate_subscription(payment):
-    """Extends the subscription period from whichever is later: the current
-    period end (a renewal paid before expiry) or now (a lapsed/first-time
-    subscriber) — so paying early never shortens what the account already
-    has, and paying late never backdates the new period into the past."""
+    """Applies one confirmed payment: PERIOD_DAYS on top of _period_base."""
     with transaction.atomic():
         subscription = Subscription.objects.select_for_update().get(pk=payment.subscription_id)
         now = timezone.now()
-        base = (
-            subscription.current_period_end
-            if subscription.current_period_end and subscription.current_period_end > now
-            else now
-        )
+        base = _period_base(subscription, payment.plan, now)
         subscription.plan = payment.plan
         subscription.status = Subscription.STATUS_ACTIVE
         subscription.current_period_end = base + timedelta(days=PERIOD_DAYS)
@@ -145,7 +165,11 @@ def _activate_subscription(payment):
 
     try:
         from apps.notifications.tasks import send_subscription_notification
-        send_subscription_notification.delay(str(subscription.user_id), 'subscription_activated')
+        user_id = str(subscription.user_id)
+        transaction.on_commit(
+            lambda: send_subscription_notification.delay(user_id, 'subscription_activated'),
+            robust=True,
+        )
     except Exception:
         logger.exception(
             'Failed to enqueue subscription-activated notification for account %s',

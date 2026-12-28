@@ -26,6 +26,7 @@ class Notification(models.Model):
     TYPE_GENERAL = 'general'
     TYPE_SUBSCRIPTION = 'subscription'
     TYPE_HOSPITAL = 'hospital'
+    TYPE_MESSAGE = 'message'
     TYPE_CHOICES = [
         (TYPE_REMINDER, 'Appointment Reminder'),
         (TYPE_CONFIRMED, 'Booking Confirmed'),
@@ -34,6 +35,7 @@ class Notification(models.Model):
         (TYPE_GENERAL, 'General'),
         (TYPE_SUBSCRIPTION, 'Subscription'),
         (TYPE_HOSPITAL, 'Hospital'),
+        (TYPE_MESSAGE, 'Message'),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

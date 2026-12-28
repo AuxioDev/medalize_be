@@ -13,11 +13,14 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.appointments.models import Appointment
+from apps.core.i18n.errors import err
 from apps.users.permissions import IsPatient
 
 from .models import Payment
 from .serializers import PaymentSerializer
-from .service import get_or_create_payment, handle_webhook_ping, payments_enabled
+from .service import (
+    AppointmentNotPayable, get_or_create_payment, handle_webhook_ping, payments_enabled,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +60,13 @@ class AppointmentPaymentView(APIView):
             )
         except Appointment.DoesNotExist:
             raise NotFound()
-        payment = get_or_create_payment(appointment)
+        try:
+            payment = get_or_create_payment(appointment)
+        except AppointmentNotPayable:
+            return Response(
+                {'code': 'conflict', 'message': err('payments.appointment_not_payable', request)},
+                status=status.HTTP_409_CONFLICT,
+            )
         # 200 rather than 201: get_or_create_payment is an idempotent
         # upsert-and-fetch (repeat calls return the same pending/paid
         # payment instead of erroring or duplicating), so there is no single

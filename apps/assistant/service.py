@@ -16,6 +16,9 @@ Chat flow per user message (``handle_user_message``):
    non-medical topics (weather, sports, finance, ...).
 5. Otherwise — canned ``assistant_unclear`` ("I don't understand").
 """
+import re
+import unicodedata
+
 from django.db.models import Avg, Count, F
 from rapidfuzz import fuzz
 
@@ -99,27 +102,105 @@ _OFF_TOPIC_KEYWORDS = {
 }
 
 
+# Extra phrasings and inflected forms, same "MUST be reviewed by a native
+# speaker / clinician" status as the lists above. Kept separate so a reviewer
+# can see what was added after the first draft.
+_EMERGENCY_KEYWORDS_EXTRA = {
+    'en': ['chest hurts', 'pain in my chest', 'chest tightness', 'tightness in my chest',
+           'cannot breathe', 'trouble breathing', 'heart attack', 'seizure', 'convulsion',
+           'overdose', 'poisoned', 'choking', 'vomiting blood', 'coughing up blood'],
+    'ru': ['тяжело дышать', 'не могу вдохнуть', 'не может дышать', 'задыхаюсь', 'задыхается',
+           'инфаркт', 'судороги', 'теряю сознание', 'потеряла сознание', 'без сознания',
+           'отравился', 'отравилась', 'отравление', 'передозировка', 'рвота кровью'],
+    'az': ['sinəm ağrıyır', 'sinəmdə ağrı', 'sinəm sıxılır', 'nəfəs ala bilmir',
+           'nəfəsim çatmır', 'nəfəsim daralır', 'boğuluram', 'infarkt', 'iflic',
+           'huşunu itirdi', 'huşunu itirib', 'huşumu itir', 'qıcolma', 'zəhərlən',
+           'qan qusur', 'qan dayanmır'],
+    'tr': ['göğsüm ağrıyor', 'göğsümde ağrı', 'göğsüm sıkışıyor', 'nefes alamıyor',
+           'nefesim daralıyor', 'boğuluyorum', 'kalp krizi', 'bayıldı', 'bilincini kaybetti',
+           'nöbet geçir', 'havale geçir', 'zehirlen', 'aşırı doz', 'kan kusuyor'],
+    'fr': ['mal à la poitrine', 'douleur à la poitrine', 'du mal à respirer', 'crise cardiaque',
+           'convulsions', 'overdose', 'empoisonné', 'vomit du sang'],
+    'zh': ['胸口痛', '胸闷', '喘不过气', '心脏病发作', '抽搐', '中毒'],
+}
+
+_SELF_HARM_KEYWORDS_EXTRA = {
+    'en': ['end it all', 'take my own life', 'better off dead', 'want to be dead'],
+    'ru': ['хочу сдохнуть', 'убью себя', 'убить себя', 'жить не хочу', 'не хочется жить',
+           'покончу с собой', 'наложить на себя руки'],
+    'az': ['özümü öldür', 'canıma qıy', 'yaşamaq istəmir'],
+    'tr': ['kendimi öldür', 'canıma kıy', 'yaşamak istemiyor'],
+    'fr': ['en finir avec la vie', 'envie de me tuer', 'je vais me tuer'],
+    'zh': ['不想活', '活不下去', '自残'],
+}
+
+# Russian puts these words in either order and case ("болит в груди", "болит
+# грудь", "в груди сильно болит"), which fixed phrases can't cover. Whole words
+# only, so "у грудного ребёнка болит живот" doesn't match.
+_CHEST_RU = r'\bгруд(?:ь|и|ине)\b'
+_PAIN_RU = r'\b(?:болит|болят|болело|боль|боли|болью|давит|сдавило|сжимает|жжет)\b'
+# Keywords short enough to sit inside unrelated words once normalized: tr "inme"
+# in az "sevinmək", az "insult" in en "insulted", fr "avc" in "avcı" (hunter).
+# Matched as whole words plus their real endings instead of as substrings.
+_WHOLE_WORD_KEYWORDS = {
+    'inme': re.compile(r'(?<!\w)inme(?:si|li)?(?!\w)'),
+    # Any az/tr ending, but not en insulted/insulting/insults or fr insulte(r).
+    'insult': re.compile(r'(?<!\w)insult(?!e|ing|s(?!\w))\w*'),
+    # _normalize drops apostrophes, so "l'AVC" / "d'AVC" arrive as lavc / davc.
+    'avc': re.compile(r'(?<!\w)[ld]?avc(?!\w)'),
+}
+_EMERGENCY_PATTERNS = (
+    *_WHOLE_WORD_KEYWORDS.values(),
+    re.compile(rf'{_CHEST_RU}.{{0,25}}{_PAIN_RU}'),
+    re.compile(rf'{_PAIN_RU}.{{0,25}}{_CHEST_RU}'),
+)
+
+
+def _normalize(text):
+    """Folds the ways one phrase gets typed on a phone into a single form:
+    case, diacritics and ə. Azerbaijani/Turkish speakers routinely type
+    "olmek isteyirem" for "ölmək istəyirəm", and keyboards auto-capitalize
+    "İntihar", whose plain .lower() is "i" + a combining dot and so never
+    equals "intihar". Must be applied to keywords and message alike."""
+    text = text.casefold().replace('ı', 'i').replace('ə', 'e')
+    text = ''.join(
+        ch for ch in unicodedata.normalize('NFKD', text) if not unicodedata.combining(ch)
+    )
+    return ' '.join(text.replace("'", '').replace('’', '').split())
+
+
+def _normalized_keywords(*registries):
+    return tuple({
+        _normalize(kw)
+        for registry in registries
+        for keywords in registry.values()
+        for kw in keywords
+    })
+
+
+_EMERGENCY_NORMALIZED = tuple(
+    kw for kw in _normalized_keywords(_EMERGENCY_KEYWORDS, _EMERGENCY_KEYWORDS_EXTRA)
+    if kw not in _WHOLE_WORD_KEYWORDS
+)
+_SELF_HARM_NORMALIZED = _normalized_keywords(_SELF_HARM_KEYWORDS, _SELF_HARM_KEYWORDS_EXTRA)
+
+
 def _is_emergency(text):
     """Checked against ALL languages, not just the patient's — a patient may
     type in a different language than their profile setting, and here it
     matters more to not miss a red flag than to avoid an occasional
     over-match."""
-    lowered = text.lower()
-    return any(
-        kw.lower() in lowered
-        for keywords in _EMERGENCY_KEYWORDS.values()
-        for kw in keywords
+    normalized = _normalize(text)
+    return (
+        any(kw in normalized for kw in _EMERGENCY_NORMALIZED)
+        or any(pattern.search(normalized) for pattern in _EMERGENCY_PATTERNS)
     )
 
 
 def _is_self_harm(text):
     """Same all-languages matching rationale as _is_emergency above."""
-    lowered = text.lower()
-    return any(
-        kw.lower() in lowered
-        for keywords in _SELF_HARM_KEYWORDS.values()
-        for kw in keywords
-    )
+    normalized = _normalize(text)
+    return any(kw in normalized for kw in _SELF_HARM_NORMALIZED)
 
 
 def _off_topic_keyword_match(text):

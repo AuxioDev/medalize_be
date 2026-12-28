@@ -422,6 +422,46 @@ class CheckoutAndWebhookTests(AppointmentTestBase):
         expected = future_end + datetime.timedelta(days=30)
         self.assertLess(abs((sub.current_period_end - expected).total_seconds()), 5)
 
+    def _pay_and_get_days(self, new_plan, order_id, webhooks=1, **state):
+        Subscription.objects.filter(user=self.doctor).update(**state)
+        with patch(CREATE_PATCH, return_value=fake_order(order_id)):
+            self.client.post(CHECKOUT_URL, {'plan': new_plan}, format='json')
+        self.client.credentials()
+        with patch(STATUS_PATCH, return_value=SubscriptionPayment.STATUS_PAID):
+            for _ in range(webhooks):
+                self.client.post(WEBHOOK_URL, {'transactionId': order_id}, format='json')
+        sub = Subscription.objects.get(user=self.doctor)
+        self.assertEqual(sub.plan, new_plan)
+        return (sub.current_period_end - timezone.now()).total_seconds() / 86400
+
+    def test_paying_during_trial_keeps_the_remaining_trial_days(self):
+        days = self._pay_and_get_days(
+            PLAN_BASIC, 'sub-trial', status=Subscription.STATUS_TRIALING,
+            trial_ends_at=timezone.now() + datetime.timedelta(days=25),
+        )
+        self.assertAlmostEqual(days, 55, places=1)
+
+    def test_upgrade_converts_prepaid_days_by_price(self):
+        days = self._pay_and_get_days(
+            PLAN_PRO, 'sub-up', status=Subscription.STATUS_ACTIVE, plan=PLAN_BASIC,
+            current_period_end=timezone.now() + datetime.timedelta(days=150),
+        )
+        self.assertAlmostEqual(days, 30 + 150 * 19.99 / 39.99, places=1)
+
+    def test_downgrade_keeps_prepaid_value(self):
+        days = self._pay_and_get_days(
+            PLAN_BASIC, 'sub-down', status=Subscription.STATUS_ACTIVE, plan=PLAN_PRO,
+            current_period_end=timezone.now() + datetime.timedelta(days=15),
+        )
+        self.assertAlmostEqual(days, 30 + 15 * 39.99 / 19.99, places=1)
+
+    def test_repeated_webhook_extends_only_once(self):
+        days = self._pay_and_get_days(
+            PLAN_BASIC, 'sub-dup', webhooks=3, status=Subscription.STATUS_ACTIVE,
+            plan=PLAN_BASIC, current_period_end=timezone.now() + datetime.timedelta(days=10),
+        )
+        self.assertAlmostEqual(days, 40, places=1)
+
     def test_lapsed_period_renews_from_now_not_from_the_past(self):
         Subscription.objects.filter(user=self.doctor).update(
             status=Subscription.STATUS_PAST_DUE, plan=PLAN_BASIC,

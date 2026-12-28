@@ -382,7 +382,11 @@ def cancel_future_appointments_for_doctor(doctor):
     appointments = list(
         Appointment.objects.filter(
             doctor=doctor,
-            status__in=[Appointment.STATUS_PENDING, Appointment.STATUS_CONFIRMED],
+            status__in=[
+                Appointment.STATUS_PENDING,
+                Appointment.STATUS_CONFIRMED,
+                Appointment.STATUS_REQUIRES_RESCHEDULING,
+            ],
             starts_at__gt=timezone.now(),
         )
     )
@@ -396,7 +400,7 @@ def cancel_future_appointments_for_doctor(doctor):
     from apps.notifications.tasks import send_booking_cancelled
     from apps.payments.service import refund_appointment_payment
     for appt in appointments:
-        cache.delete(f'slots:{appt.doctor_id}:{appt.workplace_id}:{appt.starts_at.date()}')
+        cache.delete(f'slots:{appt.doctor_id}:{appt.workplace_id}:{timezone.localdate(appt.starts_at)}')
         refund_appointment_payment(appt, reason='doctor_deactivated')
         try:
             send_booking_cancelled.delay(str(appt.id))
@@ -431,7 +435,11 @@ def cancel_future_appointments_for_patient(patient):
     appointments = list(
         Appointment.objects.filter(
             patient=patient,
-            status__in=[Appointment.STATUS_PENDING, Appointment.STATUS_CONFIRMED],
+            status__in=[
+                Appointment.STATUS_PENDING,
+                Appointment.STATUS_CONFIRMED,
+                Appointment.STATUS_REQUIRES_RESCHEDULING,
+            ],
             starts_at__gt=timezone.now(),
         )
     )
@@ -445,7 +453,7 @@ def cancel_future_appointments_for_patient(patient):
     from apps.notifications.tasks import send_booking_cancelled
     from apps.payments.service import refund_appointment_payment
     for appt in appointments:
-        cache.delete(f'slots:{appt.doctor_id}:{appt.workplace_id}:{appt.starts_at.date()}')
+        cache.delete(f'slots:{appt.doctor_id}:{appt.workplace_id}:{timezone.localdate(appt.starts_at)}')
         refund_appointment_payment(appt, reason='patient_account_deleted')
         try:
             send_booking_cancelled.delay(str(appt.id))
