@@ -5,8 +5,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.notifications.i18n import recipient_language
-from apps.payments.service import _return_url as _payriff_return_url
-from apps.payments.service import get_provider, payments_enabled
+from apps.payments.service import checkout_urls, get_provider, payments_enabled
 
 from .models import Subscription, SubscriptionPayment
 from .plans import PERIOD_DAYS, PLANS_FOR_ROLE, PLAN_NAMES, PLAN_PRICES
@@ -52,9 +51,8 @@ def create_subscription_checkout(user, plan):
             amount=amount,
             currency='AZN',
             description=f'DocGet — {PLAN_NAMES[plan]} subscription',
-            approve_url=_payriff_return_url('approve', lang),
-            cancel_url=_payriff_return_url('cancel', lang),
-            decline_url=_payriff_return_url('decline', lang),
+            lang=lang,
+            **checkout_urls(lang),
         )
 
         now = timezone.now()
@@ -115,7 +113,7 @@ def handle_webhook_ping(provider_order_id):
         # Locked + PAID is final: a retried or concurrent webhook for the same
         # order must never extend the subscription twice.
         payment = SubscriptionPayment.objects.select_for_update().get(pk=payment.pk)
-        if payment.status == SubscriptionPayment.STATUS_PAID:
+        if payment.status in (SubscriptionPayment.STATUS_PAID, new_status):
             return payment
         payment.status = new_status
         if new_status == SubscriptionPayment.STATUS_PAID and not payment.paid_at:

@@ -28,21 +28,18 @@ class AppointmentNotPayable(Exception):
 
 def payments_enabled():
     """Same optional-external-service pattern as
-    apps.assistant.views._assistant_enabled and USE_CLOUDINARY: both Payriff
-    env vars empty ⇒ the feature is off, payment endpoints answer 503, and
+    apps.assistant.views._assistant_enabled and USE_CLOUDINARY: PAYRIFF_
+    SECRET_KEY empty ⇒ the feature is off, payment endpoints answer 503, and
     the rest of the booking flow is completely unaffected — payment is never
     a required step of booking (see AppointmentPaymentView / boundaries in
     the phase spec).
 
     The mock provider (see get_provider) needs no credentials at all, so it
     is always enabled regardless of PAYRIFF_* — only the real 'payriff'
-    provider (the default) gates on them being configured."""
+    provider (the default) gates on it being configured."""
     if getattr(settings, 'PAYMENT_PROVIDER', 'payriff') == 'mock':
         return True
-    return bool(
-        getattr(settings, 'PAYRIFF_MERCHANT_ID', '')
-        and getattr(settings, 'PAYRIFF_SECRET_KEY', '')
-    )
+    return bool(getattr(settings, 'PAYRIFF_SECRET_KEY', ''))
 
 
 def get_provider():
@@ -63,15 +60,19 @@ def _doctor_display_name(doctor):
     return f'{doctor.first_name} {doctor.last_name}'.strip() or doctor.phone
 
 
-def _return_url(result, lang):
+def checkout_urls(lang):
+    """Where the provider sends the customer's browser (redirect_url) and its
+    own server-to-server notification (callback_url)."""
     # settings.BACKEND_BASE_URL + reverse() rather than request.
     # build_absolute_uri() — get_or_create_payment() takes only an
     # appointment (see the phase spec's service-layer signature), and these
     # URLs are handed to Payriff, not rendered back to the calling client, so
     # there is no HttpRequest in scope here.
     base = settings.BACKEND_BASE_URL.rstrip('/')
-    path = reverse('payriff-return')
-    return f'{base}{path}?result={result}&lang={lang}'
+    return {
+        'redirect_url': f'{base}{reverse("payriff-return")}?lang={lang}',
+        'callback_url': f'{base}{reverse("payriff-webhook")}?lang={lang}',
+    }
 
 
 def get_or_create_payment(appointment):
@@ -128,9 +129,8 @@ def get_or_create_payment(appointment):
             amount=fee,
             currency='AZN',
             description=f'DocGet — {_doctor_display_name(doctor)}',
-            approve_url=_return_url('approve', lang),
-            cancel_url=_return_url('cancel', lang),
-            decline_url=_return_url('decline', lang),
+            lang=lang,
+            **checkout_urls(lang),
         )
 
         if payment is not None:
@@ -167,8 +167,7 @@ def handle_webhook_ping(provider_order_id):
     same authenticated way as order creation) and updates ``Payment`` based
     on THAT response only — never on whatever status the webhook payload
     itself claims. This is good practice generally, and it specifically
-    neutralizes the unconfirmed webhook signature scheme (see
-    PayriffProvider's docstring): a forged or malformed webhook can supply a
+    matters because Payriff's callbacks are not signed: a forged or malformed webhook can supply a
     real ``provider_order_id`` and nothing else useful — it cannot fabricate
     a "paid" status without Payriff's own API agreeing when asked directly.
     """
@@ -214,6 +213,10 @@ def handle_webhook_ping(provider_order_id):
         if payment.status in (
             Payment.STATUS_PAID, Payment.STATUS_REFUNDED, Payment.STATUS_REFUND_FAILED,
         ):
+            return payment
+        if payment.status == new_status:
+            # Not saved: updated_at bounds how long recheck_pending_payments
+            # keeps asking about an abandoned checkout.
             return payment
         payment.status = new_status
         if new_status == Payment.STATUS_PAID and not payment.paid_at:

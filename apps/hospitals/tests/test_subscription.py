@@ -65,7 +65,7 @@ class NoTrialInvariantTests(HospitalTestBase):
         self.assertEqual(plans, {PLAN_HOSPITAL_BASIC, PLAN_HOSPITAL_PRO})
 
 
-@override_settings(PAYRIFF_MERCHANT_ID='test-merchant', PAYRIFF_SECRET_KEY='test-secret')
+@override_settings(PAYRIFF_SECRET_KEY='test-secret')
 class WrongRolePlanTests(HospitalTestBase):
     def setUp(self):
         super().setUp()
@@ -103,7 +103,7 @@ class WrongRolePlanTests(HospitalTestBase):
             create_subscription_checkout(self.hospital_user, PLAN_BASIC)
 
 
-@override_settings(PAYRIFF_MERCHANT_ID='test-merchant', PAYRIFF_SECRET_KEY='test-secret')
+@override_settings(PAYRIFF_SECRET_KEY='test-secret')
 class CheckoutActivationTests(HospitalTestBase):
     def setUp(self):
         super().setUp()

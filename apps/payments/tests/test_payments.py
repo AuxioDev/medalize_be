@@ -40,7 +40,7 @@ def fake_order(order_id='order-1'):
     )
 
 
-@override_settings(PAYRIFF_MERCHANT_ID='test-merchant', PAYRIFF_SECRET_KEY='test-secret')
+@override_settings(PAYRIFF_SECRET_KEY='test-secret')
 class PaymentTestBase(AppointmentTestBase):
     """A pending appointment with a consultation fee set, authenticated as
     the owning patient — same shape as apps.prescriptions.tests.test_
@@ -200,7 +200,7 @@ class PaymentDependentInheritanceTests(PaymentTestBase):
 
 
 class FeatureDisabledTests(PaymentTestBase):
-    @override_settings(PAYRIFF_MERCHANT_ID='', PAYRIFF_SECRET_KEY='')
+    @override_settings(PAYRIFF_SECRET_KEY='')
     def test_post_returns_503_when_unconfigured(self):
         with patch(CREATE_PATCH) as mock_create:
             res = self.client.post(payment_url(self.appointment.id))
@@ -208,21 +208,16 @@ class FeatureDisabledTests(PaymentTestBase):
         mock_create.assert_not_called()
         self.assertFalse(Payment.objects.filter(appointment=self.appointment).exists())
 
-    @override_settings(PAYRIFF_MERCHANT_ID='only-merchant-set', PAYRIFF_SECRET_KEY='')
-    def test_disabled_when_only_one_credential_is_set(self):
-        res = self.client.post(payment_url(self.appointment.id))
-        self.assertEqual(res.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
-
     def test_booking_flow_unaffected_when_payments_disabled(self):
         # The non-negotiable requirement from the phase spec: with no Payriff
         # credentials, booking/appointment endpoints work exactly as before.
-        with override_settings(PAYRIFF_MERCHANT_ID='', PAYRIFF_SECRET_KEY=''):
+        with override_settings(PAYRIFF_SECRET_KEY=''):
             res = self.client.get(f'/api/appointments/{self.appointment.id}/')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
 
     def test_doctor_status_transition_not_gated_by_payment(self):
         # DoctorAppointmentStatusView must not be touched/gated by this phase.
-        with override_settings(PAYRIFF_MERCHANT_ID='', PAYRIFF_SECRET_KEY=''):
+        with override_settings(PAYRIFF_SECRET_KEY=''):
             self.as_doctor()
             res = self.client.patch(
                 f'/api/doctor/appointments/{self.appointment.id}/status/',
@@ -282,7 +277,7 @@ class WebhookTests(PaymentTestBase):
             res = self.client.post(
                 WEBHOOK_URL,
                 # Body claims FAILED/DECLINED — must be entirely ignored.
-                {'transactionId': 'order-1', 'status': 'FAILED', 'paymentStatus': 'DECLINED'},
+                {'code': '00000', 'payload': {'orderId': 'order-1', 'paymentStatus': 'DECLINED'}},
                 format='json',
             )
         self.assertEqual(res.status_code, status.HTTP_200_OK)
@@ -295,7 +290,7 @@ class WebhookTests(PaymentTestBase):
         payment = self._create_payment('order-1')
         with patch(STATUS_PATCH, return_value=Payment.STATUS_FAILED):
             res = self.client.post(
-                WEBHOOK_URL, {'transactionId': 'order-1', 'status': 'SUCCESS'}, format='json',
+                WEBHOOK_URL, {'payload': {'orderId': 'order-1', 'paymentStatus': 'APPROVED'}}, format='json',
             )
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         payment.refresh_from_db()
@@ -312,7 +307,7 @@ class WebhookTests(PaymentTestBase):
         # `manage.py test <label>` run.
         payment = self._create_payment('order-2')
         with patch(STATUS_PATCH, return_value=Payment.STATUS_PAID):
-            res = self.client.post(WEBHOOK_URL, {'transactionId': 'order-2'}, format='json')
+            res = self.client.post(WEBHOOK_URL, {'payload': {'orderId': 'order-2'}}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
 
         from apps.notifications.tasks import send_payment_received
@@ -324,7 +319,7 @@ class WebhookTests(PaymentTestBase):
 
     def test_webhook_for_unknown_order_id_still_returns_200(self):
         with patch(STATUS_PATCH) as mock_status:
-            res = self.client.post(WEBHOOK_URL, {'transactionId': 'no-such-order'}, format='json')
+            res = self.client.post(WEBHOOK_URL, {'payload': {'orderId': 'no-such-order'}}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         mock_status.assert_not_called()
 
@@ -337,7 +332,7 @@ class WebhookTests(PaymentTestBase):
     def test_webhook_survives_provider_exception_and_still_returns_200(self):
         payment = self._create_payment('order-3')
         with patch(STATUS_PATCH, side_effect=PayriffError('network error')):
-            res = self.client.post(WEBHOOK_URL, {'transactionId': 'order-3'}, format='json')
+            res = self.client.post(WEBHOOK_URL, {'payload': {'orderId': 'order-3'}}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         payment.refresh_from_db()
         self.assertEqual(payment.status, Payment.STATUS_PENDING)
@@ -346,7 +341,7 @@ class WebhookTests(PaymentTestBase):
         payment = self._create_payment('order-4')
         self.client.credentials()  # strip the JWT the base class attached
         with patch(STATUS_PATCH, return_value=Payment.STATUS_PAID):
-            res = self.client.post(WEBHOOK_URL, {'transactionId': 'order-4'}, format='json')
+            res = self.client.post(WEBHOOK_URL, {'payload': {'orderId': 'order-4'}}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         payment.refresh_from_db()
         self.assertEqual(payment.status, Payment.STATUS_PAID)
@@ -627,7 +622,7 @@ class ClosedAppointmentPaymentTests(PaymentTestBase):
 
     def _webhook_paid(self, order_id='order-1'):
         with patch(STATUS_PATCH, return_value=Payment.STATUS_PAID):
-            return self.client.post(WEBHOOK_URL, {'transactionId': order_id}, format='json')
+            return self.client.post(WEBHOOK_URL, {'payload': {'orderId': order_id}}, format='json')
 
     def test_cannot_open_payment_for_a_closed_appointment(self):
         for closed in ('cancelled', 'declined', 'no_show'):
@@ -717,6 +712,6 @@ class CanPayFieldTests(PaymentTestBase):
         self.doctor.doctor_profile.save(update_fields=['consultation_fee'])
         self.assertFalse(self._can_pay())
 
-    @override_settings(PAYRIFF_MERCHANT_ID='', PAYRIFF_SECRET_KEY='')
+    @override_settings(PAYRIFF_SECRET_KEY='')
     def test_payments_switched_off_is_not_payable(self):
         self.assertFalse(self._can_pay())

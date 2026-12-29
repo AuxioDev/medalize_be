@@ -39,7 +39,7 @@ def _login(client, phone, password='Pass1234'):
     return res
 
 
-@override_settings(PAYRIFF_MERCHANT_ID='test-merchant', PAYRIFF_SECRET_KEY='test-secret')
+@override_settings(PAYRIFF_SECRET_KEY='test-secret')
 class AccountDeleteTestBase(AppointmentTestBase):
     """Doctor + patient + a shared workplace (from AppointmentTestBase),
     plus the delete-endpoint helpers every test below needs."""

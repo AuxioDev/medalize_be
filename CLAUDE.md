@@ -142,13 +142,14 @@ plan/expired state — a deliberate clinical-safety call, not an oversight.
 
 ## Payments
 
-`apps/payments/providers/` — `payriff` (real, `payriff.com`, needs
-`PAYRIFF_MERCHANT_ID`+`PAYRIFF_SECRET_KEY` or the endpoints answer 503,
+`apps/payments/providers/` — `payriff` (real, `payriff.com`, API v3,
+needs `PAYRIFF_SECRET_KEY` or the endpoints answer 503,
 booking still works fine either way) or `mock` (same-shape fake checkout,
 marks paid on submit, local/dev only — never set in production). Payment
 amount is always server-computed, never trusted from the client. The webhook
-never trusts its own body — always re-verifies via `check_status()`. No
-official Payriff webhook-signature scheme is published; don't invent one.
+never trusts its own body — always re-verifies via `check_status()`. Payriff
+callbacks are not signed; don't invent a scheme. `recheck_pending_payments`
+(beat) covers lost callbacks.
 Booking payment races are guarded with `transaction.atomic()` +
 `select_for_update()` on the appointment row.
 

@@ -14,7 +14,7 @@ def payment_url(appointment_id):
     return f'/api/appointments/{appointment_id}/payment/'
 
 
-@override_settings(PAYMENT_PROVIDER='mock', PAYRIFF_MERCHANT_ID='', PAYRIFF_SECRET_KEY='')
+@override_settings(PAYMENT_PROVIDER='mock', PAYRIFF_SECRET_KEY='')
 class ProviderSelectionTests(AppointmentTestBase):
     def test_mock_provider_is_enabled_without_any_payriff_credentials(self):
         # Deliberately blank Payriff creds above — the mock provider must

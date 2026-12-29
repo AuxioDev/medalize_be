@@ -91,7 +91,7 @@ def issue_consent_notice(dependent):
     account_holder = dependent.managed_by
     lang = getattr(account_holder, 'language', '') or 'en'
     # settings.BACKEND_BASE_URL + reverse(), same idiom as
-    # apps.payments.service._return_url — this link is emailed out, not
+    # apps.payments.service.checkout_urls — this link is emailed out, not
     # rendered back to a client with an active HttpRequest in scope.
     base = settings.BACKEND_BASE_URL.rstrip('/')
     path = reverse('dependent-consent-reject', args=[dependent.id])

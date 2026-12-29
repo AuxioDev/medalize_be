@@ -22,13 +22,14 @@ class PaymentProvider:
     the booking/payment flow.
     """
 
-    def create_order(self, *, amount, currency, description, approve_url, cancel_url, decline_url):
+    def create_order(self, *, amount, currency, description, redirect_url, callback_url, lang):
         """Create a hosted-checkout order with the provider.
 
         Returns a ``ProviderOrder`` (order_id, payment_url, session_id).
         ``payment_url`` is the hosted page the client opens in an external
-        browser for card entry; the provider redirects the browser back to
-        ``approve_url``/``cancel_url``/``decline_url`` once the user is done.
+        browser for card entry; the provider sends the browser to
+        ``redirect_url`` once the user is done, whatever the outcome, and
+        notifies ``callback_url`` from its own servers.
         """
         raise NotImplementedError
 

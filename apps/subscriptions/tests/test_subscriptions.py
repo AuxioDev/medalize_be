@@ -366,7 +366,7 @@ class StatsPayloadTests(AppointmentTestBase):
         self.assertIn('total_patients', res.data)
 
 
-@override_settings(PAYRIFF_MERCHANT_ID='test-merchant', PAYRIFF_SECRET_KEY='test-secret')
+@override_settings(PAYRIFF_SECRET_KEY='test-secret')
 class CheckoutAndWebhookTests(AppointmentTestBase):
     def setUp(self):
         super().setUp()
@@ -384,7 +384,7 @@ class CheckoutAndWebhookTests(AppointmentTestBase):
         self.assertEqual(payment.plan, PLAN_PRO)
         self.assertEqual(str(payment.amount), '39.99')
 
-    @override_settings(PAYRIFF_MERCHANT_ID='', PAYRIFF_SECRET_KEY='')
+    @override_settings(PAYRIFF_SECRET_KEY='')
     def test_checkout_503_when_payments_disabled(self):
         with patch(CREATE_PATCH) as mock_create:
             res = self.client.post(CHECKOUT_URL, {'plan': PLAN_BASIC}, format='json')
@@ -397,7 +397,7 @@ class CheckoutAndWebhookTests(AppointmentTestBase):
 
         self.client.credentials()  # webhook needs no auth
         with patch(STATUS_PATCH, return_value=SubscriptionPayment.STATUS_PAID):
-            res = self.client.post(WEBHOOK_URL, {'transactionId': 'sub-2'}, format='json')
+            res = self.client.post(WEBHOOK_URL, {'payload': {'orderId': 'sub-2'}}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
 
         sub = Subscription.objects.get(user=self.doctor)
@@ -416,7 +416,7 @@ class CheckoutAndWebhookTests(AppointmentTestBase):
 
         self.client.credentials()
         with patch(STATUS_PATCH, return_value=SubscriptionPayment.STATUS_PAID):
-            self.client.post(WEBHOOK_URL, {'transactionId': 'sub-3'}, format='json')
+            self.client.post(WEBHOOK_URL, {'payload': {'orderId': 'sub-3'}}, format='json')
 
         sub = Subscription.objects.get(user=self.doctor)
         expected = future_end + datetime.timedelta(days=30)
@@ -429,7 +429,7 @@ class CheckoutAndWebhookTests(AppointmentTestBase):
         self.client.credentials()
         with patch(STATUS_PATCH, return_value=SubscriptionPayment.STATUS_PAID):
             for _ in range(webhooks):
-                self.client.post(WEBHOOK_URL, {'transactionId': order_id}, format='json')
+                self.client.post(WEBHOOK_URL, {'payload': {'orderId': order_id}}, format='json')
         sub = Subscription.objects.get(user=self.doctor)
         self.assertEqual(sub.plan, new_plan)
         return (sub.current_period_end - timezone.now()).total_seconds() / 86400
@@ -473,7 +473,7 @@ class CheckoutAndWebhookTests(AppointmentTestBase):
 
         self.client.credentials()
         with patch(STATUS_PATCH, return_value=SubscriptionPayment.STATUS_PAID):
-            self.client.post(WEBHOOK_URL, {'transactionId': 'sub-4'}, format='json')
+            self.client.post(WEBHOOK_URL, {'payload': {'orderId': 'sub-4'}}, format='json')
 
         sub = Subscription.objects.get(user=self.doctor)
         expected = timezone.now() + datetime.timedelta(days=30)
@@ -496,7 +496,7 @@ class CheckoutAndWebhookTests(AppointmentTestBase):
 
         self.client.credentials()
         with patch(STATUS_PATCH, return_value=Payment.STATUS_PAID):
-            res = self.client.post(WEBHOOK_URL, {'transactionId': 'appt-order-1'}, format='json')
+            res = self.client.post(WEBHOOK_URL, {'payload': {'orderId': 'appt-order-1'}}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
 
         payment = Payment.objects.get(provider_order_id='appt-order-1')

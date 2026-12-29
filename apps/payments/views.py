@@ -80,11 +80,10 @@ class PayriffWebhookView(APIView):
     classes = [], matching the convention documented for external-service
     webhooks).
 
-    Deliberately reads only enough of the body to find an order id — the
-    exact webhook payload shape (and its signature scheme) could not be
-    confirmed from any source. See service.handle_webhook_ping: whatever
-    status the body claims is never trusted, only used as a nudge to ask
-    Payriff directly via check_status().
+    The body has the order-information shape, ``{"code", "payload":
+    {"orderId", "paymentStatus", ...}}``, and is not signed. So only the order
+    id is read from it: see service.handle_webhook_ping, which asks Payriff
+    for the real status via check_status().
     """
 
     authentication_classes = []
@@ -92,14 +91,10 @@ class PayriffWebhookView(APIView):
 
     def post(self, request):
         data = request.data if isinstance(request.data, dict) else {}
-        order_id = (
-            data.get('transactionId')
-            or data.get('orderId')
-            or data.get('order_id')
-            or data.get('id')
-        )
+        payload = data.get('payload')
+        order_id = (payload if isinstance(payload, dict) else data).get('orderId')
         if not order_id:
-            logger.warning('Payriff webhook received with no recognizable order id: %r', data)
+            logger.warning('Payriff webhook received with no order id; keys: %s', sorted(data))
             return Response(status=status.HTTP_200_OK)
 
         try:
@@ -110,6 +105,11 @@ class PayriffWebhookView(APIView):
             logger.exception('Unhandled error processing Payriff webhook for order %s', order_id)
 
         return Response(status=status.HTTP_200_OK)
+
+    def get(self, request):
+        # Third-party v3 clients report the customer's browser landing on
+        # callbackUrl too; show the return page rather than a 405.
+        return PayriffReturnView.as_view()(request._request)
 
 
 @method_decorator(csrf_exempt, name='dispatch')

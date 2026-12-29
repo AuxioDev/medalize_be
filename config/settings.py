@@ -325,6 +325,10 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'apps.subscriptions.tasks.sweep_subscriptions',
         'schedule': timedelta(hours=1),
     },
+    'recheck-pending-payments': {
+        'task': 'apps.payments.tasks.recheck_pending_payments',
+        'schedule': timedelta(minutes=10),
+    },
     'sweep-dependent-consent-notices': {
         'task': 'apps.family.tasks.sweep_dependent_consent_notices',
         # A birthday-crossing check has no urgency window like the 30-minute
@@ -419,12 +423,10 @@ ASSISTANT_ENCRYPTION_KEY = env('ASSISTANT_ENCRYPTION_KEY', default='')
 FIREBASE_CREDENTIALS_JSON = env('FIREBASE_CREDENTIALS_JSON', default='')
 
 # ── In-app payments (Payriff — Azerbaijani card acquiring) ───────────────────
-# Both values must be set for the 'payriff' provider (the default below) to
-# actually be enabled; leave either blank and payment endpoints answer 503
-# (booking itself still works — payment is never a required step).
-# See apps/payments/providers/payriff.py::PayriffProvider for the (partially
-# unverified — flagged there) API details this integrates against.
-PAYRIFF_MERCHANT_ID = env('PAYRIFF_MERCHANT_ID', default='')
+# Must be set for the 'payriff' provider (the default below) to be enabled;
+# leave it blank and payment endpoints answer 503 (booking itself still works
+# — payment is never a required step). API v3 identifies the merchant by this
+# key alone. See apps/payments/providers/payriff.py.
 PAYRIFF_SECRET_KEY = env('PAYRIFF_SECRET_KEY', default='')
 
 # Which apps.payments.providers.base.PaymentProvider backs every payment
@@ -438,8 +440,8 @@ PAYRIFF_SECRET_KEY = env('PAYRIFF_SECRET_KEY', default='')
 PAYMENT_PROVIDER = env('PAYMENT_PROVIDER', default='payriff')
 
 # Absolute base URL of this backend (no trailing slash needed), used to build
-# the approveURL/cancelURL/declineURL Payriff redirects the user's browser to
-# after checkout (apps/payments/service.py::_return_url). Not used for
+# the checkout's redirectUrl and callbackUrl
+# (apps/payments/service.py::checkout_urls); Payriff requires HTTPS there. Not used for
 # anything else — the mobile app talks to the API via its own configured
 # base URL, unrelated to this setting.
 BACKEND_BASE_URL = env('BACKEND_BASE_URL', default='http://localhost:8000')

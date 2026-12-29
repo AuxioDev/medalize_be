@@ -20,14 +20,14 @@ class MockCardProvider(PaymentProvider):
     a real hosted-checkout page would be. Submitting that form marks the
     underlying Payment/SubscriptionPayment row paid directly (via the same
     handle_webhook_ping() every real webhook goes through) and redirects to
-    the same approve_url a real provider would use, so the mobile app's
+    the same redirect_url a real provider would use, so the mobile app's
     existing app-resume status recheck picks it up with zero client-side
     changes.
     """
 
     name = 'mock'
 
-    def create_order(self, *, amount, currency, description, approve_url, cancel_url, decline_url):
+    def create_order(self, *, amount, currency, description, redirect_url, callback_url, lang):
         order_id = f'mock-{uuid.uuid4().hex}'
         base = settings.BACKEND_BASE_URL.rstrip('/')
         query = urlencode({
@@ -35,8 +35,8 @@ class MockCardProvider(PaymentProvider):
             'amount': amount,
             'currency': currency,
             'description': description,
-            'approve_url': approve_url,
-            'cancel_url': cancel_url,
+            'approve_url': redirect_url,
+            'cancel_url': redirect_url,
         })
         payment_url = f'{base}{reverse("mock-checkout")}?{query}'
         return ProviderOrder(order_id=order_id, payment_url=payment_url, session_id='')
