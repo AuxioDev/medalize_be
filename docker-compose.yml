@@ -9,7 +9,7 @@
 #   5. ln -s /etc/letsencrypt/live/yourdomain.com/fullchain.pem nginx/certs/fullchain.pem
 #      ln -s /etc/letsencrypt/live/yourdomain.com/privkey.pem  nginx/certs/privkey.pem
 #   6. docker compose up -d nginx
-#   7. docker compose exec web python manage.py seed_data --clear   # optional test data
+#   7. docker compose exec -e SEED_PASSWORD=<strong password> web python manage.py seed_data --clear   # optional test data
 services:
   db:
     image: postgres:16

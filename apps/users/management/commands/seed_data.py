@@ -1,7 +1,9 @@
+import os
 from datetime import date, time, timedelta
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from apps.appointments.models import Appointment
@@ -24,6 +26,12 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        # The defaults below are in git. On a public server they would let
+        # anyone sign in as a verified doctor.
+        self.password = os.environ.get('SEED_PASSWORD', '')
+        if not self.password and not settings.DEBUG:
+            raise CommandError('Set SEED_PASSWORD to seed a server running with DEBUG off.')
+
         if options['clear']:
             self.stdout.write('Clearing existing data...')
             Notification.objects.all().delete()
@@ -135,7 +143,7 @@ class Command(BaseCommand):
                 defaults={**data, 'role': User.ROLE_DOCTOR, 'is_phone_verified': True},
             )
             if created:
-                user.set_password('Doctor@1234')
+                user.set_password(self.password or 'Doctor@1234')
                 user.save()
 
             # Profile is auto-created by post_save signal; update its fields.
@@ -263,7 +271,7 @@ class Command(BaseCommand):
                 defaults={**data, 'role': User.ROLE_PATIENT, 'is_phone_verified': True},
             )
             if created:
-                user.set_password('Patient@1234')
+                user.set_password(self.password or 'Patient@1234')
                 user.save()
 
             profile = user.patient_profile

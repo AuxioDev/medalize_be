@@ -1,0 +1,18 @@
+# `COPY . .` in the Dockerfile would otherwise bake these into image layers.
+.env
+.env.*
+!.env.example
+secrets/
+nginx/certs/
+*.pem
+*.key
+
+.git/
+.github/
+.claude/
+venv/
+.venv/
+media/
+staticfiles/
+**/__pycache__/
+*.py[cod]

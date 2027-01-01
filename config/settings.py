@@ -284,8 +284,12 @@ GOOGLE_OAUTH_CLIENT_IDS = env.list('GOOGLE_OAUTH_CLIENT_IDS', default=[])
 # com.auxiodev.docget). Empty ⇒ Apple sign-in disabled.
 APPLE_BUNDLE_IDS = env.list('APPLE_BUNDLE_IDS', default=[])
 
-CORS_ALLOWED_ORIGINS = env.list('CORS_ALLOWED_ORIGINS', default=['http://localhost:3000'])
-CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOWED_ORIGINS = env.list(
+    'CORS_ALLOWED_ORIGINS', default=['http://localhost:3000'] if DEBUG else []
+)
+# The API authenticates with a Bearer header, never cookies; the only cookie
+# session here is Django admin's, which no other origin should be able to use.
+CORS_ALLOW_CREDENTIALS = False
 
 REDIS_URL = env('REDIS_URL', default='redis://localhost:6379/0')
 
@@ -486,4 +490,8 @@ if SENTRY_DSN:
         integrations=[DjangoIntegration(), CeleryIntegration()],
         environment='development' if DEBUG else 'production',
         traces_sample_rate=0.0,
+        # Not covered by send_default_pii: request bodies and stack-frame
+        # variables would carry passwords, OTPs, messages and clinical data.
+        max_request_body_size='never',
+        include_local_variables=False,
     )
