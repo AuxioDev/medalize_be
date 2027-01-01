@@ -64,6 +64,7 @@ def delete_account(user, reason='user_requested'):
             _erase_doctor_data(user)
         elif user.role == User.ROLE_HOSPITAL:
             _cancel_subscription(user)
+            _release_hospital(user)
 
         _anonymize_reviews(user)
         _anonymize_payments(user)
@@ -96,8 +97,9 @@ def _erase_patient_data(user):
     Family dependents managed by this account have no meaning without the
     account that manages them — soft-deleted via the same is_active=False
     mechanism apps.family.views.DependentDetailView.delete already uses
-    (never hard-deleted: historical appointments/medications/records
-    already pointing at a dependent must not be orphaned). Any outstanding
+    (never hard-deleted: historical appointments already pointing at a
+    dependent must not be orphaned), and their names, contacts and health
+    fields are blanked, including on profiles removed earlier. Any outstanding
     adult-dependent consent-notice token is also invalidated here — the
     account it would have let someone object *out of* no longer exists, so
     the link must not remain usable.
@@ -134,8 +136,11 @@ def _erase_patient_data(user):
         reason='', notes='', updated_at=timezone.now(),
     )
 
-    Dependent.objects.filter(managed_by=user, is_active=True).update(
+    Dependent.objects.filter(managed_by=user).update(
         is_active=False,
+        first_name='', last_name='', date_of_birth=None, blood_type='',
+        allergies='', chronic_conditions='', medications='',
+        contact_email='', contact_phone='',
         consent_token_hash='',
         consent_token_expires_at=None,
         updated_at=timezone.now(),
@@ -187,6 +192,17 @@ def _erase_doctor_data(user):
     profile.diploma_file = None
     profile.is_verified = False
     profile.save(update_fields=['bio', 'license_number', 'diploma_file', 'is_verified'])
+
+
+def _release_hospital(user):
+    """Frees the registry entry this account owned, so the real hospital can
+    be claimed again. The User row is kept, so Hospital.owner's SET_NULL and
+    the pre_delete signal in apps.hospitals.signals never run for it."""
+    from apps.hospitals.models import Hospital
+
+    Hospital.objects.filter(owner=user).update(
+        owner=None, claim_status=Hospital.CLAIM_NONE,
+    )
 
 
 def _cancel_subscription(user):

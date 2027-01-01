@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Appointment, AppointmentDispute, Favorite, Review
+from .models import Appointment, AppointmentDispute, Favorite, Review, ReviewReport
 
 
 @admin.register(Appointment)
@@ -33,4 +33,13 @@ class ReviewAdmin(admin.ModelAdmin):
     list_display = ['doctor', 'patient', 'rating', 'needs_manual_review', 'created_at']
     list_filter = ['rating', 'needs_manual_review']
     search_fields = ['doctor__phone', 'patient__phone']
+    ordering = ['-created_at']
+
+
+@admin.register(ReviewReport)
+class ReviewReportAdmin(admin.ModelAdmin):
+    list_display = ['review', 'reporter', 'reason', 'created_at']
+    list_filter = ['reason']
+    search_fields = ['reporter__phone', 'review__doctor__phone']
+    raw_id_fields = ['review', 'reporter']
     ordering = ['-created_at']

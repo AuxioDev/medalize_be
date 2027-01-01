@@ -125,3 +125,19 @@ class ThreadBlockTests(MessagingTestBase):
         self.client.credentials()
         res = self.client.post(_block_url(self.thread_id), {}, format='json')
         self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_thread_shows_my_own_block_only(self):
+        self.as_doctor()
+        self.client.post(_block_url(self.thread_id), {}, format='json')
+        listed = self.client.get(THREADS_URL).data['results'][0]
+        self.assertTrue(listed['blocked_by_me'])
+
+        # The blocked side is not told; opening the existing thread agrees.
+        self.as_patient()
+        self.assertFalse(self.client.get(THREADS_URL).data['results'][0]['blocked_by_me'])
+        opened = self.client.post(THREADS_URL, {'participant_id': str(self.doctor.id)}, format='json')
+        self.assertFalse(opened.data['blocked_by_me'])
+
+        self.as_doctor()
+        self.client.delete(_block_url(self.thread_id))
+        self.assertFalse(self.client.get(THREADS_URL).data['results'][0]['blocked_by_me'])

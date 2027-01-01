@@ -268,8 +268,8 @@ class PayriffReturnView(View):
     _BUTTON_LABELS = {
         'en': 'Open DocGet',
         'ru': 'Открыть DocGet',
-        'az': 'DocGet-nu aç',
-        'tr': 'DocGet’yu Aç',
+        'az': 'DocGet-i aç',
+        'tr': 'DocGet’i Aç',
         'fr': 'Ouvrir DocGet',
         'zh': '打开 DocGet',
     }

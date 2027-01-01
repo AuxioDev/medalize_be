@@ -2,7 +2,7 @@ import logging
 
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models import Count, Exists, OuterRef, Q, Subquery
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -67,6 +67,11 @@ class ThreadListCreateView(APIView):
                 unread_count_ann=Count(
                     'messages',
                     filter=Q(messages__read_at__isnull=True) & ~Q(messages__sender=request.user),
+                ),
+                blocked_by_me_ann=Exists(
+                    Block.objects.filter(blocker=request.user).filter(
+                        Q(blocked=OuterRef('patient')) | Q(blocked=OuterRef('doctor'))
+                    )
                 ),
             )
             # Explicit — annotate()'ing an aggregate (Count) forces a GROUP BY
@@ -287,6 +292,7 @@ class ThreadReportView(APIView):
     thread can be reported more than once for different reasons."""
 
     permission_classes = [IsAuthenticated]
+    throttle_scope = 'content_report'
 
     def post(self, request, pk):
         try:
@@ -308,6 +314,7 @@ class MessageReportView(APIView):
     """Report one specific message — see ThreadReportView above."""
 
     permission_classes = [IsAuthenticated]
+    throttle_scope = 'content_report'
 
     def post(self, request, pk):
         try:

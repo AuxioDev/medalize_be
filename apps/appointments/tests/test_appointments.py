@@ -718,6 +718,29 @@ class DoctorAppointmentTests(AppointmentTestBase):
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
 
 
+class DoctorStatsCountingTests(AppointmentTestBase):
+    def _stats(self, *statuses):
+        for n, value in enumerate(statuses):
+            self._make_appointment(
+                starts_at=timezone.now() + datetime.timedelta(minutes=30 * n), status=value,
+            )
+        self.as_doctor()
+        return self.client.get('/api/doctor/stats/').data
+
+    def test_completed_and_missed_visits_count_as_accepted(self):
+        data = self._stats(
+            Appointment.STATUS_COMPLETED, Appointment.STATUS_NO_SHOW,
+            Appointment.STATUS_CONFIRMED, Appointment.STATUS_DECLINED,
+        )
+        self.assertEqual(data['acceptance_rate'], 75)
+
+    def test_called_off_visits_are_not_counted_in_the_month(self):
+        data = self._stats(
+            Appointment.STATUS_COMPLETED, Appointment.STATUS_CANCELLED, Appointment.STATUS_DECLINED,
+        )
+        self.assertEqual(data['appointments_this_month'], 1)
+
+
 class DoctorLateCancellationTrackingTests(AppointmentTestBase):
     """doctor_cancelled_late is an accountability/stats signal only — it
     never blocks the cancellation and has no bearing on the refund (see

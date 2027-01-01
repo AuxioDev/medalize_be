@@ -3,7 +3,6 @@ import uuid
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Q
 from rest_framework import status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.pagination import PageNumberPagination
@@ -14,6 +13,7 @@ from rest_framework.views import APIView
 from apps.appointments.models import Appointment
 from apps.appointments.serializers import DoctorRosterSerializer
 from apps.core.i18n.errors import err
+from apps.core.search import filter_by_words
 from apps.doctors.models import Workplace
 from apps.doctors.serializers import WorkplaceSerializer
 from apps.doctors.services import (
@@ -139,7 +139,7 @@ class HospitalListCreateView(APIView):
         if city:
             qs = qs.filter(city=city)
         if q:
-            qs = qs.filter(name__icontains=q)
+            qs = filter_by_words(qs, q, 'name')
         qs = qs.order_by('name')
 
         paginator = PageNumberPagination()
@@ -336,10 +336,8 @@ class HospitalDoctorSearchView(APIView):
         )
         q = request.query_params.get('q', '').strip()
         if q:
-            qs = qs.filter(
-                Q(first_name__icontains=q)
-                | Q(last_name__icontains=q)
-                | Q(doctor_profile__specialization__icontains=q)
+            qs = filter_by_words(
+                qs, q, 'first_name', 'last_name', 'doctor_profile__specialization',
             )
 
         paginator = PageNumberPagination()

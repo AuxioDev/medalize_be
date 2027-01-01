@@ -32,7 +32,7 @@ _DEFAULT_LANG = 'en'
 # resolver) import this rather than redeclaring it.
 SUPPORTED_LANGUAGES = ('en', 'ru', 'az', 'tr', 'fr', 'zh')
 
-_AZ_TRANSLIT = str.maketrans({
+AZ_TRANSLIT = str.maketrans({
     'ı': 'i', 'İ': 'i', 'ə': 'e', 'Ə': 'e', 'ş': 's', 'Ş': 's',
     'ğ': 'g', 'Ğ': 'g', 'ç': 'c', 'Ç': 'c', 'ö': 'o', 'Ö': 'o',
     'ü': 'u', 'Ü': 'u',
@@ -46,7 +46,7 @@ def normalize_text(raw):
     apps.hospitals.matching reuses the exact same diacritic-folding logic to
     match a doctor-typed hospital name against the registry before falling
     back to creating a new entry."""
-    text = raw.translate(_AZ_TRANSLIT).casefold().strip()
+    text = raw.translate(AZ_TRANSLIT).casefold().strip()
     text = unicodedata.normalize('NFKD', text)
     return ''.join(ch for ch in text if not unicodedata.combining(ch))
 
@@ -118,6 +118,10 @@ def locations_payload(lang):
             'key': key,
             'type': entry['type'],
             'label': city_label(key, lang),
+            # Folded spellings in every language, so the picker finds
+            # 'Sumqayıt' in the English UI and 'gence' for 'Gəncə'.
+            'search': sorted({normalize_text(v) for v in
+                              [*entry['names'].values(), *entry.get('aliases', [])]}),
             'lat': entry['lat'],
             'lng': entry['lng'],
         })

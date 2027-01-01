@@ -262,7 +262,8 @@ class PatientDependentCascadeTests(AccountDeleteTestBase):
             managed_by=self.patient, first_name='Alex', last_name='Doe',
             relationship=Dependent.RELATIONSHIP_SPOUSE,
             date_of_birth=datetime.date(1990, 1, 1),
-            contact_email='alex@example.com',
+            contact_email='alex@example.com', contact_phone='+994501112233',
+            blood_type='A+', allergies='Penicillin', chronic_conditions='Asthma', medications='Inhaler',
             consent_token_hash='some-hash', consent_token_expires_at=timezone.now() + datetime.timedelta(days=10),
         )
 
@@ -273,8 +274,14 @@ class PatientDependentCascadeTests(AccountDeleteTestBase):
         self.assertFalse(dependent.is_active)
         self.assertEqual(dependent.consent_token_hash, '')
         self.assertIsNone(dependent.consent_token_expires_at)
+        self.assertIsNone(dependent.date_of_birth)
+        for field in (
+            'first_name', 'last_name', 'blood_type', 'allergies',
+            'chronic_conditions', 'medications', 'contact_email', 'contact_phone',
+        ):
+            self.assertEqual(getattr(dependent, field), '', field)
 
-    def test_already_inactive_dependent_is_left_alone(self):
+    def test_erases_a_dependent_removed_before_the_account(self):
         dependent = Dependent.objects.create(
             managed_by=self.patient, first_name='Sam', relationship=Dependent.RELATIONSHIP_CHILD,
             is_active=False,
@@ -283,6 +290,7 @@ class PatientDependentCascadeTests(AccountDeleteTestBase):
         self._delete()
         dependent.refresh_from_db()
         self.assertFalse(dependent.is_active)
+        self.assertEqual(dependent.first_name, '')
 
 
 class DoctorDeletionTests(AccountDeleteTestBase):
@@ -395,3 +403,23 @@ class HospitalDeletionTests(APITestCase):
 
         subscription.refresh_from_db()
         self.assertEqual(subscription.status, Subscription.STATUS_EXPIRED)
+
+    def test_releases_the_hospital_so_it_can_be_claimed_again(self):
+        hospital = self.hospital_user.hospital
+        hospital.claim_status = hospital.CLAIM_APPROVED
+        hospital.save()
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {self.hospital_token}')
+        res = self.client.post(DELETE_URL, {'password': 'Pass1234'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+
+        hospital.refresh_from_db()
+        self.assertIsNone(hospital.owner_id)
+        self.assertEqual(hospital.claim_status, hospital.CLAIM_NONE)
+
+        self.client.credentials()
+        res = self.client.post('/api/auth/register/', {
+            'phone': '+994991234568', 'password': 'Pass1234', 'password_confirm': 'Pass1234',
+            'role': 'hospital', 'first_name': 'New', 'last_name': 'Owner',
+            'privacy_consent': True, 'hospital_id': str(hospital.id),
+        }, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)

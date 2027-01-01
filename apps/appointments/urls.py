@@ -18,6 +18,7 @@ urlpatterns = [
     # Review endpoints
     path('appointments/<uuid:pk>/review/', views.AppointmentReviewView.as_view(), name='appointment-review'),
     path('doctors/<uuid:pk>/reviews/', views.DoctorReviewListView.as_view(), name='doctor-reviews'),
+    path('reviews/<uuid:pk>/report/', views.ReviewReportView.as_view(), name='review-report'),
     # Doctor appointment endpoints
     path('doctor/appointments/', views.DoctorAppointmentListView.as_view(), name='doctor-appointment-list'),
     path('doctor/appointments/<uuid:pk>/', views.DoctorAppointmentDetailView.as_view(), name='doctor-appointment-detail'),

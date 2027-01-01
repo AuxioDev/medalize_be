@@ -279,6 +279,16 @@ class UserDeviceTests(SocialAuthTestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(UserDevice.objects.filter(device_id='device-1').count(), 1)
 
+    def test_logout_removes_only_that_session_from_the_list(self):
+        first = self._login(device_id='device-1').data
+        self._login(device_id='device-2')
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {first['access']}")
+        res = self.client.post('/api/auth/logout/', {'refresh': first['refresh']}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(
+            list(UserDevice.objects.values_list('device_id', flat=True)), ['device-2'],
+        )
+
     def test_login_without_device_id_creates_no_device(self):
         cache.clear()
         res = self.client.post(LOGIN_URL, {'phone': PATIENT_PHONE, 'password': 'Pass1234'}, format='json')

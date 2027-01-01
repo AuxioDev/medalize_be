@@ -16,6 +16,7 @@ from apps.subscriptions.entitlements import entitled_doctor_filter, is_promoted,
 from apps.users.i18n import specialization_label, viewer_language
 from .models import (
     Appointment, AppointmentDispute, CANCELLATION_WINDOW_HOURS, REVIEW_EDIT_WINDOW_DAYS, Review,
+    ReviewReport,
 )
 
 User = get_user_model()
@@ -373,6 +374,15 @@ class ReviewSerializer(serializers.ModelSerializer):
         # falling through to contact info would only ever leak PII for
         # pre-migration edge cases, never provide a meaningfully better label.
         return f'{obj.patient.first_name} {obj.patient.last_name}'.strip()
+
+
+class ReviewReportSerializer(serializers.ModelSerializer):
+    details = serializers.CharField(allow_blank=True, max_length=2000, required=False)
+
+    class Meta:
+        model = ReviewReport
+        fields = ['id', 'review', 'reason', 'details', 'created_at']
+        read_only_fields = ['id', 'review', 'created_at']
 
 
 class ReviewCreateSerializer(serializers.Serializer):

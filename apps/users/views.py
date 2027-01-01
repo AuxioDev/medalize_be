@@ -298,6 +298,8 @@ class LogoutView(APIView):
         try:
             token = RefreshToken(refresh_token)
             token.blacklist()
+            # Otherwise the ended session stays in the user's "Active sessions".
+            request.user.devices.filter(jti=token['jti']).delete()
         except TokenError:
             return Response(
                 {'code': 'token_invalid', 'message': err('users.token_already_blacklisted', request)},

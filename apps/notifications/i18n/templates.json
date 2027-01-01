@@ -536,11 +536,11 @@
     },
     "az": {
       "subject": "Email ünvanınızı təsdiqləyin — DocGet",
-      "body": "DocGet-ya xoş gəlmisiniz! Email təsdiq kodunuz: {code}\n\nHesabınızı aktivləşdirmək üçün bunu tətbiqdə daxil edin. Kod 10 dəqiqə ərzində etibarlıdır."
+      "body": "DocGet-ə xoş gəlmisiniz! Email təsdiq kodunuz: {code}\n\nHesabınızı aktivləşdirmək üçün bunu tətbiqdə daxil edin. Kod 10 dəqiqə ərzində etibarlıdır."
     },
     "tr": {
       "subject": "E-postanızı Doğrulayın — DocGet",
-      "body": "DocGet'ya hoş geldiniz! E-posta doğrulama kodunuz: {code}\n\nHesabınızı etkinleştirmek için bunu uygulamaya girin. Bu kod 10 dakika içinde geçerliliğini yitirir."
+      "body": "DocGet'e hoş geldiniz! E-posta doğrulama kodunuz: {code}\n\nHesabınızı etkinleştirmek için bunu uygulamaya girin. Bu kod 10 dakika içinde geçerliliğini yitirir."
     },
     "fr": {
       "subject": "Vérifiez votre e-mail — DocGet",
@@ -815,12 +815,12 @@
     "az": {
       "subject": "Abunəlik aktivləşdirildi — DocGet",
       "title": "Abunəlik aktivləşdirildi",
-      "body": "Abunəliyiniz aktivləşdirildi. DocGet-ya abunə olduğunuz üçün təşəkkür edirik."
+      "body": "Abunəliyiniz aktivləşdirildi. DocGet-ə abunə olduğunuz üçün təşəkkür edirik."
     },
     "tr": {
       "subject": "Abonelik Aktifleştirildi — DocGet",
       "title": "Abonelik Aktifleştirildi",
-      "body": "Aboneliğiniz artık aktif. DocGet'ya abone olduğunuz için teşekkür ederiz."
+      "body": "Aboneliğiniz artık aktif. DocGet'e abone olduğunuz için teşekkür ederiz."
     },
     "fr": {
       "subject": "Abonnement activé — DocGet",
@@ -847,12 +847,12 @@
     "az": {
       "subject": "Xəstəxana hesabınız təsdiqləndi — DocGet",
       "title": "Hesab təsdiqləndi",
-      "body": "Xəstəxananızın hesabı təsdiqləndi. Artıq abunə ola və DocGet-da həkimlərinizi idarə edə bilərsiniz."
+      "body": "Xəstəxananızın hesabı təsdiqləndi. Artıq abunə ola və DocGet-də həkimlərinizi idarə edə bilərsiniz."
     },
     "tr": {
       "subject": "Hastane Hesabınız Onaylandı — DocGet",
       "title": "Hesap Onaylandı",
-      "body": "Hastane hesabınız onaylandı. Artık abone olabilir ve DocGet'da doktorlarınızı yönetebilirsiniz."
+      "body": "Hastane hesabınız onaylandı. Artık abone olabilir ve DocGet'te doktorlarınızı yönetebilirsiniz."
     },
     "fr": {
       "subject": "Votre compte hôpital est vérifié — DocGet",
@@ -911,12 +911,12 @@
     "az": {
       "subject": "Yeni həkim müraciəti — DocGet",
       "title": "Yeni həkim müraciəti",
-      "body": "Dr. {doctor_name} DocGet-da sizin xəstəxananıza qoşulmaq üçün müraciət edib. Müraciəti idarə panelinizdə nəzərdən keçirin."
+      "body": "Dr. {doctor_name} DocGet-də sizin xəstəxananıza qoşulmaq üçün müraciət edib. Müraciəti idarə panelinizdə nəzərdən keçirin."
     },
     "tr": {
       "subject": "Yeni Doktor Talebi — DocGet",
       "title": "Yeni Doktor Talebi",
-      "body": "Dr. {doctor_name}, DocGet'da hastanenize katılmak için talepte bulundu. Talebi panelinizden inceleyin."
+      "body": "Dr. {doctor_name}, DocGet'te hastanenize katılmak için talepte bulundu. Talebi panelinizden inceleyin."
     },
     "fr": {
       "subject": "Nouvelle demande de médecin — DocGet",
@@ -943,12 +943,12 @@
     "az": {
       "subject": "Xəstəxana ilə əlaqə təsdiqləndi — DocGet",
       "title": "Əlaqə təsdiqləndi",
-      "body": "{hospital_name} DocGet-da sizinlə əlaqəni təsdiqlədi."
+      "body": "{hospital_name} DocGet-də sizinlə əlaqəni təsdiqlədi."
     },
     "tr": {
       "subject": "Hastane Bağlantısı Onaylandı — DocGet",
       "title": "Bağlantı Onaylandı",
-      "body": "{hospital_name}, DocGet'da sizinle olan bağlantısını onayladı."
+      "body": "{hospital_name}, DocGet'te sizinle olan bağlantısını onayladı."
     },
     "fr": {
       "subject": "Affiliation à l'hôpital confirmée — DocGet",
@@ -975,12 +975,12 @@
     "az": {
       "subject": "Xəstəxana dəvəti — DocGet",
       "title": "Xəstəxana dəvəti",
-      "body": "{hospital_name} sizi DocGet-da komandasına qoşulmağa dəvət etdi."
+      "body": "{hospital_name} sizi DocGet-də komandasına qoşulmağa dəvət etdi."
     },
     "tr": {
       "subject": "Hastane Daveti — DocGet",
       "title": "Hastane Daveti",
-      "body": "{hospital_name}, DocGet'da ekibine katılmanız için sizi davet etti."
+      "body": "{hospital_name}, DocGet'te ekibine katılmanız için sizi davet etti."
     },
     "fr": {
       "subject": "Invitation d'un hôpital — DocGet",
@@ -1007,12 +1007,12 @@
     "az": {
       "subject": "Xəstəxana ilə əlaqə sona çatdı — DocGet",
       "title": "Əlaqə sona çatdı",
-      "body": "{hospital_name} ilə DocGet-dakı əlaqəniz sona çatdı. Bu, iş yeriniz və qəbullarınıza təsir etmir."
+      "body": "{hospital_name} ilə DocGet-dəki əlaqəniz sona çatdı. Bu, iş yeriniz və qəbullarınıza təsir etmir."
     },
     "tr": {
       "subject": "Hastane Bağlantısı Sona Erdi — DocGet",
       "title": "Bağlantı Sona Erdi",
-      "body": "{hospital_name} ile DocGet'daki bağlantınız sona erdi. Bu durum iş yeriniz ve randevularınızı etkilemez."
+      "body": "{hospital_name} ile DocGet'teki bağlantınız sona erdi. Bu durum iş yeriniz ve randevularınızı etkilemez."
     },
     "fr": {
       "subject": "Fin de l'affiliation à l'hôpital — DocGet",
@@ -1067,11 +1067,11 @@
       "body": "{account_holder_name} добавил(а) вас ({dependent_name}) как члена семьи в своём аккаунте DocGet. Это позволяет им записывать вас на приём и управлять медицинскими записями и рецептами от вашего имени.\n\nЕсли вы не давали на это согласия, вы можете отключить эту связь прямо сейчас — без аккаунта и входа в систему:\n{reject_url}\n\nЕсли всё в порядке, никаких действий не требуется."
     },
     "az": {
-      "subject": "Sizi DocGet-da ailə üzvü kimi əlavə etdilər",
+      "subject": "Sizi DocGet-də ailə üzvü kimi əlavə etdilər",
       "body": "{account_holder_name} sizi ({dependent_name}) öz DocGet hesabında ailə üzvü kimi əlavə etdi. Bu, onlara sizin adınızdan həkimə randevu almağa, tibbi qeydləri və reseptləri idarə etməyə imkan verir.\n\nBuna razı deyilsinizsə, indi bu əlaqəni kəsə bilərsiniz — hesab və ya giriş tələb olunmur:\n{reject_url}\n\nBu sizin üçün normaldırsa, heç nə etməyə ehtiyac yoxdur."
     },
     "tr": {
-      "subject": "DocGet'da bir aile üyesi olarak eklendiniz",
+      "subject": "DocGet'te bir aile üyesi olarak eklendiniz",
       "body": "{account_holder_name} sizi ({dependent_name}) kendi DocGet hesabına aile üyesi olarak ekledi. Bu, onların sizin adınıza randevu almasına, tıbbi kayıtlarınızı ve reçetelerinizi yönetmesine olanak tanır.\n\nBunu kabul etmediyseniz, bu bağlantıyı şimdi kesebilirsiniz — hesap veya giriş gerekmez:\n{reject_url}\n\nEğer bu sizin için uygunsa, herhangi bir işlem yapmanıza gerek yoktur."
     },
     "fr": {
@@ -1098,13 +1098,13 @@
     },
     "az": {
       "heading": "Siz ailə üzvü kimi əlavə edildiniz",
-      "body": "{account_holder_name} sizi DocGet-da ailə üzvü kimi əlavə etdi, bu da onlara sizin adınızdan randevuları, tibbi qeydləri və reseptləri idarə etməyə imkan verir.",
+      "body": "{account_holder_name} sizi DocGet-də ailə üzvü kimi əlavə etdi, bu da onlara sizin adınızdan randevuları, tibbi qeydləri və reseptləri idarə etməyə imkan verir.",
       "note": "Bu sizə uyğundursa, heç bir əməliyyat tələb olunmur — sadəcə bu səhifəni bağlaya bilərsiniz.",
       "button": "Razı deyildim — məni ayırın"
     },
     "tr": {
       "heading": "Bir aile üyesi olarak eklendiniz",
-      "body": "{account_holder_name} sizi DocGet'da aile üyesi olarak ekledi; bu da onların sizin adınıza randevuları, tıbbi kayıtları ve reçeteleri yönetmesine olanak tanır.",
+      "body": "{account_holder_name} sizi DocGet'te aile üyesi olarak ekledi; bu da onların sizin adınıza randevuları, tıbbi kayıtları ve reçeteleri yönetmesine olanak tanır.",
       "note": "Bu sizin için uygunsa herhangi bir işlem yapmanıza gerek yok — bu sayfayı kapatabilirsiniz.",
       "button": "Onaylamıyorum — bağlantımı kaldırın"
     },

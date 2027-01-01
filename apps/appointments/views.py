@@ -23,11 +23,13 @@ logger = logging.getLogger(__name__)
 from apps.core.geocoding import valid_coordinates
 from apps.core.i18n import resolve_city_key
 from apps.core.i18n.errors import err
+from apps.core.search import filter_by_words
 from apps.doctors.models import BlockedPeriod, Workplace, WorkingHours
 from apps.subscriptions.entitlements import entitled_doctor_filter, limits_for, promoted_rank_case
 from apps.users.permissions import IsDoctor, IsPatient
 from .models import (
-    Appointment, AppointmentDispute, CANCELLATION_WINDOW_HOURS, Favorite, Review, Waitlist,
+    Appointment, AppointmentDispute, CANCELLATION_WINDOW_HOURS, Favorite, Review, ReviewReport,
+    Waitlist,
 )
 from .throttles import ReviewCreateRateThrottle
 from .serializers import (
@@ -41,6 +43,7 @@ from .serializers import (
     DoctorShareSerializer,
     RescheduleSerializer,
     ReviewCreateSerializer,
+    ReviewReportSerializer,
     ReviewSerializer,
     ReviewUpdateSerializer,
 )
@@ -167,7 +170,7 @@ class DoctorListView(APIView):
         ordering = request.query_params.get('ordering', '').strip()
 
         if name:
-            qs = qs.filter(Q(first_name__icontains=name) | Q(last_name__icontains=name))
+            qs = filter_by_words(qs, name, 'first_name', 'last_name')
         if specialization:
             qs = qs.filter(doctor_profile__specialization=specialization)
         if city:
@@ -1117,6 +1120,29 @@ class DoctorReviewListView(APIView):
         return paginator.get_paginated_response(ReviewSerializer(page, many=True).data)
 
 
+class ReviewReportView(APIView):
+    """Flag a published review for admin follow-up. Any signed-in user can see
+    reviews, so any of them (the reviewed doctor included) can report one.
+    Reposting returns the report already on file."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_scope = 'content_report'
+
+    def post(self, request, pk):
+        review = Review.objects.filter(pk=pk).first()
+        if review is None:
+            raise NotFound()
+        serializer = ReviewReportSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        report, created = ReviewReport.objects.get_or_create(
+            review=review, reporter=request.user, defaults=serializer.validated_data,
+        )
+        return Response(
+            ReviewReportSerializer(report).data,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
 class WaitlistView(APIView):
     permission_classes = [IsPatient]
 
@@ -1233,17 +1259,23 @@ class DoctorStatsView(APIView):
 
         qs = Appointment.objects.filter(doctor=request.user)
 
-        this_month = qs.filter(starts_at__gte=month_start).count()
-        last_month = qs.filter(starts_at__gte=last_month_start, starts_at__lt=last_month_end).count()
+        # Visits that were called off are not part of the month's workload.
+        kept = qs.exclude(status__in=[Appointment.STATUS_CANCELLED, Appointment.STATUS_DECLINED])
+        this_month = kept.filter(starts_at__gte=month_start).count()
+        last_month = kept.filter(starts_at__gte=last_month_start, starts_at__lt=last_month_end).count()
         pending = qs.filter(status=Appointment.STATUS_PENDING).count()
         total_patients = qs.values('patient').distinct().count()
 
+        # A visit that took place, or that the patient missed, was accepted too.
+        accepted = [
+            Appointment.STATUS_CONFIRMED, Appointment.STATUS_COMPLETED, Appointment.STATUS_NO_SHOW,
+        ]
         decided = qs.filter(
             updated_at__gte=month_start,
-            status__in=[Appointment.STATUS_CONFIRMED, Appointment.STATUS_DECLINED],
+            status__in=[*accepted, Appointment.STATUS_DECLINED],
         )
         decided_count = decided.count()
-        confirmed_count = decided.filter(status=Appointment.STATUS_CONFIRMED).count()
+        confirmed_count = decided.filter(status__in=accepted).count()
         acceptance_rate = round(confirmed_count / decided_count * 100) if decided_count else None
 
         # Deliberately adjacent to (not folded into) acceptance_rate: that

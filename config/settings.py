@@ -192,6 +192,8 @@ REST_FRAMEWORK = {
         'fcm_register': '20/hour',
         'assistant_message': '30/hour',
         'messaging_message': '60/minute',
+        # Reports of messages, chats and reviews: each one lands in an admin's queue.
+        'content_report': '30/hour',
         # Pre-launch hardening: these previously relied only on the generic
         # `user: 1000/minute` default, which is far too generous for actions
         # with a real cost (Cloudinary storage/bandwidth per upload) or an

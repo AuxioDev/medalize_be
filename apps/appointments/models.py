@@ -309,3 +309,41 @@ class AppointmentDispute(models.Model):
 
     def __str__(self):
         return f'{self.filed_by.phone} disputed appointment {self.appointment_id} ({self.status})'
+
+
+class ReviewReport(models.Model):
+    """Someone flagging a published review as abusive for admin follow-up.
+    Same shape and reasons as apps.messaging.models.Report: nothing happens
+    automatically, an admin deletes the review by hand if the report holds.
+    One per reporter and review, so repeated taps don't pile up."""
+
+    REASON_SPAM = 'spam'
+    REASON_HARASSMENT = 'harassment'
+    REASON_INAPPROPRIATE = 'inappropriate_content'
+    REASON_FRAUD = 'fraud'
+    REASON_OTHER = 'other'
+    REASON_CHOICES = [
+        (REASON_SPAM, 'Spam'),
+        (REASON_HARASSMENT, 'Harassment'),
+        (REASON_INAPPROPRIATE, 'Inappropriate content'),
+        (REASON_FRAUD, 'Fraud or scam'),
+        (REASON_OTHER, 'Other'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    review = models.ForeignKey(Review, on_delete=models.CASCADE, related_name='reports')
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='review_reports_filed',
+    )
+    reason = models.CharField(max_length=30, choices=REASON_CHOICES)
+    details = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(fields=['review', 'reporter'], name='unique_review_report_per_user'),
+        ]
+
+    def __str__(self):
+        return f'{self.reporter.phone} reported review {self.review_id} ({self.reason})'
