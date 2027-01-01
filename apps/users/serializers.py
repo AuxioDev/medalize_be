@@ -43,12 +43,16 @@ def _validate_phone(value, context=None):
         raise serializers.ValidationError(err(exc.error_key, context)) from exc
 
 
-def _validate_new_phone(value, context=None):
+def _validate_new_phone(value, context=None, own_user=None):
     """_validate_phone plus a uniqueness check — shared by every serializer
     that's claiming a phone number for an account (registration, social
-    sign-up completion, phone change)."""
+    sign-up completion, phone change). `own_user` is an account allowed to
+    hold the number already."""
     normalized = _validate_phone(value, context)
-    if User.objects.filter(phone=normalized).exists():
+    taken = User.objects.filter(phone=normalized)
+    if own_user is not None:
+        taken = taken.exclude(pk=own_user.pk)
+    if taken.exists():
         raise serializers.ValidationError(err('users.phone_already_registered', context))
     return normalized
 
@@ -386,7 +390,7 @@ class SocialCompleteSerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=20)
 
     def validate_phone(self, value):
-        return _validate_new_phone(value, self.context)
+        return _validate_new_phone(value, self.context, own_user=self.context.get('own_user'))
 
 
 class UserDeviceSerializer(serializers.ModelSerializer):

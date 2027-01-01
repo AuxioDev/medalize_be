@@ -115,6 +115,7 @@ class SocialLoginTests(SocialAuthTestCase):
                 'pending_social_token': token, 'phone': PATIENT_PHONE,
             }, format='json')
         user_id = str(User.objects.get(phone=PATIENT_PHONE).id)
+        User.objects.filter(pk=user_id).update(is_phone_verified=True)
 
         cache.clear()
         res2 = self.social_login()
@@ -122,6 +123,59 @@ class SocialLoginTests(SocialAuthTestCase):
         self.assertEqual(res2.data['user_id'], user_id)
         self.assertEqual(User.objects.filter(phone=PATIENT_PHONE).count(), 1)
         self.assertEqual(SocialAccount.objects.count(), 1)
+
+    def _complete(self, phone):
+        cache.clear()
+        token = self.social_login().data['pending_social_token']
+        with patch('apps.users.views.send_transactional_sms.delay') as mock_send:
+            res = self.client.post(SOCIAL_COMPLETE_URL, {
+                'pending_social_token': token, 'phone': phone,
+            }, format='json')
+        return res, mock_send, token
+
+    @patch('apps.users.views.verify_id_token', return_value=google_claims())
+    def test_no_session_until_the_phone_is_verified(self, mock_verify):
+        self._complete(PATIENT_PHONE)
+        res = self.social_login()
+        self.assertNotIn('access', res.data)
+        self.assertEqual(res.data['code'], 'phone_required')
+
+    @patch('apps.users.views.verify_id_token', return_value=google_claims())
+    def test_unfinished_signup_can_be_resumed_with_a_corrected_phone(self, mock_verify):
+        _, first_send, _ = self._complete(OTHER_PHONE)
+        old_code = _extract_code(first_send.call_args[0][1])
+        res, mock_send, token = self._complete(PATIENT_PHONE)
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(User.objects.get().phone, PATIENT_PHONE)
+
+        cache.clear()
+        code = _extract_code(mock_send.call_args[0][1])
+        if old_code != code:
+            stale = self.client.post(
+                PHONE_VERIFY_CONFIRM_URL, {'phone': PATIENT_PHONE, 'code': old_code}, format='json')
+            self.assertEqual(stale.status_code, status.HTTP_400_BAD_REQUEST)
+        ok = self.client.post(
+            PHONE_VERIFY_CONFIRM_URL, {'phone': PATIENT_PHONE, 'code': code}, format='json')
+        self.assertIn('access', ok.data)
+
+        # The pending token must not move a finished account to another number.
+        replay = self.client.post(SOCIAL_COMPLETE_URL, {
+            'pending_social_token': token, 'phone': OTHER_PHONE,
+        }, format='json')
+        self.assertEqual(replay.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(User.objects.get().phone, PATIENT_PHONE)
+
+    @patch('apps.users.views.verify_id_token', return_value=google_claims())
+    def test_password_reset_drops_a_strangers_link_on_an_unverified_number(self, mock_verify):
+        self._complete(PATIENT_PHONE)
+        with patch('apps.users.views.send_transactional_sms.delay') as mock_send:
+            self.client.post('/api/auth/password/reset/', {'phone': PATIENT_PHONE}, format='json')
+        res = self.client.post('/api/auth/password/reset/confirm/', {
+            'phone': PATIENT_PHONE, 'code': _extract_code(mock_send.call_args[0][1]),
+            'new_password': 'Fresh1234',
+        }, format='json')
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        self.assertFalse(SocialAccount.objects.exists())
 
     @patch('apps.users.views.verify_id_token', return_value=google_claims(email=''))
     def test_missing_email_from_provider_still_allows_phone_signup(self, mock_verify):

@@ -348,9 +348,15 @@ class SocialLoginView(APIView):
                 .filter(provider=provider, provider_uid=claims['provider_uid'])
                 .first()
             )
-            if account is not None:
+            if account is not None and (
+                account.user.is_phone_verified or not account.user.is_active
+            ):
                 user = account.user
             else:
+                # Also taken when the linked account never confirmed its phone:
+                # proving a Google/Apple identity says nothing about owning
+                # that number, so no session until the sign-up is finished.
+                #
                 # No SocialAccount linked yet — phone is the unique login
                 # identifier, and there is nothing else on a User row that
                 # could reliably identify "the same person" (email was
@@ -407,28 +413,53 @@ class SocialCompleteView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        serializer = SocialCompleteSerializer(data=request.data, context={'request': request})
+        account = (
+            SocialAccount.objects
+            .select_related('user')
+            .filter(provider=claims['provider'], provider_uid=claims['provider_uid'])
+            .first()
+        )
+        # A sign-up abandoned before its phone was confirmed is resumed rather
+        # than duplicated, which also lets the user correct a mistyped number.
+        unfinished = account.user if account is not None else None
+        if unfinished is not None and (unfinished.is_phone_verified or not unfinished.is_active):
+            # Already completed (the pending token was replayed).
+            return Response(
+                {'code': 'invalid_token', 'message': err('users.signup_expired', request)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = SocialCompleteSerializer(
+            data=request.data, context={'request': request, 'own_user': unfinished},
+        )
         serializer.is_valid(raise_exception=True)
         phone = serializer.validated_data['phone']
 
         with transaction.atomic():
-            user = User.objects.create_user(
-                phone=phone,
-                password=None,
-                role=claims['role'],
-                first_name=claims['first_name'],
-                last_name=claims['last_name'],
-                # See RegisterSerializer.create's identical line — same
-                # reasoning: no saved preference exists yet, but the phone
-                # verification OTP sent right below needs a language now.
-                language=resolve_language(request),
-                privacy_consent_accepted_at=timezone.now(),
-                is_phone_verified=False,
-            )
-            SocialAccount.objects.create(
-                user=user, provider=claims['provider'], provider_uid=claims['provider_uid'],
-                email=claims['email'],
-            )
+            if unfinished is not None:
+                user = unfinished
+                # Codes already sent went to the previous number.
+                user.phone_verification_otps.filter(used=False).update(used=True)
+                user.phone = phone
+                user.save(update_fields=['phone', 'updated_at'])
+            else:
+                user = User.objects.create_user(
+                    phone=phone,
+                    password=None,
+                    role=claims['role'],
+                    first_name=claims['first_name'],
+                    last_name=claims['last_name'],
+                    # See RegisterSerializer.create's identical line — same
+                    # reasoning: no saved preference exists yet, but the phone
+                    # verification OTP sent right below needs a language now.
+                    language=resolve_language(request),
+                    privacy_consent_accepted_at=timezone.now(),
+                    is_phone_verified=False,
+                )
+                SocialAccount.objects.create(
+                    user=user, provider=claims['provider'], provider_uid=claims['provider_uid'],
+                    email=claims['email'],
+                )
 
         _send_phone_otp(user, 'phone_verification_code_sms')
 
@@ -605,6 +636,11 @@ class PasswordResetConfirmView(APIView):
             locked_otp.save(update_fields=['used'])
             user.set_password(new_password)
             user.save()
+            if not user.is_phone_verified:
+                # Someone else may have signed up with this number through
+                # their own Google/Apple account. Whoever holds the phone is
+                # taking it over now; that link must not survive.
+                user.social_accounts.all().delete()
             # A reset is the account-recovery path — terminate any sessions an
             # attacker may already hold.
             _revoke_all_sessions(user)

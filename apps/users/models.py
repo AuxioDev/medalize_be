@@ -108,8 +108,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     # social sign-up (SocialCompleteView) goes through the exact same OTP
     # confirmation as a password registration — proving identity to Google/
     # Apple is not proof of owning this phone number, so it gets no free
-    # pass here. An existing SocialAccount linking on a later login is a
-    # different path (SocialLoginView) that never touches this flag at all.
+    # pass here, and SocialLoginView issues no session until it is set.
     is_phone_verified = models.BooleanField(default=False)
     # Set (alongside is_active=False) by apps.users.services.delete_account —
     # distinguishes a permanent, irreversible deletion from an ordinary
