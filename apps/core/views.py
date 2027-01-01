@@ -9,7 +9,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core.geocoding import reverse_geocode
+from apps.core.geocoding import reverse_geocode, valid_coordinates
 from apps.core.i18n import locations_payload
 from apps.core.i18n.errors import err
 from apps.core.private_files import open_signed
@@ -80,6 +80,8 @@ class ReverseGeocodeView(APIView):
         try:
             lat = float(request.query_params.get('lat'))
             lng = float(request.query_params.get('lng'))
+            if not valid_coordinates(lat, lng):
+                raise ValueError('coordinates out of range')
         except (TypeError, ValueError):
             return Response(
                 {'lat': err('core.lat_lng_required', request)},

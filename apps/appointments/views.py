@@ -20,6 +20,7 @@ from rest_framework.views import APIView
 
 logger = logging.getLogger(__name__)
 
+from apps.core.geocoding import valid_coordinates
 from apps.core.i18n import resolve_city_key
 from apps.core.i18n.errors import err
 from apps.doctors.models import BlockedPeriod, Workplace, WorkingHours
@@ -218,7 +219,10 @@ class DoctorListView(APIView):
         if not lat and not lng and not required:
             return None, None
         try:
-            return float(lat), float(lng)
+            lat, lng = float(lat), float(lng)
+            if not valid_coordinates(lat, lng):
+                raise ValueError('coordinates out of range')
+            return lat, lng
         except ValueError:
             if required:
                 raise ValidationError({

@@ -19,6 +19,11 @@ _REQUEST_TIMEOUT = 5
 _USER_AGENT = f'DocGet/1.0 ({settings.DEFAULT_FROM_EMAIL})'
 
 
+def valid_coordinates(lat, lng):
+    """False for out-of-range values and for the nan/inf that float() accepts."""
+    return -90 <= lat <= 90 and -180 <= lng <= 180
+
+
 def reverse_geocode(lat, lng, lang='en'):
     """Human-readable address for a coordinate, or ``None`` on any failure
     (timeout, non-200, unexpected shape) — the caller must degrade to

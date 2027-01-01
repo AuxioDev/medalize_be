@@ -1,6 +1,7 @@
 import logging
 
 from django.conf import settings
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import status
 from rest_framework.exceptions import (
     AuthenticationFailed,
@@ -20,6 +21,11 @@ logger = logging.getLogger(__name__)
 
 
 def custom_exception_handler(exc, context):
+    if isinstance(exc, DjangoValidationError):
+        # Raised by the ORM for e.g. a malformed UUID in a filter. That is bad
+        # client input, not a server error.
+        exc = ValidationError(exc.messages)
+
     response = exception_handler(exc, context)
     request = context.get('request')
 
