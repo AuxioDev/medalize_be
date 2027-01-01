@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
+from django.core.cache import cache
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import serializers
@@ -20,6 +21,21 @@ logger = logging.getLogger(__name__)
 # right away and has no app/account to prompt them back, not an in-session
 # credential exchange.
 CONSENT_TOKEN_LIFETIME = timedelta(days=30)
+
+# Consent notices one phone number can receive per day, whoever triggers them.
+# Counted separately from login codes (apps.users.views._SMS_DAILY_CAP), so
+# being added as a dependent can't use up someone's own sign-in codes.
+_NOTICE_DAILY_CAP = 3
+_NOTICE_CAP_SECONDS = 24 * 60 * 60
+
+
+def _notice_cap_exceeded(phone):
+    key = f'sms-consent-daily:{phone}'
+    cache.add(key, 0, timeout=_NOTICE_CAP_SECONDS)
+    try:
+        return cache.incr(key) > _NOTICE_DAILY_CAP
+    except ValueError:  # expired between add() and incr()
+        return False
 
 
 def dependent_age(date_of_birth, today=None):
@@ -76,6 +92,18 @@ def issue_consent_notice(dependent):
     Django admin, a shell, a future caller).
     """
     if not dependent.contact_phone:
+        return
+
+    if _notice_cap_exceeded(dependent.contact_phone):
+        logger.warning('Consent notice cap hit for dependent %s; deferring', dependent.id)
+        # Left as "not notified yet" so sweep_dependent_consent_notices retries
+        # it, and any link sent to a previous number stops working.
+        dependent.consent_token_hash = ''
+        dependent.consent_token_expires_at = None
+        dependent.consent_notice_sent_at = None
+        dependent.save(update_fields=[
+            'consent_token_hash', 'consent_token_expires_at', 'consent_notice_sent_at',
+        ])
         return
 
     token = secrets.token_urlsafe(32)

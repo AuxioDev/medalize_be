@@ -20,6 +20,12 @@ from .throttles import DependentConsentRateThrottle
 class DependentListCreateView(APIView):
     permission_classes = [IsPatient]
 
+    def get_throttles(self):
+        # Writes can send an SMS; reads stay under the generic `user` rate.
+        if self.request.method == 'POST':
+            self.throttle_scope = 'dependent_write'
+        return super().get_throttles()
+
     def get(self, request):
         dependents = (
             Dependent.objects.filter(managed_by=request.user, is_active=True)
@@ -36,6 +42,11 @@ class DependentListCreateView(APIView):
 
 class DependentDetailView(APIView):
     permission_classes = [IsPatient]
+
+    def get_throttles(self):
+        if self.request.method == 'PATCH':
+            self.throttle_scope = 'dependent_write'
+        return super().get_throttles()
 
     def _get(self, pk, user):
         try:

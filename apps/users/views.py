@@ -55,7 +55,9 @@ from .serializers import (
 )
 from .social import SocialTokenError, verify_id_token
 from .throttles import (
+    LoginPhoneRateThrottle,
     LoginRateThrottle,
+    PasswordCheckRateThrottle,
     PasswordResetRateThrottle,
     PhoneChangeRateThrottle,
     PhoneVerifyRateThrottle,
@@ -244,7 +246,7 @@ class RegisterView(APIView):
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
-    throttle_classes = [LoginRateThrottle]
+    throttle_classes = [LoginRateThrottle, LoginPhoneRateThrottle]
 
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -518,6 +520,7 @@ class PatientProfileView(APIView):
 
 class PasswordChangeView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [PasswordCheckRateThrottle]
 
     def post(self, request):
         serializer = PasswordChangeSerializer(data=request.data, context={'request': request})
@@ -680,6 +683,7 @@ class PhoneVerifyConfirmView(APIView):
 
 class AccountDeactivateView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [PasswordCheckRateThrottle]
 
     def post(self, request):
         serializer = AccountDeactivateSerializer(data=request.data, context={'request': request})
@@ -701,6 +705,7 @@ class AccountDeleteView(APIView):
     off to apps.users.services.delete_account for the full erase/
     anonymize/cascade — see that module for the per-model reasoning."""
     permission_classes = [IsAuthenticated]
+    throttle_classes = [PasswordCheckRateThrottle]
 
     def post(self, request):
         serializer = AccountDeleteSerializer(data=request.data, context={'request': request})

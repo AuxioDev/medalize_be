@@ -171,10 +171,19 @@ REST_FRAMEWORK = {
         'rest_framework.throttling.UserRateThrottle',
         'rest_framework.throttling.ScopedRateThrottle',
     ],
+    # nginx appends the real client address to whatever X-Forwarded-For the
+    # client sent. Without this DRF keys throttles on the whole header, so a
+    # made-up value per request dodged every per-IP limit (login, OTP, ...).
+    'NUM_PROXIES': env.int('NUM_PROXIES', default=1),
     'DEFAULT_THROTTLE_RATES': {
         'anon': '100/minute',
         'user': '1000/minute',
         'login': '10/minute',
+        # Per account rather than per IP, so guessing one person's password
+        # from many addresses is bounded too.
+        'login_phone': '30/hour',
+        # Endpoints that re-check the current password of a signed-in user.
+        'password_check': '20/hour',
         'social_login': '10/minute',
         'register': '5/minute',
         'password_reset': '3/minute',
@@ -212,6 +221,8 @@ REST_FRAMEWORK = {
         # DependentConsentRateThrottle for why this is defense-in-depth, not
         # the primary defense against token guessing).
         'dependent_consent': '20/hour',
+        # Adding/editing an adult dependent texts a number the user typed in.
+        'dependent_write': '20/hour',
     },
 }
 
