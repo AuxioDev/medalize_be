@@ -17,9 +17,9 @@ def record_storage():
         from apps.core.storage import PrivateRawCloudinaryStorage
 
         return PrivateRawCloudinaryStorage()
-    from django.core.files.storage import default_storage
+    from apps.core.private_files import PrivateLocalStorage
 
-    return default_storage
+    return PrivateLocalStorage()
 
 
 class MedicalRecord(models.Model):

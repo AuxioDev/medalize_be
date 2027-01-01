@@ -1,8 +1,10 @@
 from django.conf import settings
 from django.core.cache import cache
 from django.db import DatabaseError, connection
+from django.http import FileResponse
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -10,6 +12,7 @@ from rest_framework.views import APIView
 from apps.core.geocoding import reverse_geocode
 from apps.core.i18n import locations_payload
 from apps.core.i18n.errors import err
+from apps.core.private_files import open_signed
 from apps.users.i18n import viewer_language
 from apps.users.models import DoctorProfile
 
@@ -84,3 +87,19 @@ class ReverseGeocodeView(APIView):
             )
         lang = viewer_language({'request': request})
         return Response({'address': reverse_geocode(lat, lng, lang)})
+
+
+class PrivateFileView(APIView):
+    """Serves a locally stored private upload to whoever holds a fresh signed
+    link (see apps.core.private_files). No login: the app opens these in the
+    system browser, which has no token to send."""
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def get(self, request, token):
+        file = open_signed(token)
+        if file is None:
+            raise NotFound()
+        response = FileResponse(file)
+        response['Cache-Control'] = 'private, no-store'
+        return response
