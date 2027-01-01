@@ -1,9 +1,11 @@
 import logging
+from urllib.parse import urlsplit
 
 from django.conf import settings
-from django.http import HttpResponse, HttpResponseRedirect
+from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.utils.decorators import method_decorator
 from django.utils.html import escape
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework import status
@@ -112,6 +114,17 @@ class PayriffWebhookView(APIView):
         return PayriffReturnView.as_view()(request._request)
 
 
+def _own_backend_url(url):
+    """`url` if it points at this backend, else ''. A prefix check isn't
+    enough: "https://api.docget.az.evil.com" starts with our base URL too."""
+    base = urlsplit(settings.BACKEND_BASE_URL)
+    if url_has_allowed_host_and_scheme(
+        url, allowed_hosts={base.netloc}, require_https=base.scheme == 'https',
+    ):
+        return url
+    return ''
+
+
 @method_decorator(csrf_exempt, name='dispatch')
 class MockCheckoutView(View):
     """The fake hosted-checkout page for MockCardProvider (see
@@ -141,18 +154,30 @@ class MockCheckoutView(View):
     apps.subscriptions), then redirects to the same approve_url a real
     provider would use — the mobile app's existing app-resume status
     recheck picks up the new status with no client-side changes at all.
+
+    Exists only while PAYMENT_PROVIDER is 'mock'. Its text comes from the query
+    string, so on a live server it would be a card form anyone could caption
+    and link to on our own domain.
     """
+
+    def dispatch(self, request, *args, **kwargs):
+        if settings.PAYMENT_PROVIDER != 'mock':
+            raise Http404
+        return super().dispatch(request, *args, **kwargs)
 
     def get(self, request):
         params = {
             key: escape(request.GET.get(key, ''))
-            for key in ('order_id', 'amount', 'currency', 'description', 'approve_url', 'cancel_url')
+            for key in ('order_id', 'amount', 'currency', 'description')
         }
+        # escape() doesn't stop a javascript: URL in an href.
+        for key in ('approve_url', 'cancel_url'):
+            params[key] = escape(_own_backend_url(request.GET.get(key, '')))
         return HttpResponse(_mock_checkout_html(**params))
 
     def post(self, request):
         order_id = request.POST.get('order_id', '')
-        approve_url = request.POST.get('approve_url', '')
+        approve_url = _own_backend_url(request.POST.get('approve_url', ''))
         if order_id:
             try:
                 handle_webhook_ping(order_id)
@@ -162,8 +187,7 @@ class MockCheckoutView(View):
         # approve_url this view is ever given points, see
         # MockCardProvider.create_order) — never follow an arbitrary
         # attacker-supplied redirect target.
-        base = settings.BACKEND_BASE_URL.rstrip('/')
-        if approve_url and approve_url.startswith(base):
+        if approve_url:
             return HttpResponseRedirect(approve_url)
         return HttpResponse(status=204)
 
